@@ -95,6 +95,7 @@ const BOT_DELAY_MS = 600;
 const PLAYER_CARD_SHOW_MS = 8000;
 const CARD_SHOW_MS = 2200;   // cât stă pe ecran cartonașul tras de un robot (apăsat = se închide imediat)
 const SKIP_SHOW_MS = 1600;   // cât stă vizibil bannerul „staționează” al unui robot, ca să-l vezi
+const RENT_POPUP_MS = 10000;
 const END_DELAY_MS = 600;
 const DEVELOPED_PROPERTY_DELAY_MS = 100;
 const END_DELAY_SKIP_MS = 2200;
@@ -329,7 +330,6 @@ export class GameScreen {
       this.tilt = !marea;
     }
     const humans = (this.game.game?.players ?? []).filter((p) => !p.isBot);
-    this.rentViewerId = this.game.isOnline ? this.game.myPlayerId : humans.length === 1 ? humans[0].id : null;
     this.resultPlayerName = this.game.isOnline
       ? humans.find((p) => p.id === this.game.myPlayerId)?.name ?? null
       : humans.length === 1 ? humans[0].name : null;
@@ -351,7 +351,6 @@ export class GameScreen {
 
   stop() {
     this.active = false;
-    this.$('rent-feed').replaceChildren();
     for (const u of this.unsubs) u();
     this.unsubs = [];
     clearTimeout(this.marketTimer);
@@ -1569,39 +1568,19 @@ export class GameScreen {
   /** Omul plătește robotului: roșu sus-dreapta. Robotul îi plătește omului: verde în sertar, lângă numele lui. */
   showRentBalloon({ human, bot, paid }, amount, float) {
     if (paid) {
-      const chip = el('span', { class: 'minus', text: `Ai plătit ${fmt(amount)} lui ${bot.name}` });
+      const chip = el('span', { class: 'minus rent-payment', text: `Ai plătit ${fmt(amount)} lui ${bot.name}` });
       float.append(chip);
-      setTimeout(() => chip.remove(), 3000);
+      setTimeout(() => chip.remove(), RENT_POPUP_MS);
       return;
     }
     const now = Date.now();
     this.rentIns = this.rentIns.filter((r) => r.until > now).concat({ pid: human.id, amount, until: now + 3000 });
     // nu deschidem sertarul singur: semnul verde apare doar în zona de bani, ca în restul jocului
-    const chip = el('span', { class: 'plus', text: `${human.name} +${fmt(amount)} de la ${bot.name}` });
+    const chip = el('span', { class: 'plus rent-payment', text: `${human.name} +${fmt(amount)} de la ${bot.name}` });
     float.append(chip);
-    setTimeout(() => chip.remove(), 3000);
+    setTimeout(() => chip.remove(), RENT_POPUP_MS);
     setTimeout(() => this.render(), 3100);   // scoate încasarea din sertar când expiră
     sound.coin();
-  }
-
-  showRentEntry(rent, players) {
-    const me = this.rentViewerId;
-    const incoming = rent.ownerId === me;
-    const outgoing = rent.payerId === me;
-    if (me && !incoming && !outgoing) return;
-    const gross = rent.amount + (rent.tax ?? 0) + (rent.repayment ?? 0);
-    if (!gross) return;
-    const payer = players.find(p => p.id === rent.payerId)?.name ?? rent.payerName ?? 'Adversar';
-    const owner = players.find(p => p.id === rent.ownerId)?.name ?? 'Adversar';
-    const amount = outgoing ? `−${ecu(gross)}` : `+${ecu(rent.amount)}`;
-    const parties = incoming ? `De la ${payer}` : outgoing ? `Către ${owner}` : `${payer} → ${owner}`;
-    const entry = el('div', { class: `rent-entry ${incoming ? 'income' : outgoing ? 'expense' : ''}` },
-      el('strong', { text: amount }), el('span', { text: parties }));
-    const feed = this.$('rent-feed');
-    if (!me && gross !== rent.amount) entry.append(el('span', {text: `Plătit: ${ecu(gross)}`}));
-    feed.prepend(entry);
-    if (feed.childElementCount > 6) feed.lastElementChild.remove();
-    setTimeout(() => entry.remove(), 30000);
   }
 
   renderMoneyChanges(players) {
@@ -1610,14 +1589,13 @@ export class GameScreen {
     const rentNew = !!rent && rent.n !== this.lastRentN;
     if (rentNew) {
       this.lastRentN = rent.n;
-      this.showRentEntry(rent, players);
       if (this.effectsEnabled || rent.tax != null) {
         const from = players.find((p) => p.id === rent.payerId)?.name ?? 'Jucător';
         const to = players.find((p) => p.id === rent.ownerId)?.name ?? 'Jucător';
         if (this.effectsEnabled) this.flyMoney(this.playerPoint(players.find((p) => p.id === rent.payerId)), this.playerPoint(players.find((p) => p.id === rent.ownerId)));
         const note = el('span', { class: 'rent-transfer', text: rent.tax == null ? `${from} → ${to} · ${fmt(rent.amount)} ECU` : `${to} încasează net ${fmt(rent.amount)} ECU · ${fmt(rent.tax)} ECU impozit ${rent.taxRate ?? 10}% în Fondul Statului${rent.repayment ? ` · credit −${ecu(rent.repayment)}` : ''}` });
         float.append(note);
-        setTimeout(() => note.remove(), 3500);
+        setTimeout(() => note.remove(), RENT_POPUP_MS);
       }
     }
     const robotRent = rentNew ? this.robotRentParties(rent, players) : null;

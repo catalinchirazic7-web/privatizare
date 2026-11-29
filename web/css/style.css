@@ -300,20 +300,6 @@ input { -webkit-user-select: text; user-select: text; }
   font-size: .9rem;
   text-align: center;
 }
-#rent-feed {
-  position: absolute; left: max(6px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%);
-  z-index: 4; pointer-events: none; width: clamp(110px, 9vw, 156px); display: grid; gap: 3px;
-}
-.rent-entry {
-  background: #18231ff2; color: #fff; border-left: 3px solid #ccbda6; border-radius: 5px;
-  padding: 4px 6px; min-width: 0; font-size: clamp(11px, .88vw, 14px); line-height: 1.15;
-}
-.rent-entry strong, .rent-entry span { display: block; }
-.rent-entry span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rent-entry.income { border-color: #8bebac; }
-.rent-entry.income strong { color: #8bebac; }
-.rent-entry.expense { border-color: #ffad99; }
-.rent-entry.expense strong { color: #ffad99; }
 .money-float { position: absolute; top: 56px; right: 14px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; pointer-events: none; }
 .money-float span {
   font-weight: 900;
@@ -561,14 +547,15 @@ input { -webkit-user-select: text; user-select: text; }
 .journal-button { pointer-events: auto; position: absolute; left: 0; top: 100%; margin-top: 8px; z-index: 20; background: #29231fdd; color: #fff; border: 1px solid #e2c573; border-radius: 10px; padding: 8px 12px; cursor: pointer; }
 .journal-list { max-height: 55dvh; overflow-y: auto; padding-left: 24px; line-height: 1.4; }
 .journal-list li { margin: 5px 0; }
-.rent-transfer { display: block; color: #ffe3a2; background: #34291cf0; padding: 8px 12px; border: 1px solid #d9bc70; border-radius: 9px; animation: rent-note 3.5s ease both; }
-@keyframes rent-note { 0% { opacity: 0; transform: translateY(12px); } 15%, 85% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; } }
+.money-float .rent-transfer { display: block; color: #ffe3a2; background: #34291cf0; padding: 8px 12px; border: 1px solid #d9bc70; border-radius: 9px;  }
+.money-float .rent-transfer, .money-float .rent-payment { animation: rent-note 10s ease both; }
+@keyframes rent-note { 0% { opacity: 0; transform: translateY(12px); } 3%, 96% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; } }
 .opening-game #board-wrap { animation: board-arrive 2s ease-out both; }
 @keyframes board-arrive { from { opacity: 0; transform: scale(.91) translateY(-18px); } to { opacity: 1; transform: none; } }
 .skip-opening { position: fixed; z-index: 60; right: 12px; bottom: 12px; background: #201a16e8 !important; }
 .cover-toggle { position: absolute; z-index: 3; left: 14px; bottom: 12px; background: #211913dd !important; }
 .home-layout { position: relative; }
-@media (prefers-reduced-motion: reduce) { .opening-game #board-wrap, .rent-transfer { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .opening-game #board-wrap, .money-float .rent-transfer, .money-float .rent-payment { animation: none; } }
 
 .rapid-cards { display: flex; gap: 8px; overflow-x: auto; padding: 5px 0; }
 .rapid-card { display: flex; flex-direction: column; min-width: 130px; flex: 1; gap: 3px; padding: 8px; border-radius: 8px; border: 1px solid #d9bf8d; background: #fbf0d8; color: #3a2c21; font-size: .84rem; }
