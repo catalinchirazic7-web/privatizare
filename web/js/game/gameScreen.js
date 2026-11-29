@@ -224,6 +224,8 @@ export class GameScreen {
     this.die2 = new DieView(this.die2El, null);
     this.die2El.addEventListener('click', () => this.onDieTap());
 
+    this.bankInvite = $('bank-invite');
+    this.bankInvite.addEventListener('click', () => this.openBankInvite());
     this.board = new BoardView(this.canvas, {
       catalog: this.catalog,
       onTileTap: (i) => this.onTileTap(i),
@@ -317,6 +319,8 @@ export class GameScreen {
   /** @param {{online?: object|null}} o  controllerul online, dacă jocul e online */
   start({ online = null } = {}) {
     this.active = true;
+    this.dismissedBankInvites = new Set();
+    this.bankDialogPlayer = null;
     this.online = online;
     const marea = this.game.expansionBoard;
     if (this.mareaView !== marea) {
@@ -548,7 +552,14 @@ export class GameScreen {
     anaf.hidden = g.boardLayout !== 'national' || g.isOver;
     anaf.disabled = !this.myTurn || !current || current.isBot || !!g.activeDialog || this.modalKey === 'abandon';
     this.$('btn-abandon').hidden = g.isOver || this.modalKey === 'abandon';
+    for (const p of players) {
+      if (p.money >= 10000) this.dismissedBankInvites.delete(p.id);
+    }
+    const eligible = g.boardLayout === 'national' && current && !current.isBot && this.myTurn &&
+      !g.isOver && !g.activeDialog && current.money < 10000 && !current.stateBailoutDebt;
+    if (this.modalKey?.startsWith('bank:') && (!eligible || current.id !== this.bankDialogPlayer)) this.closeModal();
     if (this.modalKey !== 'abandon') this.renderDialog(dialog);
+    this.bankInvite.hidden = !eligible || this.pawnsBusy || !!this.modalKey || this.dismissedBankInvites.has(current.id);
     this.renderWinner();
     if (this.sheetProperty && !dialog && !g.winnerName) this.renderSheet(false);
     else if (this.sheetProperty) this.closeSheet();
@@ -690,6 +701,12 @@ export class GameScreen {
   /* ---------- zar ---------- */
 
   placeDie(b) {
+    if (!this.bankInvite.hidden) {
+      const deck = this.catalog.decks.loto;
+      const point = b.toScreen(deck.x + deck.w / 2, deck.y + deck.h);
+      this.bankInvite.style.left = `${point.x}px`;
+      this.bankInvite.style.top = `${point.y + 6}px`;
+    }
     const p = b.toScreen(DIE_POS.fx, DIE_POS.fy);
     this.dieEl.style.left = `${p.x}px`;
     this.dieEl.style.top = `${p.y}px`;
@@ -1216,6 +1233,28 @@ export class GameScreen {
     ],actions:[el('button',{class:'btn ghost',text:'Închide',onclick:()=>{this.closeModal();this.render();}})]}));
   }
 
+  openBankInvite() {
+    const g = this.game;
+    const player = g.bankClient();
+    if (this.bankInvite.hidden || !player || player.id !== g.currentPlayer?.id || !this.myTurn || g.activeDialog) return;
+    this.bankDialogPlayer = player.id;
+    const close = () => {
+      this.dismissedBankInvites.add(player.id);
+      this.closeModal();
+      this.render();
+    };
+    const button = (text, handler) => el('button', {class:'btn', type:'button', text, onclick:handler});
+    const choose = () => {
+      this.loanSelection = 10000;
+      this.openModal('bank:amount', this.dialogBox({title:'Credit de la Bancă',
+        body:[this.loanPanel(player)], actions:[button('Renunță', close)]}));
+    };
+    this.openModal('bank:invite', this.dialogBox({title:'Ai nevoie de bani?',
+      body:[el('p',{text:`Ai ${ecu(player.money)}. Vrei să ceri o ofertă de credit?`})],
+      actions:[button('DA', choose), button('NU', close)]}));
+    this.render();
+  }
+
   loanPanel(player) {
     const g = this.game;
     if (player.stateBailoutDebt) return el('div', {},
@@ -1644,7 +1683,7 @@ export class GameScreen {
       }
     }
 
-    const bankDrawer = () => g.boardLayout === 'national' && (this.drawerOpen || this.modalKey === 'anaf');
+    const bankDrawer = () => g.boardLayout === 'national' && (this.drawerOpen || this.modalKey === 'anaf' || this.modalKey?.startsWith('bank:'));
     const endCond = !bankDrawer() && !this.pawnsBusy && g.turnAwaitingEnd && !g.activeDialog && !g.winnerName && !!p && !p.isBot
       && (!g.isOnline || p.id === g.myPlayerId);
     const endKey = `${g.version}|${this.pawnsBusy}|${endCond}|${g.skipBanner ? 1 : 0}`;
@@ -1659,7 +1698,7 @@ export class GameScreen {
           const again = !bankDrawer() && !this.pawnsBusy && g.turnAwaitingEnd && !g.activeDialog && !g.winnerName && !!q && !q.isBot
             && (!g.isOnline || q.id === g.myPlayerId);
           if (again) g.endTurn();
-        }, g.skipBanner ? END_DELAY_SKIP_MS : fullyDeveloped ? DEVELOPED_PROPERTY_DELAY_MS : END_DELAY_MS);
+        }, g.skipBanner ? END_DELAY_SKIP_MS : this.bankInvite?.hidden === false ? 5000 : fullyDeveloped ? DEVELOPED_PROPERTY_DELAY_MS : END_DELAY_MS);
       }
     }
   }
