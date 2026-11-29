@@ -225,6 +225,8 @@ export class GameScreen {
     this.die2 = new DieView(this.die2El, null);
     this.die2El.addEventListener('click', () => this.onDieTap());
 
+    this.deckMessages = $('deck-messages');
+    this.deckNotice = $('deck-notice');
     this.bankInvite = $('bank-invite');
     this.bankInvite.addEventListener('click', () => this.openBankInvite());
     this.board = new BoardView(this.canvas, {
@@ -364,6 +366,7 @@ export class GameScreen {
     clearTimeout(this.marketTimer);
     this.marketTimer = null;
     this.$('market-banner').hidden = true;
+    this.deckNotice.hidden = true;
     clearInterval(this.clockTimer);
     clearTimeout(this.botTimer);
     clearTimeout(this.endTimer);
@@ -530,7 +533,7 @@ export class GameScreen {
     const notice = g.game.fiscalNotice;
     if (notice && notice.serial > this.fiscalSerial) {
       this.fiscalSerial = notice.serial;
-      urgentNotices.unshift(notice);
+      urgentNotices.unshift({...notice, kind:'fiscal'});
     }
     if (decree && decree.id !== previousDecree) {
       urgentNotices.unshift({kind:'decree', title:decree.title, text:decree.description});
@@ -603,18 +606,18 @@ export class GameScreen {
     const banner = this.$('market-banner');
     const notice = this.marketQueue.shift();
     this.visibleMarketNotice = notice;
-    banner.hidden = !notice;
+    const onBoard = ['decree', 'rate', 'fiscal'].includes(notice?.kind);
+    banner.hidden = !notice || onBoard;
+    this.deckNotice.hidden = !onBoard;
     this.marketTimer = null;
     if (!notice) return;
     const decree = notice.kind === 'decree';
-    banner.classList.toggle('decree', decree);
-    banner.classList.toggle('rate', notice.kind === 'rate');
+    this.deckNotice.classList.toggle('decree', decree);
     if (decree) {
-      banner.replaceChildren(el('article', {},
-        el('small', {text:'Monitorul Oficial · Ediție specială'}),
+      this.deckNotice.replaceChildren(el('article', {},
         el('h2', {text:notice.title}), el('p', {text:notice.text})));
     } else {
-      banner.textContent = notice.text;
+      (onBoard ? this.deckNotice : banner).textContent = notice.text;
     }
     const duration = decree ? 15000 : notice.kind === 'rate' ? 12000 : 5000;
     this.marketTimer = setTimeout(() => this.showMarketNotice(), duration);
@@ -733,11 +736,13 @@ export class GameScreen {
   /* ---------- zar ---------- */
 
   placeDie(b) {
-    if (!this.bankInvite.hidden) {
+    if (!this.bankInvite.hidden || !this.deckNotice.hidden) {
       const deck = this.catalog.decks.loto;
       const point = b.toScreen(deck.x + deck.w / 2, deck.y + deck.h);
-      this.bankInvite.style.left = `${point.x}px`;
-      this.bankInvite.style.top = `${point.y + 6}px`;
+      const edge = b.toScreen(deck.x, deck.y + deck.h);
+      this.deckMessages.style.width = `${Math.abs(point.x - edge.x) * 2}px`;
+      this.deckMessages.style.left = `${point.x}px`;
+      this.deckMessages.style.top = `${point.y + 6}px`;
     }
     const p = b.toScreen(DIE_POS.fx, DIE_POS.fy);
     this.dieEl.style.left = `${p.x}px`;

@@ -209,8 +209,20 @@ input { -webkit-user-select: text; user-select: text; }
   bottom: max(12px, env(safe-area-inset-bottom));
   z-index: 51;
 }
-#bank-invite {
+#deck-messages {
   position: absolute; transform: translateX(-50%); z-index: 3;
+  display: grid; justify-items: center; gap: 3px; container-type: inline-size; pointer-events: none;
+}
+#deck-notice {
+  box-sizing: border-box; width: 100%; padding: .4em .65em; border: 1px solid #e4bf69;
+  border-radius: .45rem; background: #28241af5; color: #fff6df;
+  font-size: clamp(11px, 4.3cqw, 18px); line-height: 1.2; overflow-wrap: anywhere;
+}
+#deck-notice.decree { color: #38251c; background: #f5e5c2; border: 3px double #654233; font-family: Georgia, serif; }
+#deck-notice h2 { font-size: 1.1em; margin: 0 0 .15em; }
+#deck-notice p { margin: 0; }
+#bank-invite {
+  pointer-events: auto;
   max-width: 35vw; padding: .35em .7em; line-height: 1.15; font-size: clamp(11px, 1.4vw, 16px);
   background: #fff1da; color: #43271c; border: 1px solid #997040;
 }
@@ -630,16 +642,6 @@ input { -webkit-user-select: text; user-select: text; }
   padding: .55rem .75rem; pointer-events: none; border-radius: .6rem;
   background: #28241af5; border: 1px solid #e4bf69; color: #fff6df; font-size: .86rem;
 }
-#market-banner.rate { width: min(32rem, 85vw); padding: .9rem 1.2rem; font-size: clamp(1rem, 2.4vw, 1.3rem); }
-#market-banner.decree {
-  inset: 0; z-index: 110; width: auto; display: grid; place-items: center;
-  padding: max(1rem, env(safe-area-inset-top)) 6vw; overflow: auto; pointer-events: auto;
-  border: 0; border-radius: 0; background: #261e17f5; color: #38251c; font-family: Georgia, serif;
-}
-#market-banner.decree article { width: min(48rem, 100%); padding: clamp(1rem, 4vmin, 3rem); background: #f5e5c2; border: 5px double #654233; }
-#market-banner.decree small { text-transform: uppercase; letter-spacing: .09em; }
-#market-banner.decree h2 { font-size: clamp(1.6rem, 6vmin, 3.4rem); margin: .45em 0; }
-#market-banner.decree p { font-size: clamp(1rem, 3.5vmin, 1.65rem); line-height: 1.45; margin: 0; }
 .hud-money .rate-low { color: #97eba8; }
 .hud-money .rate-high { color: #ffb061; }
 
