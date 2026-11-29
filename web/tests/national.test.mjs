@@ -30,9 +30,12 @@ test('33 de titluri naționale la pragurile aprobate și chiriile aprobate pe fi
       assert.equal(prop.annexes.length, levels);
       assert.equal(nextAnnex(prop, 0), prop.annexes[0]);
       rentsByLevel[0].add(prop.titleTax);
-      let lastCost = 0;
+      const minStep = {1000:1500, 2000:1500, 2500:1800, 3000:2000, 3500:2300, 4000:2500, 4500:2500, 5000:3000}[title];
+      let lastCost = title;
       for (const annex of prop.annexes) {
-        assert.ok(annex.price > lastCost && annex.price % 100 === 0);
+        const step = annex.price - lastCost;
+        assert.ok(step >= minStep && step <= minStep + 1000, prop.name);
+        assert.equal(annex.price % 100, 0);
         assert.ok(annex.profit > 0);
         lastCost = annex.price;
         costsByLevel[annex.index - 1].add(annex.price);
@@ -74,7 +77,7 @@ test('titlu cumpărat de bot, anexă achitată și chirie actualizată după rel
   assert.equal(game.currentPlayer.ownedProperties.national_1, 0);
   game.buyNextAnnex('national_1');
   assert.equal(game.currentPlayer.ownedProperties.national_1, 1);
-  assert.equal(game.currentPlayer.money, 241000);
+  assert.equal(game.currentPlayer.money, 236400);
   const resumed = new Game(catalog);
   resumed.restore(SnapshotCodec.decode(SnapshotCodec.encode(game.snapshot())), null);
   assert.equal(resumed.boardLayout, 'national');

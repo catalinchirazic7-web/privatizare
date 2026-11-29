@@ -23,9 +23,9 @@ test('Patrimoniu la valoarea tipărită, rotunjire și prag minim la fiecare pro
   const me = g.currentPlayer;
   me.ownedProperties = { national_1:2, national_6:1 };
   me.paidPrices = { national_1:{0:4250,1:2550,2:2550} };
-  assert.equal(estateValue(me,g.catalog.actions),23100);
+  assert.equal(estateValue(me,g.catalog.actions),37700);
   for (let p=1;p<=6;p++) assert.equal(estateTax(0,p),100*p);
-  assert.equal(estateTax(23100,4),920);
+  assert.equal(estateTax(37700,4),1510);
   assert.equal(estateTax(10500,1),110);
 });
 test('Odihna costă 1% și durează trei rânduri proprii, inclusiv cu inflația oprită', () => {
@@ -85,13 +85,13 @@ test('Impozitul datorat se fixează înainte de lichidare și se achită o singu
     g.chooseHouse(bypass);
     if(bypass) g.acknowledgeHouse();
     g.acknowledgeLiquidation();
-    const debt=bypass?2220:370;
+    const debt=bypass?3740:620;
     assert.equal(g.activeDialog.debt.amount,debt);
     assert.equal(g.game.bankMoney,bank);
     g.settleDebt([{propertyId:'national_1',annexIndex:4}]);
     assert.equal(g.debt,null);
-    assert.equal(g.currentPlayer.money,10400-debt);
-    assert.equal(g.game.bankMoney,bank-10400+debt);
+    assert.equal(g.currentPlayer.money,16160-debt);
+    assert.equal(g.game.bankMoney,bank-16160+debt);
     assert.equal(g.currentPlayer.skipTurns,bypass?0:3);
   }
 });
@@ -168,7 +168,7 @@ test('O intenție de vânzare repetată nu vinde altă anexă și nu blochează 
   g.chooseHouse(true);
   g.acknowledgeHouse();
   // Forțăm o datorie mai mare decât valoarea primei anexe vândute.
-  g.debt = {debtorId:g.currentPlayer.id, amount:1500, creditorId:null, reason:'taxă'};
+  g.debt = {debtorId:g.currentPlayer.id, amount:4500, creditorId:null, reason:'taxă'};
   g.acknowledgeLiquidation();
   const sell = {t:EV.SELL, playerId:g.currentPlayer.id, propertyId:'national_33', annexIndex:2};
   assert.ok(applyEvent(g,sell));

@@ -73,8 +73,8 @@ test('Achiziție, sinergie, modernizare, cotație personală și răscumpărare 
   buy('national_33');
   assert.equal(g.currentPlayer.rataInflatieJucator,-9);
   const fieni = g.catalog.actions.national_33;
-  assert.equal(g.priceFor(fieni,1),730);
-  assert.equal(g.priceFor(fieni,1,g.game.players[1]),800);
+  assert.equal(g.priceFor(fieni,1),2460);
+  assert.equal(g.priceFor(fieni,1,g.game.players[1]),2700);
   buy(fieni.id,1);
   g.currentPlayer.rataInflatieJucator = 20;
   buy(fieni.id,2);
@@ -82,12 +82,12 @@ test('Achiziție, sinergie, modernizare, cotație personală și răscumpărare 
   assert.equal(calculateRent(fieni,2),2000);
   const restored = new Game(catalog);
   restored.restore(SnapshotCodec.decode(SnapshotCodec.encode(g.snapshot())),null);
-  assert.deepEqual(restored.currentPlayer.paidPrices[fieni.id],{0:930,1:730,2:1680});
-  assert.equal(componentSaleValue(fieni,2,restored.currentPlayer),1120);
+  assert.deepEqual(restored.currentPlayer.paidPrices[fieni.id],{0:930,1:2460,2:5760});
+  assert.equal(componentSaleValue(fieni,2,restored.currentPlayer),3840);
   const debt = {debtorId:g.currentPlayer.id,amount:1,creditorId:null,reason:'taxă'};
   const cash = g.currentPlayer.money;
   g.game = g.engine.settleDebt(g.game,debt,[{propertyId:fieni.id}]).state;
-  assert.equal(g.currentPlayer.money,cash+744+584+1120-1);
+  assert.equal(g.currentPlayer.money,cash+744+1968+3840-1);
   assert.equal(g.currentPlayer.rataInflatieJucator,20);
   assert.equal(g.game.players[1].rataInflatieJucator,0);
 });
@@ -147,8 +147,8 @@ test('Achiziția rapidă a oaspetelui aplică aceeași rată tuturor anexelor ș
   const cash = h.currentPlayer.money;
   assert.ok(guest.game.buyAnnexes(2));
   await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(h.currentPlayer.money,cash-1980);
-  assert.deepEqual(h.currentPlayer.paidPrices[id],{1:720,2:1260});
+  assert.equal(h.currentPlayer.money,cash-6750);
+  assert.deepEqual(h.currentPlayer.paidPrices[id],{1:2430,2:4320});
   assert.equal(guest.game.currentPlayer.rataInflatieJucator,-12);
   assert.equal(guest.game.currentPlayer.ownedProperties[id],2);
 });
@@ -242,7 +242,7 @@ test('Din meniul general, oaspetele intră la masa nationalRapid fără piață 
   assert.ok(guest.game.buyAnnexes(2));
   await new Promise(resolve => setImmediate(resolve));
   for (const match of [guest.game, g]) {
-    assert.equal(match.currentPlayer.money, cash-2200);
+    assert.equal(match.currentPlayer.money, cash-7500);
     assert.equal(match.currentPlayer.ownedProperties[id], 2);
     assert.equal(match.pendingOffer, null);
   }
