@@ -14,6 +14,10 @@ export function applyEvent(vm, event, dieFor = (e) => e.value) {
   const current = vm.currentPlayer;
 
   // Datornicul lichidează chiar dacă nu e la rând (ex. contribuție TELEX primită de la el).
+  if (event.t === EV.LOAN || event.t === EV.PREPAY) {
+    if (vm.bankClient()?.id !== event.playerId) return false;
+    return event.t === EV.LOAN ? vm.borrow(event.amount) : vm.prepay();
+  }
   const isDebtorAction = (event.t === EV.SELL || event.t === EV.BANKRUPT);
   if (isDebtorAction) {
     if (dialog?.type !== 'DEBT' || dialog.debt.debtorId !== event.playerId) return false;
@@ -22,6 +26,8 @@ export function applyEvent(vm, event, dieFor = (e) => e.value) {
   }
 
   switch (event.t) {
+    case EV.ANAF: return event.serial === (vm.game.fiscalNotice?.serial ?? 0) && vm.anaf(event.targetId);
+    case EV.FORECLOSE: return dialog?.type === 'FORECLOSURE' && dialog.propertyId === event.propertyId && vm.decideForeclosure(event.accept);
     case EV.REST: return vm.chooseHouse(false);
     case EV.BYPASS: return vm.chooseHouse(true);
     case EV.HOUSE_OK: return vm.acknowledgeHouse();

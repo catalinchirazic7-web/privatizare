@@ -55,7 +55,8 @@ export function startAdjustment(tx, idx, recall, rng) {
 }
 
 export function purchasePrice(state, player, prop, level = 0) {
-  const base = level ? prop.annexes[level - 1].price : prop.titlePrice;
+  let base = level ? prop.annexes[level - 1].price : prop.titlePrice;
+  if (level && state.activeEmergencyDecree?.id === 'annex_subsidy' && ['construcții','electrotehnică'].includes(prop.branch)) base = Math.round(base * 0.70);
   if (!state.market || !prop.national) return base;
   return Math.round(base * (100 + (player.rataInflatieJucator ?? 0)) / 1000) * 10;
 }

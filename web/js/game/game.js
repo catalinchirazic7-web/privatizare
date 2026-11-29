@@ -1,12 +1,14 @@
 // Starea unei partide: rulează TurnEngine și expune dialogurile active. Port din GameViewModel.kt.
 // Fiecare metodă care schimbă starea apelează emit(), ca interfața să se redeseneze.
 
+import { active, assessLuxury, finishFiscalTurn, fiscalPlayer, targetAfter, fineReason } from '../core/fiscal.js';
+import { evaluateLoanRequest, foreclosureOffer, foreclose, issueLoan, loanFields, reduceLoan } from '../core/loans.js';
 import { marketCards, newMarket, purchasePrice } from '../core/market.js';
 import { GameRules, distributeStartingMoney } from '../core/rules.js';
-import { TurnEngine, debtEquals } from '../core/turnEngine.js';
+import { TurnEngine, debtEquals, newJackpot } from '../core/turnEngine.js';
 import { TILE } from '../core/model.js';
 import { estateValue, estateTax, netWorth, rankPlayers, nextAnnex } from '../core/actions.js';
-import { botLiquidationSales, ANNEX_KEEP, safetyBuffer } from '../core/botAI.js';
+import { botFiscalAction, botLoanAmount, botLiquidationSales, ANNEX_KEEP, safetyBuffer } from '../core/botAI.js';
 import { catalinDecideBuy, catalinDice } from '../core/catalinAI.js';
 import { rollBotDie, isLowRoll } from '../core/dice.js';
 import { EV } from '../online/protocol.js';
@@ -131,8 +133,12 @@ export class Game {
     return this.boardLayout === 'marea' || this.boardLayout === 'national';
   }
 
+  get manualBankDraw() {
+    return this.boardLayout === 'national' && this.pendingDraw === 'LOTO' && !this.currentPlayer?.isBot;
+  }
+
   get autoDrawReady() {
-    return this.expansionBoard && !this.isGuest && !this.winnerName &&
+    return this.expansionBoard && !this.manualBankDraw && !this.isGuest && !this.winnerName &&
       this.activeDialog?.type === 'DRAW';
   }
 
@@ -178,6 +184,7 @@ export class Game {
       return { type: 'RENT', due: this.rentDue, property: actions[this.rentDue.propertyId], owner, rentAmount: this.rentDue.amount };
     }
     if (this.shownCard) return { type: 'CARD', card: this.shownCard };
+    if (g.foreclosure) return { type: 'FORECLOSURE', ...g.foreclosure };
     if (this.pendingDraw) return { type: 'DRAW', kind: this.pendingDraw };
     if (this.handoverTo) {
       const name = g.players.find((p) => p.id === this.handoverTo)?.name;
@@ -200,6 +207,65 @@ export class Game {
     return tile && tile.type === TILE.PROPERTY ? tile.propertyId : null;
   }
 
+  anaf(targetId = null) {
+    if (this.boardLayout !== 'national' || this.winnerName || this.activeDialog || !this.currentPlayer) return false;
+    const serial = this.game.fiscalNotice?.serial ?? 0;
+    if (this.guestSend(id => ({t:EV.ANAF, playerId:id, targetId, serial}))) return true;
+    const result = assessLuxury(this.game, this.currentPlayer.id, targetId);
+    if (!result) return false;
+    this.game = result.state;
+    this.debt = result.debt;
+    this.emit();
+    return true;
+  }
+
+  bankClient() {
+    if (this.boardLayout !== 'national' || this.winnerName || !this.game) return null;
+    const dialog = this.activeDialog;
+    if (dialog?.type === 'DEBT') return this.game.players.find(p => p.id === this.debt.debtorId);
+    return dialog ? null : this.currentPlayer;
+  }
+
+  loanQuote(amount) {
+    const player = this.bankClient();
+    return player && evaluateLoanRequest(this.game, player, amount, this.catalog.actions);
+  }
+
+  borrow(amount) {
+    const p = this.bankClient();
+    if (!p || this.loanQuote(amount).status !== 'approved') return false;
+    if (this.guestSend(id => ({ t: EV.LOAN, playerId: id, amount }))) return true;
+    this.game = issueLoan(this.game, p, amount, this.catalog.actions, this.rng);
+    if (this.debt && p.money + amount >= this.debt.amount) this.settleDebt([]);
+    else this.emit();
+    return true;
+  }
+
+  prepay() {
+    const p = this.bankClient();
+    if (!p?.stateBailoutDebt || p.money < p.stateBailoutDebt) return false;
+    if (this.guestSend(id => ({ t: EV.PREPAY, playerId: id }))) return true;
+    const next = { ...p };
+    const amount = reduceLoan(next, p.stateBailoutDebt);
+    next.money -= amount;
+    this.game = { ...this.game, players: this.game.players.map(q => q.id === p.id ? next : q),
+      bankMoney: this.game.bankMoney + amount, history: [...this.game.history, `${p.name} a rambursat anticipat ${amount} ECU. Gajul a fost ridicat.`] };
+    this.emit();
+    return true;
+  }
+
+  decideForeclosure(accept) {
+    if (this.activeDialog?.type !== 'FORECLOSURE') return false;
+    const offer = this.game.foreclosure;
+    if (accept && this.currentPlayer.money < offer.price) return false;
+    if (this.guestSend(id => ({ t: EV.FORECLOSE, playerId: id, accept, propertyId: offer.propertyId }))) return true;
+    const next = accept ? foreclose(this.game, offer) : { ...this.game, foreclosure: null };
+    if (!next) return false;
+    this.game = next;
+    this.emit();
+    return true;
+  }
+
   /** Acțiunile vândabile ale unui jucător: anexa de sus și întreaga acțiune. */
   sellableFor(playerId) {
     const p = this.game?.players.find((x) => x.id === playerId);
@@ -218,7 +284,7 @@ export class Game {
     if (!g) return null;
     const offerSnap = (o) => (o ? { playerId: o.playerId, propertyId: o.propertyId, annexIndex: o.option.type === 'ANNEX' ? o.option.annex.index : null } : null);
     return {
-      state: { ...(g.houseTax && { houseTax: g.houseTax }), ...(g.bypassNotice && { bypassNotice: g.bypassNotice }), ...(g.market && { market: g.market }), turn: g.turn, players: g.players, bankMoney: g.bankMoney, history: g.history, stats: g.stats ?? {} },
+      state: { ...g, stats: g.stats ?? {} },
       currentIndex: this.currentIndex,
       diceCount: this.diceCount,
       easyMode: this.easyMode,
@@ -258,10 +324,16 @@ export class Game {
       return { playerId: o.playerId, propertyId: o.propertyId, option };
     };
     this.game = s.state;
+    if (s.boardLayout === 'national' && s.state.jackpotTarget == null) {
+      this.game = { ...s.state, ...newJackpot(this.rng) };
+    }
+    this.lastRent = this.game.rentReceipt ?? null;
     if (s.boardLayout === 'national') {
+      if (this.game.nextDecreeStartTarget == null) this.game = { ...this.game, activeEmergencyDecree:null, nextDecreeStartTarget:targetAfter(0,this.rng) };
       const players = s.state.players.map(player => {
         const obsolete = Object.entries(player.ownedProperties).filter(([id, level]) =>
           actions[id] && level > actions[id].annexes.length);
+        player = { ...player, ...loanFields(player), ...fiscalPlayer(player,s.state.stats?.[player.id]?.collected) };
         if (!obsolete.length) return player;
         const ownedProperties = { ...player.ownedProperties };
         const paidPrices = { ...player.paidPrices };
@@ -272,7 +344,7 @@ export class Game {
         }
         return { ...player, ownedProperties, ...(player.paidPrices && { paidPrices }) };
       });
-      this.game = { ...s.state, players };
+      this.game = { ...this.game, players };
     }
     this.currentIndex = s.currentIndex;
     this.diceCount = s.diceCount === 2 ? 2 : 1;   // salvările vechi au un singur zar
@@ -346,12 +418,14 @@ export class Game {
       ownedProperties: {},
       skipTurns: 0,
       houseSince: -1,
+      ...(this.boardLayout === 'national' && { ...loanFields(), ...fiscalPlayer() }),
       ...(this.useMarket && { rataInflatieJucator: 0 }),
       isBot: !!s.isBot,
       catalin: !!s.isBot && !!s.catalin,   // CatalinRobot: robot cu zarul în favoarea lui
       easy: !!s.isBot && !!s.easy,         // robot ușor: zar fără noroc
     }));
-    this.game = { ...(this.useMarket && { market: newMarket() }), turn: 1, players, bankMoney: dist.bankMoney, history: [], stats: {} };
+    this.lastRent = null;
+    this.game = { ...(this.boardLayout === 'national' && { ...newJackpot(this.rng), nextDecreeStartTarget:targetAfter(0,this.rng), activeEmergencyDecree:null }), ...(this.useMarket && { market: newMarket() }), turn: 1, players, bankMoney: dist.bankMoney, history: [], stats: {} };
     this.easyMode = players.some((p) => p.easy);
     this.rerolled = false;
     this.currentIndex = 0;
@@ -471,7 +545,7 @@ export class Game {
 
   remainingAnnexes() {
     const o = this.offer;
-    if (!this.rapidMode || o?.option.type !== 'ANNEX' || !this.game) return [];
+    if (active(this.game ?? {},'construction_freeze') || !this.rapidMode || o?.option.type !== 'ANNEX' || !this.game) return [];
     const player = this.game.players.find((p) => p.id === o.playerId);
     const property = this.catalog.actions[o.propertyId];
     if (!player || !property || player.ownedProperties[o.propertyId] == null) return [];
@@ -602,7 +676,7 @@ export class Game {
     if (!r || !this.game) return;
     const res = this.engine.payRent(this.game, r);
     this.game = res.state;
-    this.lastRent = { payerId: r.payerId, ownerId: r.ownerId, amount: r.amount, n: ++this.rentSeq };
+    if (!res.debt) this.lastRent = res.state.rentReceipt ?? { payerId: r.payerId, ownerId: r.ownerId, amount: r.amount, n: ++this.rentSeq };
     this.rentDue = null;
     this.debt = res.debt;
     this.debtAcknowledged = null;
@@ -631,6 +705,10 @@ export class Game {
   dismissCard() {
     if (this.guestSend((id) => ({ t: EV.ACK, playerId: id }))) return;
     if (!this.shownCard) return;
+    if (this.boardLayout === 'national' && this.shownCard.kind === 'LOTO' && this.catalog.board[this.currentPlayer.position]?.type === TILE.BANK) {
+      const foreclosure = foreclosureOffer(this.game, this.currentPlayer.id, this.catalog.actions);
+      if (foreclosure) this.game = { ...this.game, foreclosure };
+    }
     this.shownCard = null;
     const steps = this.pendingMove;
     this.pendingMove = null;
@@ -659,7 +737,7 @@ export class Game {
     const level = owner.ownedProperties[propertyId];
     const prop = this.catalog.actions[propertyId];
     const annex = nextAnnex(prop, level);
-    if (!annex || owner.id !== this.currentPlayer?.id || owner.money < this.priceFor(prop, annex.index, owner)) return;
+    if (active(g,'construction_freeze') || !annex || owner.id !== this.currentPlayer?.id || owner.money < this.priceFor(prop, annex.index, owner)) return;
     if (!this.turnAwaitingEnd || this.activeDialog) return;
     this.game = this.engine.applyBuy(g, { playerId: owner.id, propertyId, option: { type: 'ANNEX', annex } });
     this.emit();
@@ -677,11 +755,13 @@ export class Game {
     if (!d || !g) return;
     const res = this.engine.settleDebt(g, d, sales);
     this.game = res.state;
+    if (res.state.rentReceipt) this.lastRent = res.state.rentReceipt;
     if (res.pending === null) {
       const [nextDebt = null, ...next] = d.next ?? [];
       this.debt = nextDebt ? { ...nextDebt, next } : null;
       this.debtAcknowledged = null;
       if (res.bankrupt) {
+        this.game = finishFiscalTurn(this.game,d.debtorId,this.rng);
         const activeId = g.players[this.currentIndex]?.id;
         const players = this.game.players;
         if (d.debtorId === activeId) {
@@ -696,7 +776,7 @@ export class Game {
         } else {
           this.currentIndex = players.findIndex((p) => p.id === activeId);
         }
-      } else {
+      } else if (d.reason !== fineReason) {
         this.turnAwaitingEnd = true;
       }
     } else {
@@ -731,6 +811,7 @@ export class Game {
     if (done?.annexRecovery && done.money >= ANNEX_KEEP * netWorth(done, this.catalog.actions)) {
       this.game = { ...this.game, players: this.game.players.map((p) => (p === done ? { ...p, annexRecovery: false } : p)) };
     }
+    this.game = finishFiscalTurn(this.game,done.id,this.rng);
     this.currentIndex = (this.currentIndex + 1) % size;
     this.rerolled = false;   // rearuncarea e o dată pe tură, pentru fiecare jucător
     // un rând complet (s-a întors la primul jucător) = o tură pentru statistici și pentru robot
@@ -753,11 +834,18 @@ export class Game {
     const debtor = this.debtorBot(d);
     if (debtor) {
       if (d.type === 'LIQUIDATION_HANDOVER') this.acknowledgeLiquidation();
-      else this.settleDebt(botLiquidationSales(debtor, d.debt.amount, this.catalog.actions, this.game, this.catalog.board, this.diceCount));
+      else {
+        const amount = botLoanAmount(d.debt.amount - debtor.money, this.loanQuote(10000)?.approvedMax ?? 0);
+        if (!amount || !this.borrow(amount)) this.settleDebt(botLiquidationSales(debtor, d.debt.amount, this.catalog.actions, this.game, this.catalog.board, this.diceCount));
+      }
       return true;
     }
     const p = this.currentPlayer;
     if (!p || !p.isBot) return false;
+    if (!d && this.boardLayout === 'national') {
+      const action = botFiscalAction(this.game,p);
+      if (action) return this.anaf(action.targetId);
+    }
     switch (d?.type) {
       case 'HANDOVER': this.acknowledgeHandover(); break;
       case 'LIQUIDATION_HANDOVER': this.acknowledgeLiquidation(); break;
@@ -777,6 +865,7 @@ export class Game {
         else this.refuseOffer();
         break;
       }
+      case 'FORECLOSURE': this.decideForeclosure(p.money - d.price >= this.annexReserve(this.currentIndex)); break;
       case 'HOUSE_CHOICE': this.chooseHouse(this.botShouldBypass()); break;
       case 'HOUSE_RESULT': this.acknowledgeHouse(); break;
       case 'BANK_FEE': this.acknowledgeBankFee(); break;
@@ -824,10 +913,12 @@ export class Game {
     this.game = {
       ...game,
       players,
+      ...(game.foreclosure && [game.foreclosure.buyerId, game.foreclosure.debtorId].includes(playerId) && { foreclosure: null }),
       ...(current?.id === playerId || game.houseTax?.playerId === playerId ? { houseTax: null } : {}),
       bankMoney: game.bankMoney + leaving.money,
       history: [...game.history, `${leaving.name} a abandonat partida.`],
     };
+    this.game = finishFiscalTurn(this.game, playerId, this.rng);
     if (current?.id === playerId) {
       this.currentIndex %= players.length;
       this.offer = null;

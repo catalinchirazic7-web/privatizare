@@ -1,10 +1,12 @@
 // Motorul turei. Nu avansează ordinea jucătorilor: apelantul o face.
 // Port din TurnEngine.kt. Stările sunt tratate ca valori: fiecare pas produce un obiect nou.
 
+import { active, chooseDecree, effectiveRent, fineReason, installmentRate, rentTaxRate } from './fiscal.js';
+import { reduceLoan } from './loans.js';
 import { changeRate, linksToPortfolio, purchasePrice, startAdjustment } from './market.js';
 import { GameRules } from './rules.js';
 import { TILE } from './model.js';
-import { calculateRent, nextAnnex, componentSaleValue, wholeSaleValue } from './actions.js';
+import { nextAnnex, componentSaleValue, wholeSaleValue } from './actions.js';
 import { CardDeck, lotoResult, telexResult, lotoValue, telexValue } from './cards.js';
 import { CATALIN_CONTROL } from './dice.js';
 
@@ -20,6 +22,28 @@ class DebtException extends Error {
     super('debt');
     this.debt = debt;
   }
+}
+
+export function newJackpot(rng) {
+  return { jackpotPool: 0, bankDrawsCount: 0, jackpotTarget: 10 + Math.min(8, Math.floor(rng() * 9)) };
+}
+
+// Reține impozitul după transferul brut, numai pentru o chirie efectiv încasată.
+function withholdRent(state, owner, payerId, propertyId, gross, events) {
+  const tax = Math.round(gross * rentTaxRate(state) / 100);
+  const repayment = reduceLoan(owner, Math.round(gross * installmentRate(state) / 100));
+  const amount = gross - tax - repayment;
+  owner.money -= tax + repayment;
+  owner.cumulativeRentProfit = (owner.cumulativeRentProfit ?? 0) + amount;
+  if (gross > 0) owner.recentIncomes = [...(owner.recentIncomes ?? []), gross].slice(-20);
+  const stats = copyStats(state.stats);
+  statsFor(stats, propertyId).collected += amount;
+  statsFor(stats, owner.id).collected += amount;
+  events.push(`${owner.name} încasează net ${amount} ECU din chirie (${tax} ECU impozit ${rentTaxRate(state)}% în Fondul de Rezervă al Statului${repayment ? `, ${repayment} ECU rambursare credit` : ''}).`);
+  return {
+    stats, jackpotPool: state.jackpotPool + tax,
+    rentReceipt: { payerId, ownerId: owner.id, amount, tax, taxRate: rentTaxRate(state), repayment, n: (state.rentReceipt?.n ?? 0) + 1 },
+  };
 }
 
 const MAX_CHAIN = 4;
@@ -110,6 +134,21 @@ export class TurnEngine {
   drawCard(state, playerIndex, kind) {
     const ctx = new Ctx(this, state);
     const player = ctx.players[playerIndex];
+    if (kind === 'LOTO' && state.jackpotTarget != null && this.board[player.position]?.type === TILE.BANK) {
+      const count = state.bankDrawsCount + 1;
+      const gross = state.jackpotPool;
+      if (count >= state.jackpotTarget && gross > 0) {
+        const tax = Math.round(gross * 0.25);
+        const net = gross - tax;
+        ctx.bank += tax;
+        player.money += net;
+        const text = `Statul îți acordă excedentul bugetar, după ce își ia partea! Din ${gross} ECU brut, primești ${net} ECU net. Statul reține ${tax} ECU (25%).`;
+        ctx.card = { kind, cardId: 'national-jackpot', outcome: 'GAIN', amount: net, destination: null, text };
+        ctx.log(`${player.name} câștigă Fondul de Rezervă al Statului. ${text}`);
+        return ctx.result({ ...state, ...newJackpot(this.rng) });
+      }
+      state = { ...state, bankDrawsCount: count };
+    }
     try {
       // CatalinRobot: în majoritatea cazurilor scoate cartonașul cel mai bun pentru el din teanc
       const chooses = player.catalin && this.rng() < CATALIN_CONTROL;
@@ -154,10 +193,15 @@ export class TurnEngine {
     const prop = this.actions[due.propertyId];
     try {
       ctx.transfer(payer, owner, due.amount, `chirie ${prop.name}`);
-      ctx.recordCollected(due.propertyId, due.amount);
+      if (state.jackpotTarget != null) {
+        const patch = withholdRent(state, ctx.players[owner], due.payerId, due.propertyId, due.amount, ctx.events);
+        ctx.bank += patch.rentReceipt.repayment;
+        ctx.stats = patch.stats;
+        state = { ...state, ...patch };
+      } else ctx.recordCollected(due.propertyId, due.amount);
     } catch (e) {
       if (!(e instanceof DebtException)) throw e;
-      ctx.pending = e.debt;
+      ctx.pending = state.jackpotTarget != null ? { ...e.debt, propertyId: due.propertyId } : e.debt;
       ctx.log(`Fonduri insuficiente pentru chirie: datorie de ${e.debt.amount}`);
     }
     return ctx.result(state);
@@ -215,7 +259,7 @@ export class TurnEngine {
       } else {
         value = wholeSaleValue(prop, level, player);
         delete player.ownedProperties[prop.id];
-        if (tx.market) {
+        if (tx.market || player.paidPrices?.[prop.id]) {
           player.paidPrices = { ...player.paidPrices };
           delete player.paidPrices[prop.id];
           changeRate(tx, idx, 2, `Revenire la stat: ${prop.name}`);
@@ -223,17 +267,39 @@ export class TurnEngine {
         const what = level === 0 ? 'titlul' : `întreaga acțiune (titlu + ${level} anexe)`;
         events.push(`${player.name} a vândut ${what} ${prop.name} la Bancă (+${value})`);
       }
-      player.money += value;
-      bank -= value;
+      const pledged = player.stateBailoutCollateral?.includes(prop.id);
+      const recovered = pledged ? reduceLoan(player, value) : 0;
+      if (pledged && player.ownedProperties[prop.id] == null) {
+        player.stateBailoutCollateral = player.stateBailoutCollateral.filter(id => id !== prop.id);
+      }
+      if (recovered) events.push(`Banca reține ${recovered} ECU din vânzarea gajului lui ${player.name} pentru rambursarea creditului.`);
+      player.money += value - recovered;
+      bank -= value - recovered;
     }
 
     const idx = players.findIndex((p) => p.id === debt.debtorId);
     const debtor = players[idx];
+    const credit = (amount) => {
+      const owner = players.find(p => p.id === debt.creditorId);
+      if (!owner) {
+        if (debt.reason === fineReason && state.jackpotTarget != null) state = { ...state, jackpotPool: state.jackpotPool + amount };
+        else bank += amount;
+        return;
+      }
+      owner.money += amount;
+      if (state.jackpotTarget == null) return;
+      // Salvările anterioare păstrau doar motivul datoriei.
+      const propertyId = debt.propertyId ?? Object.keys(owner.ownedProperties)
+        .find(id => debt.reason === `chirie ${this.actions[id]?.name}`);
+      if (propertyId) {
+        const patch = withholdRent(state, owner, debtor.id, propertyId, amount, events);
+        bank += patch.rentReceipt.repayment;
+        state = { ...state, ...patch };
+      }
+    };
     if (debtor.money >= debt.amount) {
-      const creditorIdx = debt.creditorId ? players.findIndex((p) => p.id === debt.creditorId) : -1;
       debtor.money -= debt.amount;
-      if (creditorIdx >= 0) players[creditorIdx].money += debt.amount;
-      else bank += debt.amount;
+      credit(debt.amount);
       events.push(`${debtor.name} a achitat ${debt.amount} (${debt.reason})`);
       return {
         state: { ...state, ...(tx.market && { market: tx.market }), players, bankMoney: bank, history: [...state.history, ...events] },
@@ -252,9 +318,7 @@ export class TurnEngine {
 
     // Faliment: nimic de vândut, soldul merge la creditor, jucătorul iese din joc.
     const remaining = debtor.money;
-    const creditorIdx = debt.creditorId ? players.findIndex((p) => p.id === debt.creditorId) : -1;
-    if (creditorIdx >= 0) players[creditorIdx].money += remaining;
-    else bank += remaining;
+    credit(remaining);
     players.splice(idx, 1);
     events.push(`FALIMENT: ${debtor.name} a fost eliminat; restul de ${remaining} merge la ${debt.creditorId ?? 'Bancă'}`);
     return {
@@ -273,6 +337,7 @@ export class TurnEngine {
     const players = state.players.map((p) => ({ ...p, ownedProperties: { ...p.ownedProperties } }));
     let bank = state.bankMoney;
     let event;
+    if (offer.option.type === 'ANNEX' && active(state,'construction_freeze')) throw new Error('Construirea anexelor este suspendată');
     const levelBought = offer.option.type === 'TITLE' ? 0 : offer.option.annex.index;
     const price = purchasePrice(state, buyer, prop, levelBought);
     const opt = offer.option;
@@ -297,7 +362,7 @@ export class TurnEngine {
       event = `Jucătorul ${buyer.name} a investit într-o anexă la ${prop.name}.`;
     }
     const tx = { players, market: state.market, events: [event] };
-    if (tx.market) {
+    if (tx.market || buyer.paidPrices?.[prop.id] || (levelBought && price !== prop.annexes[levelBought - 1].price)) {
       const previous = levelBought ? buyer.paidPrices?.[prop.id] : {};
       players[idx].paidPrices = { ...buyer.paidPrices, [prop.id]: { ...previous, [levelBought]: price } };
       if (!levelBought && linksToPortfolio(buyer, this.actions, prop)) changeRate(tx, idx, -2, `Privatizare cu sinergie: ${prop.name}`);
@@ -368,15 +433,20 @@ export class TurnEngine {
       ctx.offer = { playerId: buyer.id, propertyId, option: { type: 'TITLE', price: purchasePrice(ctx, buyer, prop) } };
     } else if (owner.id === buyer.id) {
       const annex = nextAnnex(prop, owner.ownedProperties[propertyId]);
-      if (annex) ctx.offer = { playerId: buyer.id, propertyId, option: { type: 'ANNEX', annex: { ...annex, price: purchasePrice(ctx, buyer, prop, annex.index) } } };
+      if (annex && !active(ctx,'construction_freeze')) ctx.offer = { playerId: buyer.id, propertyId, option: { type: 'ANNEX', annex: { ...annex, price: purchasePrice(ctx, buyer, prop, annex.index) } } };
     } else {
       const level = owner.ownedProperties[propertyId];
       ctx.recordVisit(propertyId, buyer.id);
+      const amount = effectiveRent(ctx, prop, level);
+      if (!amount && active(ctx,'transport_strike')) {
+        ctx.log(`${buyer.name} nu plătește chirie la ${prop.name}: greva transportatorilor.`);
+        return;
+      }
       ctx.rentDue = {
         payerId: buyer.id,
         ownerId: owner.id,
         propertyId,
-        amount: calculateRent(prop, level),
+        amount,
       };
     }
   }
@@ -488,6 +558,7 @@ class Ctx {
     this.pendingDraw = null;
     this.market = state.market;
     this.original = state;
+    this.activeEmergencyDecree = state.activeEmergencyDecree;
   }
 
   log(text) {
@@ -531,7 +602,25 @@ class Ctx {
   }
 
   completeLap(idx) {
-    this.bankPays(idx, GameRules.START_BONUS, 'trecere prin START');
+    const p = this.players[idx];
+    if (p.stateBailoutDebt > 0 && ++p.bailoutStartCount === p.bailoutDeadlineStarts) {
+      this.log(`Creditul lui ${p.name} este restant. Garanțiile pot fi executate la Bancă.`);
+    }
+    if (this.original.nextDecreeStartTarget != null) {
+      p.passStartCount++;
+      if (!this.activeEmergencyDecree && p.passStartCount >= this.original.nextDecreeStartTarget) {
+        this.activeEmergencyDecree = chooseDecree(this.original, this.engine.rng);
+        const {title,description} = this.activeEmergencyDecree;
+        this.log(`Ediție specială: ${title}. ${description}`);
+      }
+      if (active(this,'cash_solidarity_tax') && p.money > 40000) {
+        const tax = Math.round(p.money * 0.10);
+        p.money -= tax;
+        this.solidarityTax = tax;
+        this.log(`${p.name} virează ${tax} ECU în Fondul Statului (taxă de solidaritate).`);
+      }
+    }
+    this.bankPays(idx, GameRules.START_BONUS * (active(this,'double_start_bonus') ? 2 : 1), 'trecere prin START');
     if (this.market) {
       this.players[idx].recallPending = false;
       startAdjustment(this, idx, false, this.engine.rng);
@@ -567,6 +656,8 @@ class Ctx {
   result(original) {
     const state = {
       ...original,
+      ...(original.nextDecreeStartTarget != null && {activeEmergencyDecree:this.activeEmergencyDecree}),
+      ...(this.solidarityTax && {jackpotPool:original.jackpotPool + this.solidarityTax}),
       ...(this.houseTax && { houseTax: this.houseTax }),
       players: this.players.map((p) => ({ ...p })),
       bankMoney: this.bank,

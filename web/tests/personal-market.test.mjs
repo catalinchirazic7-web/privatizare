@@ -12,6 +12,7 @@ import { MemoryDb, MemoryBackend } from './memoryBackend.mjs';
 import { readData } from './helpers.mjs';
 
 const catalog = buildCatalog(...['board','actions','cards','board_new','marea','national'].map(k => readData(k+'.json')));
+const adjusted = (base, percent) => Math.round(base * (100 + percent) / 1000) * 10;
 const seats = [{name:'Ana',colorKey:'ROSU'},{name:'Dan',colorKey:'ALBASTRU'}];
 function game(layout = 'national', enabled = true) {
   const g = new Game(catalog, {rng: () => 0.5});
@@ -73,21 +74,23 @@ test('Achiziție, sinergie, modernizare, cotație personală și răscumpărare 
   buy('national_33');
   assert.equal(g.currentPlayer.rataInflatieJucator,-9);
   const fieni = g.catalog.actions.national_33;
-  assert.equal(g.priceFor(fieni,1),2460);
-  assert.equal(g.priceFor(fieni,1,g.game.players[1]),2700);
+  const [first, second] = fieni.annexes;
+  const receipts = {0: adjusted(fieni.titlePrice, -7), 1: adjusted(first.price, -9), 2: adjusted(second.price, 20)};
+  assert.equal(g.priceFor(fieni,1),receipts[1]);
+  assert.equal(g.priceFor(fieni,1,g.game.players[1]),first.price);
   buy(fieni.id,1);
   g.currentPlayer.rataInflatieJucator = 20;
   buy(fieni.id,2);
   assert.equal(g.currentPlayer.rataInflatieJucator,18);
-  assert.equal(calculateRent(fieni,2),2000);
+  assert.equal(calculateRent(fieni,2),fieni.titleTax + first.profit + second.profit);
   const restored = new Game(catalog);
   restored.restore(SnapshotCodec.decode(SnapshotCodec.encode(g.snapshot())),null);
-  assert.deepEqual(restored.currentPlayer.paidPrices[fieni.id],{0:930,1:2460,2:5760});
-  assert.equal(componentSaleValue(fieni,2,restored.currentPlayer),3840);
+  assert.deepEqual(restored.currentPlayer.paidPrices[fieni.id],receipts);
+  assert.equal(componentSaleValue(fieni,2,restored.currentPlayer),Math.round(second.price * 0.8));
   const debt = {debtorId:g.currentPlayer.id,amount:1,creditorId:null,reason:'taxă'};
   const cash = g.currentPlayer.money;
   g.game = g.engine.settleDebt(g.game,debt,[{propertyId:fieni.id}]).state;
-  assert.equal(g.currentPlayer.money,cash+744+1968+3840-1);
+  assert.equal(g.currentPlayer.money,cash + Math.round(receipts[0]*0.8) + Math.round(receipts[1]*0.8) + Math.round(second.price*0.8) - 1);
   assert.equal(g.currentPlayer.rataInflatieJucator,20);
   assert.equal(g.game.players[1].rataInflatieJucator,0);
 });
@@ -126,7 +129,7 @@ test('Oaspetele primește rata, prețurile și aceeași notificare ca gazda', as
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(guest.game.currentPlayer.rataInflatieJucator,2);
   assert.deepEqual(guest.game.game.market,host.game.game.market);
-  assert.equal(guest.game.priceFor(guest.game.catalog.actions.national_1,0),5100);
+  assert.equal(guest.game.priceFor(guest.game.catalog.actions.national_1,0),adjusted(guest.game.catalog.actions.national_1.titlePrice, 2));
   assert.equal(guest.game.game.players[1].rataInflatieJucator,0);
 });
 
@@ -147,8 +150,9 @@ test('Achiziția rapidă a oaspetelui aplică aceeași rată tuturor anexelor ș
   const cash = h.currentPlayer.money;
   assert.ok(guest.game.buyAnnexes(2));
   await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(h.currentPlayer.money,cash-6750);
-  assert.deepEqual(h.currentPlayer.paidPrices[id],{1:2430,2:4320});
+  const [first, second] = h.catalog.actions[id].annexes.map(a => adjusted(a.price, -10));
+  assert.equal(h.currentPlayer.money,cash-first-second);
+  assert.deepEqual(h.currentPlayer.paidPrices[id],{1:first,2:second});
   assert.equal(guest.game.currentPlayer.rataInflatieJucator,-12);
   assert.equal(guest.game.currentPlayer.ownedProperties[id],2);
 });
@@ -173,11 +177,13 @@ test('TELEX de piață are sens economic și scor pentru robot, fără plată î
   }
 });
 
-for (const [rate, cash, price, affordable] of [[10, 5000, 5500, false], [-10, 4500, 4500, true]]) {
+for (const [rate, affordable] of [[10, false], [-10, true]]) {
   test(`Oferta reală la rata ${rate}% decide dacă robotul poate cumpăra titlul`, () => {
     const g = game();
     const propertyId = 'national_1';
     g.currentPlayer.position = g.tileOf(propertyId) - 1;
+    const price = adjusted(g.catalog.actions[propertyId].titlePrice, rate);
+    const cash = affordable ? price : price - 1;
     g.currentPlayer.money = cash;
     g.currentPlayer.rataInflatieJucator = rate;
     g.roll(1);
@@ -199,8 +205,9 @@ test('La randament egal, robotul vinde mai întâi titlul izolat doar cu piața 
     const g = game('national', enabled);
     // Izolăm criteriul de departajare folosind două titluri cu randament egal.
     const actions = { ...g.catalog.actions };
-    actions.national_2 = { ...actions.national_2, titleTax: actions.national_1.titleTax };
-    actions.national_33 = { ...actions.national_33, titleTax: 300 };
+    actions.national_1 = { ...actions.national_1, titlePrice:5000, titleTax:1000 };
+    actions.national_2 = { ...actions.national_2, titlePrice:5000, titleTax:1000 };
+    actions.national_33 = { ...actions.national_33, titlePrice:1000, titleTax:300 };
     g.currentPlayer.ownedProperties = { national_1: 0, national_2: 0, national_33: 0 };
     g.currentPlayer.money = 0;
     const sales = botLiquidationSales(g.currentPlayer, 100, actions, g.game, g.catalog.board);
@@ -218,7 +225,7 @@ test('Prețurile de piață acoperă exclusiv titlurile libere, inclusiv la nive
     const prices = g.marketPrices();
     assert.equal(prices[own], null);
     assert.equal(prices[opponent], null);
-    assert.equal(prices[free], 5000 * (100 + rate) / 100);
+    assert.equal(prices[free], adjusted(g.catalog.actions.national_3.titlePrice, rate));
   }
 });
 
@@ -242,7 +249,7 @@ test('Din meniul general, oaspetele intră la masa nationalRapid fără piață 
   assert.ok(guest.game.buyAnnexes(2));
   await new Promise(resolve => setImmediate(resolve));
   for (const match of [guest.game, g]) {
-    assert.equal(match.currentPlayer.money, cash-7500);
+    assert.equal(match.currentPlayer.money, cash - g.catalog.actions[id].annexes.reduce((sum, a) => sum + a.price, 0));
     assert.equal(match.currentPlayer.ownedProperties[id], 2);
     assert.equal(match.pendingOffer, null);
   }

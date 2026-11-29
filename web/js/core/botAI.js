@@ -2,6 +2,7 @@
 // a zarelor, chiriile adversarilor din față) și apoi decide cumpărarea sau vânzarea.
 // Mecanica reală a „Privatizării”: fără grupuri/monopoluri. Un zar sau două (suma lor = pasul).
 
+import { effectiveRent, owesLuxury, opponents } from './fiscal.js';
 import { calculateRent, wholeSaleValue } from './actions.js';
 import { TILE } from './model.js';
 import { linksToPortfolio } from './market.js';
@@ -86,7 +87,7 @@ export function rentOnTile(state, botIdx, board, actions, tileIndex) {
   const me = state.players[botIdx];
   const owner = state.players.find((p) => p.id !== me.id && p.ownedProperties[tile.propertyId] !== undefined);
   if (!owner) return { rent: 0, ownerId: null };
-  return { rent: calculateRent(actions[tile.propertyId], owner.ownedProperties[tile.propertyId]), ownerId: owner.id };
+  return { rent: effectiveRent(state, actions[tile.propertyId], owner.ownedProperties[tile.propertyId]), ownerId: owner.id };
 }
 
 /** Cea mai mare chirie pe care botul o poate plăti în raza aruncării. */
@@ -160,8 +161,8 @@ export function utilityScore({ state, botIdx, board, actions, propertyId, option
 
   // Randament: câștigul de la fiecare adversar care trece pe căsuță, în orizontul de câteva ture.
   const level = option.type === 'TITLE' ? 0 : option.annex.index;
-  const currentRent = level === 0 ? 0 : calculateRent(prop, level - 1);
-  const gainPerVisit = calculateRent(prop, level) - currentRent;
+  const currentRent = level === 0 ? 0 : effectiveRent(state, prop, level - 1);
+  const gainPerVisit = effectiveRent(state, prop, level) - currentRent;
   const rate = visitRate(state, botIdx, board, propertyId, diceCount);
   const roi = (gainPerVisit * rate * HORIZON_TURNS) / price;
   let score = BASE_SCORE + ROI_WEIGHT * Math.min(1, roi);
@@ -225,23 +226,37 @@ export function annexAffordable(money, price) {
  * „Slabă” = cel mai mic venit așteptat pe tură (chirie la nivelul actual × rata de vizită)
  * raportat la valoarea de vânzare. Se oprește când datoria e acoperită.
  */
+export function botFiscalAction(state, player) {
+  if (owesLuxury(state,player)) return {targetId:null};
+  const target = opponents(state,player.id).filter(p => owesLuxury(state,p)).sort((a,b)=>b.money-a.money)[0];
+  return target ? {targetId:target.id} : null;
+}
+
+export function botLoanAmount(shortfall, approvedMax) {
+  const amount = Math.max(10000, Math.ceil(shortfall / 1000) * 1000);
+  return shortfall > 0 && amount <= approvedMax ? amount : 0;
+}
+
 export function botLiquidationSales(debtor, debt, actions, state, board, diceCount = 1) {
   if (debtor.money >= debt) return [];
   let money = debtor.money;
   const botIdx = state.players.findIndex((p) => p.id === debtor.id);
   const ranked = Object.entries(debtor.ownedProperties).map(([propId, level]) => {
     const prop = actions[propId];
-    const income = calculateRent(prop, level) * visitRate(state, botIdx, board, propId, diceCount);
+    const income = effectiveRent(state, prop, level) * visitRate(state, botIdx, board, propId, diceCount);
     const value = wholeSaleValue(prop, level, debtor);
     const linked = Boolean(state.market && linksToPortfolio(debtor, actions, prop));
     return { propId, value, key: income / value, linked };
   }).sort((a, b) => a.key - b.key || Number(a.linked) - Number(b.linked));
 
   const sales = [];
+  let loanBalance = debtor.stateBailoutDebt ?? 0;
   for (const { propId, value } of ranked) {
     if (money >= debt) break;
     sales.push({ propertyId: propId, annexIndex: null });
-    money += value;
+    const recovered = debtor.stateBailoutCollateral?.includes(propId) ? Math.min(loanBalance, value) : 0;
+    loanBalance -= recovered;
+    money += value - recovered;
   }
   return sales;
 }

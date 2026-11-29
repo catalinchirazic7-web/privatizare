@@ -58,7 +58,7 @@ export function holdingsValue(player, actions) {
 }
 
 export function netWorth(player, actions) {
-  return player.money + holdingsValue(player, actions);
+  return player.money + holdingsValue(player, actions) - (player.stateBailoutDebt ?? 0);
 }
 
 /** Jucătorii sortați descrescător după scor. */

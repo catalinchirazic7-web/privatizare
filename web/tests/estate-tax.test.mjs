@@ -23,9 +23,11 @@ test('Patrimoniu la valoarea tipărită, rotunjire și prag minim la fiecare pro
   const me = g.currentPlayer;
   me.ownedProperties = { national_1:2, national_6:1 };
   me.paidPrices = { national_1:{0:4250,1:2550,2:2550} };
-  assert.equal(estateValue(me,g.catalog.actions),37700);
+  const {national_1: sidex, national_6: alro} = g.catalog.actions;
+  const base = sidex.titlePrice + sidex.annexes[0].price + sidex.annexes[1].price + alro.titlePrice + alro.annexes[0].price;
+  assert.equal(estateValue(me,g.catalog.actions),base);
   for (let p=1;p<=6;p++) assert.equal(estateTax(0,p),100*p);
-  assert.equal(estateTax(37700,4),1510);
+  assert.equal(estateTax(36600,4),1460);
   assert.equal(estateTax(10500,1),110);
 });
 test('Odihna costă 1% și durează trei rânduri proprii, inclusiv cu inflația oprită', () => {
@@ -85,13 +87,15 @@ test('Impozitul datorat se fixează înainte de lichidare și se achită o singu
     g.chooseHouse(bypass);
     if(bypass) g.acknowledgeHouse();
     g.acknowledgeLiquidation();
-    const debt=bypass?2530:420;
+    const prop = g.catalog.actions.national_1;
+    const debt = estateTax(prop.annexes.reduce((sum, a) => sum + a.price, prop.titlePrice), bypass ? 6 : 1);
+    const sale = Math.floor(prop.annexes[2].price * 80 / 100);
     assert.equal(g.activeDialog.debt.amount,debt);
     assert.equal(g.game.bankMoney,bank);
     g.settleDebt([{propertyId:'national_1',annexIndex:3}]);
     assert.equal(g.debt,null);
-    assert.equal(g.currentPlayer.money,12960-debt);
-    assert.equal(g.game.bankMoney,bank-12960+debt);
+    assert.equal(g.currentPlayer.money,sale-debt);
+    assert.equal(g.game.bankMoney,bank-sale+debt);
     assert.equal(g.currentPlayer.skipTurns,bypass?0:3);
   }
 });
@@ -168,7 +172,8 @@ test('O intenție de vânzare repetată nu vinde altă anexă și nu blochează 
   g.chooseHouse(true);
   g.acknowledgeHouse();
   // Forțăm o datorie mai mare decât valoarea primei anexe vândute.
-  g.debt = {debtorId:g.currentPlayer.id, amount:4500, creditorId:null, reason:'taxă'};
+  const firstSale = Math.floor(g.catalog.actions.national_33.annexes[1].price * 80 / 100);
+  g.debt = {debtorId:g.currentPlayer.id, amount:firstSale + 1, creditorId:null, reason:'taxă'};
   g.acknowledgeLiquidation();
   const sell = {t:EV.SELL, playerId:g.currentPlayer.id, propertyId:'national_33', annexIndex:2};
   assert.ok(applyEvent(g,sell));

@@ -4,7 +4,7 @@
 // - videourile și Firebase nu se cache-uiesc (sunt mari sau sunt live).
 // La o schimbare de cod, mărește VERSION.
 
-const VERSION = 'privatizare-web-v1.14-maxim-trei-anexe';
+const VERSION = 'privatizare-web-v1.15-release';
 
 const SHELL = [
   './',
@@ -16,6 +16,8 @@ const SHELL = [
   './js/audio.js',
   './js/storage.js',
   './js/core/actions.js',
+  './js/core/loans.js',
+  './js/core/fiscal.js',
   './js/core/botAI.js',
   './js/core/catalinAI.js',
   './js/core/cards.js',

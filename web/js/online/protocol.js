@@ -2,6 +2,8 @@
 // Port din RoomModels.kt, RoomRules.kt, RoomCode.kt, IntentCodec.kt, SnapshotCodec.kt și MultiplayerBridge.kt.
 // Cheile JSON sunt cele din Kotlin; nu le schimba fără să schimbi și aplicația.
 
+import { fiscalPlayer } from '../core/fiscal.js';
+import { loanFields } from '../core/loans.js';
 import { PAWN_BY_KEY } from '../core/model.js';
 
 export const RoomStage = Object.freeze({ LOBBY: 'LOBBY', PLAYING: 'PLAYING', FINISHED: 'FINISHED' });
@@ -95,17 +97,20 @@ export const RoomRules = {
  *    SELL (prop, ax), BANKRUPT, DRAW.
  */
 export const EV = Object.freeze({
-  REST: 'REST', BYPASS: 'BYPASS', HOUSE_OK: 'HOUSE_OK', ROLL: 'ROLL', BUY: 'BUY', DECLINE: 'DECLINE', ANNEX: 'ANNEX', END: 'END', RENT: 'RENT',
+  ANAF: 'ANAF', LOAN: 'LOAN', PREPAY: 'PREPAY', FORECLOSE: 'FORECLOSE', REST: 'REST', BYPASS: 'BYPASS', HOUSE_OK: 'HOUSE_OK', ROLL: 'ROLL', BUY: 'BUY', DECLINE: 'DECLINE', ANNEX: 'ANNEX', END: 'END', RENT: 'RENT',
   ACK: 'ACK', SELL: 'SELL', BANKRUPT: 'BANKRUPT', DRAW: 'DRAW',
 });
 
-const INTENT_KEY = { REST: 'rest', BYPASS: 'bypass', HOUSE_OK: 'houseOk', ROLL: 'roll', BUY: 'buy', DECLINE: 'decline', ANNEX: 'annex', END: 'end', RENT: 'rent', ACK: 'ack', SELL: 'sell', BANKRUPT: 'bankrupt', DRAW: 'draw' };
+const INTENT_KEY = { ANAF:'anaf', LOAN: 'loan', PREPAY: 'prepay', FORECLOSE: 'foreclose', REST: 'rest', BYPASS: 'bypass', HOUSE_OK: 'houseOk', ROLL: 'roll', BUY: 'buy', DECLINE: 'decline', ANNEX: 'annex', END: 'end', RENT: 'rent', ACK: 'ack', SELL: 'sell', BANKRUPT: 'bankrupt', DRAW: 'draw' };
 const INTENT_TYPE = Object.fromEntries(Object.entries(INTENT_KEY).map(([k, v]) => [v, k]));
 
 export const IntentCodec = {
   encode(e) {
     const o = { p: e.playerId, t: INTENT_KEY[e.t] };
     switch (e.t) {
+      case EV.ANAF: o.target = e.targetId; o.serial = e.serial; break;
+      case EV.LOAN: o.amount = e.amount; break;
+      case EV.FORECLOSE: o.accept = e.accept; o.prop = e.propertyId; break;
       case EV.ROLL: o.v = e.value; if (e.dice) o.d = e.dice; break;   // d: cele două zaruri, doar la jocul cu 2 zaruri
       case EV.BUY: o.tile = e.tile; if (e.count != null) o.count = e.count; break;
       case EV.DECLINE:
@@ -123,6 +128,9 @@ export const IntentCodec = {
       const t = INTENT_TYPE[o.t];
       if (typeof p !== 'string' || !t) return null;
       switch (t) {
+        case EV.ANAF: return Number.isInteger(o.serial) && (o.target === null || typeof o.target === 'string') ? {t,playerId:p,targetId:o.target,serial:o.serial} : null;
+        case EV.LOAN: return Number.isInteger(o.amount) && o.amount >= 10000 && o.amount <= 125000 && o.amount % 1000 === 0 ? { t, playerId: p, amount: o.amount } : null;
+        case EV.FORECLOSE: return typeof o.accept === 'boolean' && typeof o.prop === 'string' ? { t, playerId: p, accept: o.accept, propertyId: o.prop } : null;
         case EV.ROLL: {
           // mesajele vechi (fără d) rămân valide, ca la aplicația Android
           const dice = Array.isArray(o.d) && o.d.length === 2 && o.d.every((d) => Number.isInteger(d) && d >= 1 && d <= 6) ? o.d : null;
@@ -155,10 +163,15 @@ export const SnapshotCodec = {
 
   encode(s) {
     const offer = (o) => (o ? { pl: o.playerId, pr: o.propertyId, ax: o.annexIndex ?? null } : null);
-    const debt = (d) => ({ de: d.debtorId, am: d.amount, cr: d.creditorId ?? null, re: d.reason });
+    const debt = (d) => ({ de: d.debtorId, am: d.amount, cr: d.creditorId ?? null, re: d.reason, ...(d.propertyId && { pr: d.propertyId }) });
     return JSON.stringify({
       turn: s.state.turn,
       bank: s.state.bankMoney,
+      ...(s.boardLayout === 'national' && {nextDecreeStartTarget:s.state.nextDecreeStartTarget,
+        activeEmergencyDecree:s.state.activeEmergencyDecree, previousDecreeId:s.state.previousDecreeId, fiscalNotice:s.state.fiscalNotice}),
+      ...(s.boardLayout === 'national' && s.state.foreclosure && { foreclosure: s.state.foreclosure }),
+      ...(s.boardLayout === 'national' && { jackpotPool: s.state.jackpotPool, bankDrawsCount: s.state.bankDrawsCount,
+        jackpotTarget: s.state.jackpotTarget, rentReceipt: s.state.rentReceipt }),
       ...(s.state.houseTax && { houseTax: s.state.houseTax }),
       ...(s.state.bypassNotice && { bypassNotice: s.state.bypassNotice }),
       ...(s.state.market && { market: s.state.market }),
@@ -191,12 +204,17 @@ export const SnapshotCodec = {
   decode(json) {
     const o = JSON.parse(json);
     const offer = (x) => (x ? { playerId: x.pl, propertyId: x.pr, annexIndex: x.ax ?? null } : null);
-    const debt = (d) => ({ debtorId: d.de, amount: d.am, creditorId: d.cr ?? null, reason: d.re });
+    const debt = (d) => ({ debtorId: d.de, amount: d.am, creditorId: d.cr ?? null, reason: d.re, ...(d.pr && { propertyId: d.pr }) });
     return {
       state: {
         turn: o.turn,
         players: o.players.map(decodePlayer),
         bankMoney: o.bank,
+        ...(o.bl === 'national' && o.nextDecreeStartTarget != null && {nextDecreeStartTarget:o.nextDecreeStartTarget,
+          activeEmergencyDecree:o.activeEmergencyDecree ?? null, previousDecreeId:o.previousDecreeId, fiscalNotice:o.fiscalNotice}),
+        ...(o.bl === 'national' && o.foreclosure && { foreclosure: o.foreclosure }),
+        ...(o.bl === 'national' && o.jackpotTarget != null && { jackpotPool: o.jackpotPool, bankDrawsCount: o.bankDrawsCount,
+          jackpotTarget: o.jackpotTarget, ...(o.rentReceipt && { rentReceipt: o.rentReceipt }) }),
         ...(o.bl === 'national' && o.houseTax && { houseTax: o.houseTax }),
         ...(o.bl === 'national' && o.bypassNotice && { bypassNotice: o.bypassNotice }),
         ...(o.bl === 'national' && o.market && { market: o.market }),
@@ -239,6 +257,7 @@ export const SnapshotCodec = {
 
 function encodePlayer(p) {
   return {
+    ...(p.recentIncomes && { loan: loanFields(p), fiscal:fiscalPlayer(p) }),
     id: p.id, n: p.name, c: p.color, m: p.money, pos: p.position, sk: p.skipTurns, bot: p.isBot,
     ...(p.rataInflatieJucator != null && { rate: p.rataInflatieJucator }),
     ...(p.recallPending && { rc: true }), ...(p.paidPrices && { paid: p.paidPrices }),
@@ -248,6 +267,8 @@ function encodePlayer(p) {
 
 function decodePlayer(o) {
   return {
+    ...(o.loan && loanFields(o.loan)),
+    ...(o.fiscal && fiscalPlayer(o.fiscal)),
     id: o.id,
     name: o.n,
     color: o.c,

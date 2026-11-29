@@ -5,7 +5,8 @@
 // Clasicul rămâne în botAI.js, neschimbat.
 
 import { linksToPortfolio, purchasePrice } from './market.js';
-import { calculateRent, wholeSaleValue, netWorth } from './actions.js';
+import { effectiveRent } from './fiscal.js';
+import { wholeSaleValue, netWorth } from './actions.js';
 import { rentOnTile, visitRate, ANNEX_KEEP } from './botAI.js';
 import { CATALIN_LUCK, CATALIN_CONTROL, rollBotDie } from './dice.js';
 import { TILE } from './model.js';
@@ -108,8 +109,8 @@ export function horizonGain({ state, botIdx, board, actions, propertyId, option,
   const oldLevel = owned ?? -1;               // -1: nu are titlul
   const newLevel = option.type === 'TITLE' ? 0 : option.annex.index;
   const price = option.type === 'TITLE' ? prop.titlePrice : option.annex.price;
-  const oldRent = oldLevel < 0 ? 0 : calculateRent(prop, oldLevel);
-  const newRent = calculateRent(prop, newLevel);
+  const oldRent = oldLevel < 0 ? 0 : effectiveRent(state,prop, oldLevel);
+  const newRent = effectiveRent(state,prop, newLevel);
   const oldSale = oldLevel < 0 ? 0 : wholeSaleValue(prop, oldLevel);
   const newSale = wholeSaleValue(prop, newLevel);
   const rate = visitRate(state, botIdx, board, propertyId, diceCount);

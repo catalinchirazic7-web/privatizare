@@ -665,6 +665,7 @@ input { -webkit-user-select: text; user-select: text; }
   padding: .55rem .75rem; pointer-events: none; border-radius: .6rem;
   background: #28241af5; border: 1px solid #e4bf69; color: #fff6df; font-size: .86rem;
 }
+#market-banner.newspaper { background: #f5e5c2; color: #38251c; border: 3px double #654233; font-family: Georgia, serif; }
 .hud-money .rate-low { color: #97eba8; }
 .hud-money .rate-high { color: #ffb061; }
 

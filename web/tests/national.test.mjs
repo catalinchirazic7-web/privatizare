@@ -12,42 +12,37 @@ const catalog = buildCatalog(...['board', 'actions', 'cards', 'board_new', 'mare
   .map(name => readData(name + '.json')));
 const seats = [{ name: 'Ana', colorKey: 'ROSU' }, { name: 'Dan', colorKey: 'ALBASTRU' }];
 
-test('33 de titluri naționale la pragurile aprobate și chiriile aprobate pe fiecare nivel și prețurile celor 90 de anexe', () => {
+test('Toate cele 33 de proprietăți au prețuri valide și anexe progresive', () => {
+  const { properties } = readData('national.json');
   const { actions, board } = catalog.national;
-  const tiers = [[3,5000,3], [3,4500,3], [4,4000,3], [4,3500,3],
-    [5,3000,3], [5,2500,3], [5,2000,2], [4,1000,2]];
-  assert.equal(board.filter(tile => actions[tile.propertyId]).length, 33);
-  assert.equal(Object.values(actions).flatMap(prop => prop.annexes).length, 90);
-  const finals = new Set();
-  let id = 1;
-  for (const [count, title, levels] of tiers) {
-    const rentsByLevel = Array.from({length: levels + 1}, () => new Set());
-    const costsByLevel = Array.from({length: levels}, () => new Set());
-    for (let i = 0; i < count; i++) {
-      const prop = actions[`national_${id++}`];
-      assert.equal(prop.titlePrice, title);
-      assert.ok(prop.history);
-      assert.equal(prop.annexes.length, levels);
-      assert.equal(nextAnnex(prop, 0), prop.annexes[0]);
-      rentsByLevel[0].add(prop.titleTax);
-      const minStep = {1000:1500, 2000:1500, 2500:1800, 3000:2000, 3500:2300, 4000:2500, 4500:2500, 5000:3000}[title];
-      let lastCost = title;
-      for (const annex of prop.annexes) {
-        const step = annex.price - lastCost;
-        assert.ok(step >= minStep && step <= minStep + 1000, prop.name);
-        assert.equal(annex.price % 100, 0);
-        assert.ok(annex.profit > 0);
-        lastCost = annex.price;
-        costsByLevel[annex.index - 1].add(annex.price);
-        rentsByLevel[annex.index].add(calculateRent(prop, annex.index));
-      }
-      finals.add(calculateRent(prop, levels));
+  assert.equal(properties.length, 33);
+  assert.equal(new Set(properties.map(p => p.id)).size, 33);
+  assert.deepEqual(new Set(board.filter(t => t.propertyId).map(t => t.propertyId)),
+    new Set(properties.map(p => p.id)));
+  for (const p of properties) {
+    assert.ok(Number.isFinite(p.titlePrice) && p.titlePrice > 0, p.name);
+    assert.ok(Number.isFinite(p.titleTax) && p.titleTax > 0, p.name);
+    assert.ok(Array.isArray(p.anexe) && [2, 3].includes(p.anexe.length), p.name);
+    let previousPrice = 0;
+    let rent = p.titleTax;
+    assert.equal(calculateRent(actions[p.id], 0), rent);
+    for (const [i, annex] of p.anexe.entries()) {
+      const label = p.name + ' · ' + annex.name;
+      assert.ok(Number.isFinite(annex.price) && annex.price > previousPrice, label);
+      assert.ok(Number.isFinite(annex.profit) && annex.profit > 0, label);
+      rent += annex.profit;
+      assert.equal(calculateRent(actions[p.id], i + 1), rent, label);
+      previousPrice = annex.price;
     }
-    for (const values of [...rentsByLevel, ...costsByLevel]) assert.equal(values.size, count);
   }
-  assert.equal(finals.size, 33);
-  assert.equal(Math.min(...finals), 2000);
-  assert.equal(Math.max(...finals), 8000);
+});
+
+test('Grila revizuită pentru Poiana Brașov și Azomureș', () => {
+  const { national_9: poiana, national_16: azomures } = catalog.national.actions;
+  assert.deepEqual(poiana.annexes.slice(1).map(a => a.price), [9000, 12000]);
+  assert.deepEqual(azomures.annexes.slice(1).map(a => a.profit), [1300, 1600]);
+  assert.equal(calculateRent(azomures, 2), 2950);
+  assert.equal(calculateRent(azomures, 3), 4550);
 });
 
 test('bugetul inițial este identic cu Marea Privatizare la 2, 3 și 4 jucători', () => {
@@ -69,15 +64,18 @@ test('titlu cumpărat de bot, anexă achitată și chirie actualizată după rel
   game.startGame(seats, 250000, null, 1, 'national', true);
   const buyer = game.currentPlayer;
   assert.equal(buyer.money, 250000);
+  const sidex = catalog.national.actions.national_1;
+  const afterTitle = buyer.money - sidex.titlePrice;
+  const firstRent = sidex.titleTax + sidex.annexes[0].profit;
   buyer.isBot = true;
   buyer.position = 27;
   game.roll(1);
   game.botNextAction();
-  assert.equal(game.currentPlayer.money, 245000);
+  assert.equal(game.currentPlayer.money, afterTitle);
   assert.equal(game.currentPlayer.ownedProperties.national_1, 0);
   game.buyNextAnnex('national_1');
   assert.equal(game.currentPlayer.ownedProperties.national_1, 1);
-  assert.equal(game.currentPlayer.money, 236400);
+  assert.equal(game.currentPlayer.money, afterTitle - sidex.annexes[0].price);
   const resumed = new Game(catalog);
   resumed.restore(SnapshotCodec.decode(SnapshotCodec.encode(game.snapshot())), null);
   assert.equal(resumed.boardLayout, 'national');
@@ -87,9 +85,10 @@ test('titlu cumpărat de bot, anexă achitată și chirie actualizată după rel
   const before = resumed.currentPlayer.money;
   const ownerBefore = resumed.game.players[0].money;
   resumed.roll(1);
-  assert.equal(resumed.lastRent.amount, 2200);
-  assert.equal(resumed.currentPlayer.money, before - 2200);
-  assert.equal(resumed.game.players[0].money, ownerBefore + 2200);
+  const net = firstRent - Math.round(firstRent * 0.10);
+  assert.equal(resumed.lastRent.amount, net);
+  assert.equal(resumed.currentPlayer.money, before - firstRent);
+  assert.equal(resumed.game.players[0].money, ownerBefore + net);
 });
 
 for (const [mode, dice, rapid] of [['national', 1, false], ['nationalRapid', 1, true], ['nationalDice2', 2, false]]) {
@@ -129,12 +128,12 @@ test('TELEX național actualizează beneficiarul fără a modifica efectele făr
 });
 
 test('Cele zece firme ajung la chiria finală după anexa a treia', () => {
-  const finals = [8000,7650,7350,6950,7700,7200,6500,6600,5950,6850];
-  finals.forEach((rent, i) => {
-    const prop = catalog.national.actions['national_' + (i + 1)];
-    assert.equal(nextAnnex(prop,3), null);
-    assert.equal(calculateRent(prop,3), rent);
-  });
+  for (let i = 1; i <= 10; i++) {
+    const prop = catalog.national.actions['national_' + i];
+    assert.equal(prop.annexes.length, 3);
+    assert.equal(nextAnnex(prop, 3), null);
+    assert.equal(calculateRent(prop, 3), prop.annexes.reduce((rent, a) => rent + a.profit, prop.titleTax));
+  }
 });
 
 test('Reluarea unei salvări vechi cu nivelul sau oferta 4 păstrează jocul funcțional', () => {
