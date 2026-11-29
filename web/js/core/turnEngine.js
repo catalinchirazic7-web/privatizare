@@ -274,6 +274,7 @@ export class TurnEngine {
       const owner = this.ownerOf(state, prop.id);
       if (!owner || owner.id !== buyer.id) throw new Error('Doar proprietarul titlului poate cumpăra anexe');
       const level = buyer.ownedProperties[prop.id];
+      if (!Number.isFinite(nextAnnex(prop, level)?.price)) throw new Error('Anexa nu are preț de cumpărare');
       if (opt.annex.index !== level + 1) throw new Error('Anexa trebuie cumpărată în ordine');
       if (buyer.money < opt.annex.price) throw new Error('Fonduri insuficiente pentru anexă');
       players[idx].money = buyer.money - opt.annex.price;
@@ -342,6 +343,7 @@ export class TurnEngine {
     } else {
       const level = owner.ownedProperties[propertyId];
       ctx.recordVisit(propertyId, buyer.id);
+      if (prop.national) return;
       ctx.rentDue = {
         payerId: buyer.id,
         ownerId: owner.id,

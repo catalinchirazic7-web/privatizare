@@ -4,7 +4,7 @@
 // - videourile și Firebase nu se cache-uiesc (sunt mari sau sunt live).
 // La o schimbare de cod, mărește VERSION.
 
-const VERSION = 'privatizare-web-v1.11-cartonase';
+const VERSION = 'privatizare-web-v1.11-national';
 
 const SHELL = [
   './',
@@ -36,6 +36,10 @@ const SHELL = [
   './data/board.json',
   './data/board_new.json',
   './data/marea.json',
+  './data/national.json',
+  './assets/tabla-nationala.webp',
+  './assets/embleme-nationale.svg',
+  './assets/sigla-nationala.svg',
   './assets/tabla-marea-privatizare.png',
   './carti/act_continental_t.webp',
   './carti/act_continental_a1.webp',

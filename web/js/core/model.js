@@ -42,18 +42,19 @@ export const BOARD_LAYOUTS = Object.freeze({
 });
 
 export async function loadCatalog(baseUrl = './data/') {
-  const [boardJson, boardNewJson, actionsJson, cardsJson, mareaJson] = await Promise.all([
+  const [boardJson, boardNewJson, actionsJson, cardsJson, mareaJson, nationalJson] = await Promise.all([
     fetchJson(`${baseUrl}board.json`),
     fetchJson(`${baseUrl}board_new.json`),
     fetchJson(`${baseUrl}actions.json`),
     fetchJson(`${baseUrl}cards.json`),
     fetchJson(`${baseUrl}marea.json`),
+    fetchJson(`${baseUrl}national.json`),
   ]);
-  return buildCatalog(boardJson, actionsJson, cardsJson, boardNewJson, mareaJson);
+  return buildCatalog(boardJson, actionsJson, cardsJson, boardNewJson, mareaJson, nationalJson);
 }
 
 /** Transformă JSON-urile (deja citite) în catalogul folosit de motor. Funcție pură. */
-export function buildCatalog(boardJson, actionsJson, cardsJson, boardNewJson = null, mareaJson = null) {
+export function buildCatalog(boardJson, actionsJson, cardsJson, boardNewJson = null, mareaJson = null, nationalJson = null) {
   const loto = parseLoto(cardsJson.loto);
   const telex = parseTelex(cardsJson.telex);
   const catalog = {
@@ -80,6 +81,28 @@ export function buildCatalog(boardJson, actionsJson, cardsJson, boardNewJson = n
     for (const action of Object.values(addedActions)) action.textOnly = true;
     catalog.marea = { board, actions: { ...catalog.actions, ...addedActions } };
     catalog.layouts.marea = mareaLayout(mareaJson);
+  }
+  if (nationalJson && catalog.marea) {
+    const actions = parseActions(nationalJson.properties);
+    const board = [...catalog.marea.board];
+    const replacements = new Map();
+    for (const entry of nationalJson.properties) {
+      const tile = board[entry.index];
+      replacements.set(tile.propertyId, entry);
+      board[entry.index] = { ...tile, propertyId: entry.id, name: entry.name };
+      Object.assign(actions[entry.id], { national: true, textOnly: true, history: entry.history, source: entry.source });
+    }
+    const telex = catalog.telex.map((card) => {
+      const pay = card.effects.find((effect) => replacements.has(effect.propertyId));
+      if (!pay) return card;
+      const entry = replacements.get(pay.propertyId);
+      return { ...card, id: 'national_' + card.id,
+        text: `Achită ${pay.amount} ECU pentru serviciile oferite de ${entry.name}.`,
+        effects: card.effects.map((effect) => replacements.has(effect.propertyId)
+          ? { ...effect, propertyId: replacements.get(effect.propertyId).id } : effect) };
+    });
+    catalog.national = { board, actions, telex };
+    catalog.layouts.national = { ...catalog.layouts.marea, image: 'assets/tabla-nationala.webp' };
   }
   applyLayout(catalog, 'old');
   return catalog;

@@ -431,6 +431,11 @@ input { -webkit-user-select: text; user-select: text; }
 .factory-card-row { display: flex; align-items: baseline; gap: 1cqw; text-align: left; font-size: 3.15cqw; }
 .factory-card-row i { flex: 1; border-bottom: 1px dotted currentColor; }
 .factory-card-row span:last-child { white-space: nowrap; }
+.national-emblem {
+  display: inline-block; width: 1.5em; aspect-ratio: 1; vertical-align: middle;
+  background: url('../assets/embleme-nationale.svg') no-repeat; background-size: 3300% 100%;
+}
+.factory-card-seal .national-emblem { width: 70%; }
 .factory-card-seal { inset: 6% 5% 75% 75%; display: grid; place-items: center; }
 .factory-card-emblem {
   width: 74%; mix-blend-mode: multiply;

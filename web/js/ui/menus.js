@@ -31,7 +31,8 @@ function cycleSeat(seat) {
 
 export function initHome(app) {
   $('btn-new').addEventListener('click', () => app.openSetup(1));
-  $('btn-marea').addEventListener('click', () => openMarea(app));
+  $('btn-national').addEventListener('click', () => openExpansion(app, 'national'));
+  $('btn-marea').addEventListener('click', () => openExpansion(app, 'marea'));
   $('btn-rapid').addEventListener('click', () => app.openSetup(1, true));
   $('btn-new-dice').addEventListener('click', () => app.openSetup(2));
   $('btn-online').addEventListener('click', () => app.openOnline());
@@ -62,15 +63,17 @@ export function closeModal() {
   root.onclick = null;
 }
 
-function openMarea(app) {
+function openExpansion(app, layout) {
   const choices = [
-    ['Joc normal', 'primary', () => app.openSetup(1, false, true)],
-    ['Mod rapid', 'rapid', () => app.openSetup(1, true, true)],
-    ['Joc cu două zaruri', 'yellow', () => app.openSetup(2, false, true)],
-    ['Joc online', 'yellow', () => app.openOnline(true)],
+    ['Joc normal', 'primary', () => app.openSetup(1, false, layout)],
+    ['Mod rapid', 'rapid', () => app.openSetup(1, true, layout)],
+    ['Joc cu două zaruri', 'yellow', () => app.openSetup(2, false, layout)],
+    ['Joc online', 'yellow', () => app.openOnline(layout)],
   ];
   openModal(app, el('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'marea-title' },
-    el('h3', { id: 'marea-title', text: 'MAREA PRIVATIZARE' }),
+    el('h3', { id: 'marea-title' },
+      layout === 'national' ? el('img', { class: 'ico-sm', src: 'assets/sigla-nationala.svg', alt: '' }) : null,
+      ROOM_MODES[layout].label),
     el('div', { class: 'mode-options' }, choices.map(([label, style, choose]) =>
       el('button', { class: `btn ${style} wide`, type: 'button', text: label, onclick: () => { closeModal(); choose(); } }),
     )),
@@ -131,7 +134,7 @@ export class SetupView {
   }
 
   render() {
-    const cap = maxCustomStartingMoney(this.count);
+    const cap = Math.min(maxCustomStartingMoney(this.count), this.expansion === 'national' ? 200_000 : Infinity);
     if (this.money != null && this.money > cap) this.money = null;
 
     const count = $('setup-count');
@@ -145,21 +148,21 @@ export class SetupView {
 
     const dice = $('setup-dice');
     clear(dice);
-    for (const n of this.marea ? [this.dice] : [1, 2]) {
+    for (const n of this.expansion ? [this.dice] : [1, 2]) {
       dice.append(el('button', {
         class: `btn chip ${n === this.dice ? 'chip-on' : ''}`, type: 'button', text: n === 1 ? '1 zar' : '2 zaruri',
-        disabled: this.marea || undefined,
+        disabled: this.expansion || undefined,
         onclick: () => { this.dice = n; this.render(); },
       }));
     }
 
     const board = $('setup-board');
     clear(board);
-    const layouts = this.marea ? [['marea', 'MAREA PRIVATIZARE']] : [['old', 'Tablă veche'], ['new', 'Tablă nouă']];
+    const layouts = this.expansion ? [[this.expansion, ROOM_MODES[this.expansion].label]] : [['old', 'Tablă veche'], ['new', 'Tablă nouă']];
     for (const [key, label] of layouts) {
       board.append(el('button', {
-        class: `btn chip ${this.marea || key === this.layout ? 'chip-on' : ''}`, type: 'button', text: label,
-        disabled: this.marea || undefined,
+        class: `btn chip ${this.expansion || key === this.layout ? 'chip-on' : ''}`, type: 'button', text: label,
+        disabled: this.expansion || undefined,
         onclick: () => { this.layout = key; this.render(); },
       }));
     }
@@ -227,7 +230,7 @@ export class SetupView {
     const config = { count: this.count, money: this.money, time: this.time, dice: this.dice, layout: this.layout, seats: this.seats.map((s) => ({ ...s })) };
     storage.saveSetup(config);
     const setup = this.active().map((s) => ({ name: s.name.trim(), colorKey: s.colorKey, isBot: s.isBot, catalin: s.catalin, easy: s.easy }));
-    this.app.startLocal(setup, this.money, this.time, this.dice, this.marea ? 'marea' : this.layout, !!this.rapidMode);
+    this.app.startLocal(setup, this.money, this.time, this.dice, this.expansion || this.layout, !!this.rapidMode);
   }
 }
 
@@ -282,6 +285,7 @@ export class OnlineMenuView {
     const modes = $('online-mode');
     clear(modes);
     for (const [key, m] of Object.entries(ROOM_MODES)) {
+      if ((m.layout === 'national') !== (ctl?.boardLayout === 'national')) continue;
       modes.append(el('button', {
         class: `btn chip ${key === this.mode ? 'chip-on' : ''}`, type: 'button', text: m.label,
         onclick: () => { this.mode = key; this.render(); },

@@ -1,0 +1,603 @@
+{
+  "properties": [
+    {
+      "id": "national_1",
+      "name": "Sidex Galați",
+      "titlePrice": 12000,
+      "anexe": [
+        {
+          "name": "Bateria de Cocserie"
+        },
+        {
+          "name": "Oțelăria LD"
+        },
+        {
+          "name": "Laminorul de Tablă Groasă"
+        },
+        {
+          "name": "Furnalul Nr. 6"
+        }
+      ],
+      "index": 28,
+      "history": "La Galați, furnalele, oțelăriile și laminoarele lucrau pe aceeași platformă. Tabla groasă era unul dintre produsele combinatului dunărean."
+    },
+    {
+      "id": "national_2",
+      "name": "Automobile Dacia Pitești",
+      "titlePrice": 12000,
+      "anexe": [
+        {
+          "name": "Secția Cutii de Viteze"
+        },
+        {
+          "name": "Uzina de Motoare"
+        },
+        {
+          "name": "Uzina de Presaj și Caroserii"
+        },
+        {
+          "name": "Linia de Montaj Dacia 1310"
+        }
+      ],
+      "index": 0,
+      "history": "În anii ’80, uzina de la Colibași producea familia Dacia 1310, inclusiv varianta break. În 1999, Renault a preluat pachetul majoritar de acțiuni.",
+      "source": "https://www.dacia.ro/despre-dacia/istoric.html"
+    },
+    {
+      "id": "national_3",
+      "name": "Bancorex București",
+      "titlePrice": 12000,
+      "anexe": [
+        {
+          "name": "Agenția de Schimb Valutar"
+        },
+        {
+          "name": "Direcția Comerț Exterior"
+        },
+        {
+          "name": "Direcția Credite Preferențiale"
+        },
+        {
+          "name": "Tezaurul din Calea Victoriei"
+        }
+      ],
+      "index": 16,
+      "history": "În anii ’80, Banca Română de Comerț Exterior derula operațiuni valutare și finanța comerțul exterior. În anii ’90 a purtat numele Bancorex și a fost absorbită de BCR în 1999."
+    },
+    {
+      "id": "national_4",
+      "name": "Hotel InterContinental București",
+      "titlePrice": 11000,
+      "anexe": [
+        {
+          "name": "Barul de Noapte"
+        },
+        {
+          "name": "Restaurantul Corso"
+        },
+        {
+          "name": "Piscina de la Etajul 22"
+        },
+        {
+          "name": "Apartamentul Prezidențial"
+        }
+      ],
+      "index": 34,
+      "history": "Turnul hotelului InterContinental domina Piața Universității. În decembrie 1989, hotelul a fost un punct de observație pentru corespondenții străini."
+    },
+    {
+      "id": "national_5",
+      "name": "Petromidia Năvodari",
+      "titlePrice": 11000,
+      "anexe": [
+        {
+          "name": "Parcul de Rezervoare"
+        },
+        {
+          "name": "Instalația de Distilare"
+        },
+        {
+          "name": "Instalația de Cracare Catalitică"
+        },
+        {
+          "name": "Terminalul Petrolier Maritim"
+        }
+      ],
+      "index": 5,
+      "history": "Rafinăria de pe litoral prelucra țiței în apropierea portului Midia. Legătura cu Marea Neagră făcea posibil transportul maritim al materiilor prime și al produselor petroliere.",
+      "source": "https://rompetrol-rafinare.kmginternational.com/rompetrol-rafinare/rafinaria-petromidia"
+    },
+    {
+      "id": "national_6",
+      "name": "Alro Slatina",
+      "titlePrice": 11000,
+      "anexe": [
+        {
+          "name": "Secția Anozi Copți"
+        },
+        {
+          "name": "Turnătoria de Lingouri"
+        },
+        {
+          "name": "Laminorul de Aluminiu"
+        },
+        {
+          "name": "Hala de Electroliză"
+        }
+      ],
+      "index": 19,
+      "history": "La Slatina, aluminiul se obținea prin electroliza aluminei. Platforma industrială avea nevoie de un flux continuu de energie electrică pentru cuvele sale."
+    },
+    {
+      "id": "national_7",
+      "name": "Comtim Timișoara",
+      "titlePrice": 10000,
+      "anexe": [
+        {
+          "name": "Fabrica de Nutrețuri"
+        },
+        {
+          "name": "Ferma de Selecție"
+        },
+        {
+          "name": "Abatorul și Mezelăria"
+        },
+        {
+          "name": "Complexul Zootehnic Beregsău"
+        }
+      ],
+      "index": 11,
+      "history": "În anii ’80, Comtim reunea producția de furaje, creșterea porcilor și prelucrarea cărnii. Complexul de la Beregsău făcea parte din această rețea bănățeană."
+    },
+    {
+      "id": "national_8",
+      "name": "Oltchim Râmnicu Vâlcea",
+      "titlePrice": 10000,
+      "anexe": [
+        {
+          "name": "Secția Sodă Caustică"
+        },
+        {
+          "name": "Secția Polioli"
+        },
+        {
+          "name": "Instalația PVC"
+        },
+        {
+          "name": "Combinatul de Piroliză"
+        }
+      ],
+      "index": 22,
+      "history": "Pe platforma chimică din Râmnicu Vâlcea se fabricau sodă caustică, PVC și polioli. Combinatul a intrat în anii ’90 sub numele Oltchim."
+    },
+    {
+      "id": "national_9",
+      "name": "Poiana Brașov",
+      "titlePrice": 10000,
+      "anexe": [
+        {
+          "name": "Pârtia Lupului"
+        },
+        {
+          "name": "Restaurantul Șura Dacilor"
+        },
+        {
+          "name": "Telecabina Postăvaru"
+        },
+        {
+          "name": "Complexul Hotelier Alpin"
+        }
+      ],
+      "index": 30,
+      "history": "În anii ’80, pârtiile și instalațiile de transport pe cablu legau stațiunea de masivul Postăvaru. Hotelurile găzduiau atât turiști români, cât și grupuri din străinătate."
+    },
+    {
+      "id": "national_10",
+      "name": "Șantierul Naval Constanța",
+      "titlePrice": 10000,
+      "anexe": [
+        {
+          "name": "Atelierul de Confecții Navale"
+        },
+        {
+          "name": "Cheiul de Armare"
+        },
+        {
+          "name": "Macaralele Portic"
+        },
+        {
+          "name": "Docul Uscat 150.000 TDW"
+        }
+      ],
+      "index": 20,
+      "history": "În portul Constanța, șantierul construia și repara nave maritime. Docurile uscate și macaralele permiteau asamblarea corpurilor de mari dimensiuni."
+    },
+    {
+      "id": "national_11",
+      "name": "UMT Timișoara",
+      "titlePrice": 9000,
+      "anexe": [
+        {
+          "name": "Secția Poduri Rulante"
+        },
+        {
+          "name": "Uzina de Utilaj Minier"
+        },
+        {
+          "name": "Hala de Echipamente Grele"
+        }
+      ],
+      "index": 3,
+      "history": "Uzinele Mecanice Timișoara produceau utilaje grele și echipamente de ridicare. Podurile rulante deserveau hale industriale din întreaga țară."
+    },
+    {
+      "id": "national_12",
+      "name": "Siderurgica Hunedoara",
+      "titlePrice": 9000,
+      "anexe": [
+        {
+          "name": "Uzina de Cocsochimie"
+        },
+        {
+          "name": "Oțelăria Electrică"
+        },
+        {
+          "name": "Laminorul Blooming"
+        }
+      ],
+      "index": 32,
+      "history": "În Hunedoara anilor ’80, siderurgia organiza viața orașului în jurul furnalelor și laminoarelor. În anii ’90, combinatul a funcționat sub numele Siderurgica."
+    },
+    {
+      "id": "national_13",
+      "name": "Electroputere Craiova",
+      "titlePrice": 9000,
+      "anexe": [
+        {
+          "name": "Secția Aparataj Electric"
+        },
+        {
+          "name": "Fabrica de Transformatoare"
+        },
+        {
+          "name": "Uzina de Locomotive Electrice"
+        }
+      ],
+      "index": 23,
+      "history": "La Craiova, Electroputere construia locomotive electrice pentru căile ferate și transformatoare de putere pentru rețeaua energetică."
+    },
+    {
+      "id": "national_14",
+      "name": "Magazinul Unirea București",
+      "titlePrice": 9000,
+      "anexe": [
+        {
+          "name": "Raionul de Confecții"
+        },
+        {
+          "name": "Raionul de Importuri"
+        },
+        {
+          "name": "Galeriile Comerciale Centrale"
+        }
+      ],
+      "index": 12,
+      "history": "Magazinul Unirea din centrul Capitalei grupa numeroase raioane sub același acoperiș. În anii ’80 era unul dintre marile magazine universale bucureștene."
+    },
+    {
+      "id": "national_15",
+      "name": "RAFO Onești",
+      "titlePrice": 8000,
+      "anexe": [
+        {
+          "name": "Parcul de Cisterne"
+        },
+        {
+          "name": "Instalația de Distilare"
+        },
+        {
+          "name": "Platforma de Carburanți"
+        }
+      ],
+      "index": 13,
+      "history": "Pe platforma Borzești de lângă Onești, rafinarea petrolului era strâns legată de industria petrochimică. În anii ’90, rafinăria a purtat numele RAFO."
+    },
+    {
+      "id": "national_16",
+      "name": "Azomureș Târgu Mureș",
+      "titlePrice": 8000,
+      "anexe": [
+        {
+          "name": "Secția Acid Azotic"
+        },
+        {
+          "name": "Instalația de Amoniac"
+        },
+        {
+          "name": "Combinatul de Îngrășăminte"
+        }
+      ],
+      "index": 6,
+      "history": "La Târgu Mureș, gazul natural era materie primă pentru amoniac și îngrășăminte azotoase. Combinatul alimenta agricultura și piețele de export."
+    },
+    {
+      "id": "national_17",
+      "name": "Tractorul Brașov (UTB)",
+      "titlePrice": 8000,
+      "anexe": [
+        {
+          "name": "Turnătoria de Fontă"
+        },
+        {
+          "name": "Secția de Transmisii"
+        },
+        {
+          "name": "Linia de Montaj U-650"
+        }
+      ],
+      "index": 24,
+      "history": "Tractorul U-650 era unul dintre produsele reprezentative ale uzinei brașovene. În anii ’80, tractoarele sale lucrau atât în agricultura românească, cât și peste hotare."
+    },
+    {
+      "id": "national_18",
+      "name": "UCM Reșița",
+      "titlePrice": 8000,
+      "anexe": [
+        {
+          "name": "Turnătoria Grea"
+        },
+        {
+          "name": "Secția Motoare Navale"
+        },
+        {
+          "name": "Hala de Turbine Hidro"
+        }
+      ],
+      "index": 35,
+      "history": "La Reșița, construcția de mașini continua tradiția metalurgică a orașului. Uzina fabrica turbine hidraulice și motoare diesel navale."
+    },
+    {
+      "id": "national_19",
+      "name": "Șantierul Naval Mangalia",
+      "titlePrice": 8000,
+      "anexe": [
+        {
+          "name": "Atelierul de Sudură"
+        },
+        {
+          "name": "Cala de Lansare Nave"
+        },
+        {
+          "name": "Docul de Reparații"
+        }
+      ],
+      "index": 2,
+      "history": "La Mangalia, șantierul de la Marea Neagră construia și repara nave. În anii ’90, activitatea de la Mangalia a intrat într-un parteneriat cu grupul sud-coreean Daewoo."
+    },
+    {
+      "id": "national_20",
+      "name": "Combinatul Siderurgic Reșița (CSR)",
+      "titlePrice": 7000,
+      "anexe": [
+        {
+          "name": "Oțelăria Martin"
+        },
+        {
+          "name": "Forja de Osii și Bandaje"
+        },
+        {
+          "name": "Laminorul de Șine"
+        }
+      ],
+      "index": 25,
+      "history": "La Reșița se produceau oțel și laminate, inclusiv produse pentru calea ferată. Siderurgia și construcția de mașini erau două ramuri distincte ale industriei orașului."
+    },
+    {
+      "id": "national_21",
+      "name": "ARO Câmpulung",
+      "titlePrice": 7000,
+      "anexe": [
+        {
+          "name": "Secția Caroserii"
+        },
+        {
+          "name": "Secția Șasiuri 4x4"
+        },
+        {
+          "name": "Linia de Export ARO 244"
+        }
+      ],
+      "index": 18,
+      "history": "La Câmpulung se construiau vehicule de teren din familia ARO 24. Modelul cu patru portiere ARO 244 era destinat atât pieței interne, cât și exportului."
+    },
+    {
+      "id": "national_22",
+      "name": "Stațiunea Băile Herculane",
+      "titlePrice": 7000,
+      "anexe": [
+        {
+          "name": "Izvorul Termomineral Apollo"
+        },
+        {
+          "name": "Băile Termale Neptun"
+        },
+        {
+          "name": "Complexul Hotelier Roman"
+        }
+      ],
+      "index": 36,
+      "history": "În stațiunea de pe Valea Cernei, izvoarele termale alimentau bazele de tratament. În anii ’80, hotelurile mari coexistau cu băile istorice."
+    },
+    {
+      "id": "national_23",
+      "name": "Astra Vagoane Arad",
+      "titlePrice": 7000,
+      "anexe": [
+        {
+          "name": "Secția Boghiuri"
+        },
+        {
+          "name": "Secția Vagoane Marfă"
+        },
+        {
+          "name": "Linia de Vagoane Călători"
+        }
+      ],
+      "index": 4,
+      "history": "Uzina de vagoane din Arad construia material rulant pentru calea ferată. Producția de vagoane de marfă și de călători era o specializare veche a orașului."
+    },
+    {
+      "id": "national_24",
+      "name": "Solventul Timișoara",
+      "titlePrice": 7000,
+      "anexe": [
+        {
+          "name": "Secția de Solvenți"
+        },
+        {
+          "name": "Instalația de Plastifianți"
+        },
+        {
+          "name": "Instalația de Polietilenă"
+        }
+      ],
+      "index": 1,
+      "history": "Pe platforma timișoreană Solventul se produceau solvenți și alte produse petrochimice. În anii ’90, combinatul a traversat declinul industriei locale."
+    },
+    {
+      "id": "national_25",
+      "name": "Oltcit Craiova",
+      "titlePrice": 6000,
+      "anexe": [
+        {
+          "name": "Secția de Vopsitorie"
+        },
+        {
+          "name": "Linia de Montaj Oltcit Club"
+        }
+      ],
+      "index": 7,
+      "history": "Uzina din Craiova a rezultat din cooperarea româno-franceză cu Citroën. În anii ’80 producea automobilele Oltcit, inclusiv modelul Club."
+    },
+    {
+      "id": "national_26",
+      "name": "Arctic Găești",
+      "titlePrice": 6000,
+      "anexe": [
+        {
+          "name": "Secția Compresoare"
+        },
+        {
+          "name": "Linia de Frigidere"
+        }
+      ],
+      "index": 21,
+      "history": "Frigiderele Arctic fabricate la Găești erau prezente în gospodăriile românești din anii ’80. Uzina producea și pentru export."
+    },
+    {
+      "id": "national_27",
+      "name": "Rocar București",
+      "titlePrice": 6000,
+      "anexe": [
+        {
+          "name": "Secția Troleibuze"
+        },
+        {
+          "name": "Linia de Autobuze Urbane"
+        }
+      ],
+      "index": 15,
+      "history": "Întreprinderea Autobuzul din București fabrica autobuze și troleibuze pentru transportul urban. În anii ’90 a purtat numele Rocar."
+    },
+    {
+      "id": "national_28",
+      "name": "Magazinul Bucur Obor București",
+      "titlePrice": 6000,
+      "anexe": [
+        {
+          "name": "Galeria de Confecții"
+        },
+        {
+          "name": "Hala Comercială Obor"
+        }
+      ],
+      "index": 27,
+      "history": "Complexul comercial Bucur Obor deservea cartierele din estul Bucureștiului. În anii ’80, raioanele magazinului completau comerțul din zona pieței Obor."
+    },
+    {
+      "id": "national_29",
+      "name": "Kandia Timișoara",
+      "titlePrice": 6000,
+      "anexe": [
+        {
+          "name": "Secția Bomboane și Nuga"
+        },
+        {
+          "name": "Linia de Ciocolată"
+        }
+      ],
+      "index": 26,
+      "history": "La Timișoara, fabrica Kandia producea ciocolată și bomboane. În anii ’90, marca a continuat tradiția locală a produselor zaharoase."
+    },
+    {
+      "id": "national_30",
+      "name": "Electromotor Timișoara",
+      "titlePrice": 5000,
+      "anexe": [
+        {
+          "name": "Secția Bobinaj"
+        },
+        {
+          "name": "Linia de Motoare Electrice"
+        }
+      ],
+      "index": 31,
+      "history": "Electromotor era una dintre întreprinderile electrotehnice ale Timișoarei. Motoarele electrice produse aici echipau instalații și utilaje industriale."
+    },
+    {
+      "id": "national_31",
+      "name": "Magazinul Bega Timișoara",
+      "titlePrice": 5000,
+      "anexe": [
+        {
+          "name": "Raionul de Mercerie și Modă"
+        },
+        {
+          "name": "Galeria de Electrocasnice"
+        }
+      ],
+      "index": 8,
+      "history": "Magazinul universal Bega era un reper comercial al centrului Timișoarei. În anii ’80, timișorenii găseau aici îmbrăcăminte și bunuri pentru casă."
+    },
+    {
+      "id": "national_32",
+      "name": "Industria Sârmei Câmpia Turzii",
+      "titlePrice": 5000,
+      "anexe": [
+        {
+          "name": "Laminorul de Sârmă"
+        },
+        {
+          "name": "Trăgătoria de Cabluri de Oțel"
+        }
+      ],
+      "index": 9,
+      "history": "La Câmpia Turzii, laminarea și tragerea sârmei alimentau producția de cabluri și articole din oțel. Întreprinderea avea un rol central în economia orașului."
+    },
+    {
+      "id": "national_33",
+      "name": "Cimentul Fieni",
+      "titlePrice": 5000,
+      "anexe": [
+        {
+          "name": "Cariera de Calcar"
+        },
+        {
+          "name": "Cuptorul Rotativ de Clinker"
+        }
+      ],
+      "index": 33,
+      "history": "La Fieni, calcarul era transformat în clincher și apoi măcinat pentru obținerea cimentului. Fabrica aproviziona sectorul construcțiilor."
+    }
+  ]
+}

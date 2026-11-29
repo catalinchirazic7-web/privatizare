@@ -103,15 +103,21 @@ export class OnlineController {
 
   /** Codurile afișate rămân scurte. Cheile Marea sunt separate de camerele compatibile Android. */
   roomKey(code) {
-    return this.marea ? `MP-${code}` : code;
+    return this.national ? `PN-${code}` : this.marea ? `MP-${code}` : code;
   }
 
   /** Caută camera după cod: întâi cheia obișnuită, apoi cea Marea. Null dacă nu există. */
   async findRoom(code) {
+    if (this.boardLayout === 'national') {
+      const info = await this.backend.peekInfo(`PN-${code}`);
+      return info ? { national: true, info } : null;
+    }
     const plain = await this.backend.peekInfo(code);
     if (plain) return { marea: false, info: plain };
     const marea = await this.backend.peekInfo(`MP-${code}`);
-    return marea ? { marea: true, info: marea } : null;
+    if (marea) return { marea: true, info: marea };
+    const info = await this.backend.peekInfo(`PN-${code}`);
+    return info ? { national: true, info } : null;
   }
 
   /** Apelat după un timp fără răspuns: oprește așteptarea și explică posibila cauză. */
@@ -146,7 +152,7 @@ export class OnlineController {
     this.emit();
   }
 
-  createRoom(name, color, mode = this.boardLayout === 'marea' ? 'marea' : 'classic') {
+  createRoom(name, color, mode = ROOM_MODES[this.boardLayout] ? this.boardLayout : 'classic') {
     if (this.busy || this.leaving) return;
     this.busy = true;
     this.error = null;
@@ -157,6 +163,7 @@ export class OnlineController {
   async tryCreate(name, color, mode, attemptsLeft) {
     const c = this.newCode();
     this.marea = mode === 'marea';
+    this.national = ROOM_MODES[mode]?.layout === 'national';
     try {
       const player = await this.backend.createRoom(this.roomKey(c), name, color, mode);
       this.code = c;
@@ -182,7 +189,9 @@ export class OnlineController {
     this.error = null;
     this.emit();
     try {
-      this.marea = (await this.findRoom(c))?.marea ?? false;
+      const found = await this.findRoom(c);
+      this.marea = !!found?.marea;
+      this.national = !!found?.national;
       const player = await this.backend.joinRoom(this.roomKey(c), name.trim(), color);
       this.code = c;
       this.me = player;

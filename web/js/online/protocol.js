@@ -14,6 +14,9 @@ const SEATS = ['p0', 'p1', 'p2', 'p3'];
 export const ROOM_MODES = Object.freeze({
   classic: { label: 'Joc clasic', layout: 'new', dice: 1, rapid: false },
   marea: { label: 'MAREA PRIVATIZARE', layout: 'marea', dice: 1, rapid: false },
+  national: { label: 'PRIVATIZAREA NAȚIONALĂ', layout: 'national', dice: 1, rapid: false },
+  nationalRapid: { label: 'Națională · Mod rapid', layout: 'national', dice: 1, rapid: true },
+  nationalDice2: { label: 'Națională · Două zaruri', layout: 'national', dice: 2, rapid: false },
   rapid: { label: 'MOD RAPID', layout: 'new', dice: 1, rapid: true },
   dice2: { label: 'Joc cu 2 zaruri', layout: 'new', dice: 2, rapid: false },
 });
@@ -195,7 +198,7 @@ export const SnapshotCodec = {
       lastDice: [...o.dice],
       diceCount: o.dc === 2 ? 2 : 1,
       rapidMode: !!o.rapid,
-      boardLayout: o.bl === 'new' || o.bl === 'marea' ? o.bl : 'old',
+      boardLayout: ['new', 'marea', 'national'].includes(o.bl) ? o.bl : 'old',
       easyMode: !!o.easy,
       rerolled: !!o.rerolled,
       winnerName: o.winner ?? null,

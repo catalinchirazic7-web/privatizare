@@ -6,13 +6,14 @@ import { GameRules } from './rules.js';
 /** Chiria pentru un nivel: titlul plus profiturile anexelor cu index <= nivel. */
 export function calculateRent(property, ownedLevel) {
   if (!(ownedLevel >= 0 && ownedLevel <= property.annexes.length)) throw new Error(`Nivel invalid: ${ownedLevel}`);
+  if (property.national) return 0; // Chiriile se activează după stabilirea grilei.
   const profits = property.annexes.filter((a) => a.index <= ownedLevel).reduce((s, a) => s + a.profit, 0);
   return property.titleTax + profits;
 }
 
 /** Următoarea anexă de cumpărat, sau null. */
 export function nextAnnex(property, ownedLevel) {
-  return property.annexes.find((a) => a.index === ownedLevel + 1) ?? null;
+  return property.annexes.find((a) => a.index === ownedLevel + 1 && Number.isFinite(a.price)) ?? null;
 }
 
 /** Suma primită de la Bancă la returnarea unei acțiuni (80%). */

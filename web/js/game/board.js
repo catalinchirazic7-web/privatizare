@@ -464,7 +464,7 @@ export class BoardView {
     ctx.setTransform(dpr * t.A, 0, 0, dpr * t.A, dpr * t.E, dpr * t.F);
     const { bx, by, bw, bh } = layout;
 
-    if (this.boardImg && this.catalog.layout === 'marea') {
+    if (this.boardImg && ['marea', 'national'].includes(this.catalog.layout)) {
       // Scanul 4K se prelevează direct, inclusiv la zoom, cu paleta originală.
       ctx.save();
       ctx.imageSmoothingQuality = 'high';
@@ -535,7 +535,7 @@ export class BoardView {
     const prop = this.catalog.actions[tile.propertyId];
     if (!prop) return;
     const owner = this.model.players.find((p) => Object.prototype.hasOwnProperty.call(p.ownedProperties, prop.id));
-    const text = owner
+    const text = prop.national ? prop.name + ' · Chirie nestabilită' : owner
       ? `Chirie actuală: ${calculateRent(prop, owner.ownedProperties[prop.id]).toLocaleString('ro-RO')} ECU`
       : 'Proprietate liberă · fără chirie';
     const point = this.toScreen(pos[0], pos[1]);

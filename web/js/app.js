@@ -98,16 +98,16 @@ const app = {
   /* ---------- meniuri ---------- */
 
   /** @param {1|2} dice  modul de joc ales din meniu: un zar sau două zaruri */
-  openSetup(dice = 1, rapid = false, marea = false) {
+  openSetup(dice = 1, rapid = false, expansion = null) {
     this.requestLandscape();
     this.setupView.dice = dice;
     this.setupView.rapidMode = rapid;
-    this.setupView.marea = marea;
+    this.setupView.expansion = expansion;
     this.show('setup');
   },
 
-  async openOnline(marea = false) {
-    const layout = marea ? 'marea' : 'old';
+  async openOnline(expansion = null) {
+    const layout = expansion || 'old';
     if (this.online?.boardLayout !== layout && (this.online?.busy || this.online?.isInRoom || this.online?.leaving)) {
       this.toast('Așteaptă închiderea conexiunii la masa anterioară.');
       return;
@@ -124,8 +124,8 @@ const app = {
       this.toast(`Serviciul online nu a putut porni: ${e.message}`);
       return;
     }
-    $('online-title').textContent = marea ? 'MAREA PRIVATIZARE · JOC ONLINE' : 'JOC ONLINE';
-    this.onlineView.mode = marea ? 'marea' : 'classic';
+    $('online-title').textContent = expansion === 'national' ? 'PRIVATIZAREA NAȚIONALĂ · JOC ONLINE' : expansion ? 'MAREA PRIVATIZARE · JOC ONLINE' : 'JOC ONLINE';
+    this.onlineView.mode = expansion || 'classic';
     this.requestLandscape();
     this.show('online');
     this.online.peekRoom($('online-code').value);

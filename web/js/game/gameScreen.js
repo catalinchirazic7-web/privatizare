@@ -24,13 +24,23 @@ const FACTORY_LABELS = {
   solventul: [281, 650, 27, 20, 'Combinat petrochimic'],
 };
 
+function nationalEmblem(prop) {
+  const index = Number(prop.id.slice('national_'.length)) - 1;
+  return el('span', { class: 'national-emblem', 'aria-hidden': 'true',
+    style: { backgroundPosition: `${index / 32 * 100}% center` } });
+}
+
+function storyFor(prop) {
+  return prop?.national ? [null, prop.history, prop.source] : PROPERTY_STORIES[prop?.id];
+}
+
 function factoryCard(prop, annex) {
-  const [x, y, width, height, description] = FACTORY_LABELS[prop.id];
+  const [x, y, width, height, description] = FACTORY_LABELS[prop.id] ?? [];
   const row = (label, value) => el('div', { class: 'factory-card-row' },
     el('span', { text: label }), el('i', { 'aria-hidden': 'true' }),
-    el('span', { text: ecu(value) }));
+    el('span', { text: value == null ? 'Nestabilit' : ecu(value) }));
   // Decupajul emblemei din planșa de referință de 1280 × 876.
-  const emblem = el('span', { class: 'factory-card-emblem', style: {
+  const emblem = prop.national ? nationalEmblem(prop) : el('span', { class: 'factory-card-emblem', style: {
     aspectRatio: `${width} / ${height}`,
     backgroundSize: `${128000 / width}% ${87600 / height}%`,
     backgroundPosition: `${100 * (x - width / 2) / (1280 - width)}% ${100 * (y - height / 2) / (876 - height)}%`,
@@ -40,13 +50,13 @@ function factoryCard(prop, annex) {
     el('div', { class: 'factory-card-seal' }, emblem),
     el('div', { class: 'factory-card-print' },
       el('strong', { text: prop.name }),
-      el('span', { text: description }),
+      el('span', { text: description ?? (annex ? `Anexa ${annex.index} din ${prop.annexes.length}` : `${prop.annexes.length} anexe`) }),
       el('div', { class: 'factory-card-values' }, ...(annex ? [
-        row(annex.name, annex.price), row('Profit după acțiune', annex.profit),
+        row(annex.name, annex.price), ...(prop.national ? [] : [row('Profit după acțiune', annex.profit)]),
       ] : [
         row('Valoarea acțiunii', prop.titlePrice),
         ...prop.annexes.map((a) => row(a.name, a.price)),
-        row('Taxă după acțiune', prop.titleTax),
+        ...(prop.national ? [] : [row('Taxă după acțiune', prop.titleTax)]),
       ])),
     ));
 }
@@ -294,7 +304,7 @@ export class GameScreen {
   start({ online = null } = {}) {
     this.active = true;
     this.online = online;
-    const marea = this.game.boardLayout === 'marea';
+    const marea = this.game.expansionBoard;
     if (this.mareaView !== marea) {
       this.mareaView = marea;
       this.stretch = marea ? 'adaptive' : true;
@@ -424,7 +434,7 @@ export class GameScreen {
     skip.textContent = g.skipBanner ?? '';
 
     const wait = this.$('wait-banner');
-    const drawHint = dialog?.type === 'DRAW' && g.boardLayout !== 'marea' && myTurn && !g.winnerName
+    const drawHint = dialog?.type === 'DRAW' && !g.expansionBoard && myTurn && !g.winnerName
       ? `Atinge pachetul ${g.pendingDraw} de pe tablă ca să tragi un cartonaș`
       : null;
     const waitText = g.isOnline && !myTurn ? `Așteaptă: ${current?.name ?? ''} își joacă tura…` : drawHint;
@@ -461,7 +471,7 @@ export class GameScreen {
       activePlayerId: current?.id ?? null,
       landedTile: previewTile ?? this.landedTile,
       highlightColor: current ? PAWN_BY_KEY[current.color].hex : '#ffd54f',
-      drawKind: dialog?.type === 'DRAW' && g.boardLayout !== 'marea' && myTurn && !current?.isBot ? dialog.kind.toLowerCase() : null,
+      drawKind: dialog?.type === 'DRAW' && !g.expansionBoard && myTurn && !current?.isBot ? dialog.kind.toLowerCase() : null,
       propertyTiles,
       stretch: this.stretch,
       tilt: this.tilt,
@@ -557,7 +567,7 @@ export class GameScreen {
     for (const [propId, level] of owned) {
       const prop = actions[propId];
       const v = propertyVisual(propId, prop.name);
-      const iconImg = prop.textOnly ? el('span', { class: 'ico-emoji', text: v.icon }) : el('img', { alt: '', src: propertyIconPath(propId), onerror: (e) => e.target.replaceWith(el('span', { class: 'ico-emoji', text: v.icon })) });
+      const iconImg = prop.national ? nationalEmblem(prop) : prop.textOnly ? el('span', { class: 'ico-emoji', text: v.icon }) : el('img', { alt: '', src: propertyIconPath(propId), onerror: (e) => e.target.replaceWith(el('span', { class: 'ico-emoji', text: v.icon })) });
       const row = el('div', { class: 'prop-row' },
         iconImg,
         el('div', { class: 'grow' },
@@ -572,7 +582,7 @@ export class GameScreen {
           const owned2 = annex.index <= level;
           const label = annex.name ? `Anexa ${annex.index} · ${annex.name}` : `Anexa ${annex.index}`;
           box.append(el('div', { class: 'annex-line' },
-            owned2 ? `${label}: profit +${fmt(annex.profit)} ECU (deținută)` : `${label}: de cumpărat (${fmt(annex.price)} ECU)`));
+            prop.national ? `${label} · preț nestabilit` : owned2 ? `${label}: profit +${fmt(annex.profit)} ECU (deținută)` : `${label}: de cumpărat (${fmt(annex.price)} ECU)`));
         }
         if (canBuyAnnexFor === propId) {
           const next = nextAnnex(prop, level);
@@ -787,7 +797,7 @@ export class GameScreen {
   }
 
   showArrivalEffect(propertyId, index) {
-    const story = PROPERTY_STORIES[propertyId];
+    const story = storyFor(this.catalog.actions[propertyId]);
     const position = this.catalog.positions[index];
     if (!story || !position) return;
     const pos = this.board.toScreen(position[0], position[1]);
@@ -834,14 +844,15 @@ export class GameScreen {
     const level = owner && prop ? owner.ownedProperties[tile.propertyId] : 0;
     let info;
     if (prop) {
-      if (!owner) info = `Titlu de proprietate · cost ${fmt(prop.titlePrice)} ECU · taxă ${fmt(prop.titleTax)} ECU`;
+      if (prop.national) info = owner ? `Proprietar: ${owner.name} · Chirie nestabilită` : `Titlu de proprietate · ${ecu(prop.titlePrice)}`;
+      else if (!owner) info = `Titlu de proprietate · cost ${fmt(prop.titlePrice)} ECU · taxă ${fmt(prop.titleTax)} ECU`;
       else if (owner.id === g.myPlayerId) info = `Ai acțiunea ${prop.name}${level ? ` (${level} anexe)` : ''}`;
       else info = `Proprietar: ${owner.name} · chirie ${fmt(calculateRent(prop, level))} ECU`;
     } else {
       info = tileHint(tile) ?? '';
     }
-    const story = prop ? PROPERTY_STORIES[prop.id] : null;
-    const iconImg = prop?.textOnly ? el('span', { text: v.icon })
+    const story = storyFor(prop);
+    const iconImg = prop?.national ? nationalEmblem(prop) : prop?.textOnly ? el('span', { text: v.icon })
       : prop ? el('img', { alt: '', src: propertyIconPath(prop.id), onerror: (e) => e.target.replaceWith(el('span', { text: v.icon })) })
         : null;
     box.classList.toggle('effects-off', !this.effectsEnabled);
@@ -946,7 +957,7 @@ export class GameScreen {
     const key = this.dialogKey(d);
     if (key === this.modalKey) return;
     this.sheetProperty = null;   // fișa se închide când apare un dialog de joc
-    const tapToDismiss = d.type === 'CARD' && this.game.boardLayout === 'marea';
+    const tapToDismiss = d.type === 'CARD' && this.game.expansionBoard;
     this.openModal(key, this.buildDialog(d), {
       dismiss: tapToDismiss ? () => this.game.dismissCard() : null,
       delay: tapToDismiss && !this.game.currentPlayer?.isBot ? PLAYER_CARD_SHOW_MS : 0,
@@ -996,9 +1007,9 @@ export class GameScreen {
             el('div', { class: 'purchase-summary' },
               el('p', { text: `Bani disponibili: ${fmt(buyer.money)} ECU` }),
               el('p', { text: `După această achiziție: ${canAfford ? fmt(buyer.money - price) + ' ECU' : 'fonduri insuficiente'}` }),
-              el('p', { text: `Chirie după cumpărare: ${fmt(calculateRent(prop, isTitle ? 0 : d.offer.option.annex.index))} ECU` }),
+              prop.national ? el('p', { text: 'Chirie nestabilită' }) : el('p', { text: `Chirie după cumpărare: ${fmt(calculateRent(prop, isTitle ? 0 : d.offer.option.annex.index))} ECU` }),
             ),
-            isTitle ? el('p', { class: 'muted', text: `Atenție: dacă nu cumperi, achiți Băncii taxa de ${fmt(prop.titleTax)} ECU.` }) : null,
+            isTitle && !prop.national ? el('p', { class: 'muted', text: `Atenție: dacă nu cumperi, achiți Băncii taxa de ${fmt(prop.titleTax)} ECU.` }) : null,
             !canAfford ? el('p', { class: 'error', text: 'Fonduri insuficiente pentru cumpărare.' }) : null,
           ],
           actions: [
@@ -1058,6 +1069,8 @@ export class GameScreen {
   }
 
   propertyAnimation(propertyId, story, className) {
+    const prop = this.catalog.actions[propertyId];
+    if (prop?.national) return el('span', { class: className }, nationalEmblem(prop));
     const motion = FACTORY_MOTIONS[propertyId];
     if (motion) {
       return el('span', { class: `${className} factory-animation`, 'aria-hidden': 'true' },
@@ -1075,7 +1088,7 @@ export class GameScreen {
   }
 
   propertyInfo(prop) {
-    const story = PROPERTY_STORIES[prop.id];
+    const story = storyFor(prop);
     if (!story) return null;
     return el('section', { class: 'purchase-story' },
       el('div', { class: 'purchase-story-heading' },
@@ -1116,7 +1129,7 @@ export class GameScreen {
             .map((face, i) => el('span', { style: { '--mood-index': i }, text: face })))
       : null;
     // cartonașul robotului se închide la atingere: nu mai aștepți timpul afișării
-    const tapAnywhere = this.game.boardLayout === 'marea';
+    const tapAnywhere = this.game.expansionBoard;
     const skip = byBot && !tapAnywhere ? { onclick: () => this.game.dismissCard() } : {};
     return el('div', { class: 'modal wide', role: 'dialog', 'aria-modal': 'true', ...skip },
       el('h3', { text: card.kind === 'LOTO' ? 'Cartonaș LOTO' : 'Cartonaș TELEX' }),
@@ -1326,7 +1339,9 @@ export class GameScreen {
     clear(dots);
     for (let i = 0; i < pages; i++) dots.append(el('i', { class: i === this.sheetPage ? 'on' : '' }));
     const info = modal.querySelector('#sheet-info');
-    info.textContent = !annex
+    info.textContent = prop.national
+      ? (annex ? `Anexa ${annex.index} · Preț și chirie nestabilite` : `${ecu(prop.titlePrice)} · Chirie nestabilită · ${owner ? owner.name : 'De vânzare'}`)
+      : !annex
       ? `Titlu de proprietate · cost ${fmt(prop.titlePrice)} ECU · taxă ${fmt(prop.titleTax)} ECU` +
         (owner ? ` · proprietar: ${owner.name}` : ' · De vânzare')
       : (() => {

@@ -4,7 +4,7 @@
 import { GameRules, distributeStartingMoney } from '../core/rules.js';
 import { TurnEngine, debtEquals } from '../core/turnEngine.js';
 import { TILE } from '../core/model.js';
-import { netWorth, rankPlayers } from '../core/actions.js';
+import { netWorth, rankPlayers, nextAnnex } from '../core/actions.js';
 import { botLiquidationSales, ANNEX_KEEP, safetyBuffer } from '../core/botAI.js';
 import { catalinDecideBuy, catalinDice } from '../core/catalinAI.js';
 import { rollBotDie, isLowRoll } from '../core/dice.js';
@@ -17,7 +17,7 @@ export class Game {
    */
   constructor(catalog, opts = {}) {
     this.catalog = { ...catalog };
-    this.classic = { board: catalog.board, actions: catalog.actions };
+    this.classic = { board: catalog.board, actions: catalog.actions, telex: catalog.telex };
     this.botDie = opts.botDie ?? ((luck = 0) => rollBotDie(Math.random, luck));
     this.rng = opts.rng ?? Math.random;
     this.engine = new TurnEngine(this.catalog, this.rng);
@@ -126,17 +126,21 @@ export class Game {
     return this.winnerName !== null;
   }
 
+  get expansionBoard() {
+    return this.boardLayout === 'marea' || this.boardLayout === 'national';
+  }
+
   get autoDrawReady() {
-    return this.boardLayout === 'marea' && !this.isGuest && !this.winnerName &&
+    return this.expansionBoard && !this.isGuest && !this.winnerName &&
       this.activeDialog?.type === 'DRAW';
   }
 
   selectBoard(layout) {
-    const marea = layout === 'marea' ? this.catalog.marea : null;
-    const { board, actions } = marea ?? this.classic;
-    this.boardLayout = marea ? 'marea' : layout === 'new' ? 'new' : 'old';
+    const expansion = ['national', 'marea'].includes(layout) ? this.catalog[layout] : null;
+    const { board, actions, telex = this.classic.telex } = expansion ?? this.classic;
+    this.boardLayout = expansion ? layout : layout === 'new' ? 'new' : 'old';
     if (this.catalog.board === board) return;
-    Object.assign(this.catalog, { board, actions });
+    Object.assign(this.catalog, { board, actions, telex });
     this.engine = new TurnEngine(this.catalog, this.rng);
   }
 
@@ -305,6 +309,9 @@ export class Game {
     if (!(setup.length >= 2 && setup.length <= 4)) throw new Error('Între 2 și 4 jucători');
     if (new Set(setup.map((s) => s.colorKey)).size !== setup.length) throw new Error('Culori duplicate');
     if (!setup.some((s) => !s.isBot)) throw new Error('Cel puțin un jucător trebuie să fie om');
+    if (boardLayout === 'national' && (moneyPerPlayer ?? distributeStartingMoney(setup.length).playerMoney) > 200_000) {
+      moneyPerPlayer = 200_000;
+    }
     const dist = moneyPerPlayer == null ? distributeStartingMoney(setup.length) : distributeStartingMoney(setup.length, moneyPerPlayer);
     const players = setup.map((s, i) => ({
       id: s.id ?? `p${i}`,
@@ -446,7 +453,7 @@ export class Game {
     const buyer = this.game.players.find((p) => p.id === offer.playerId);
     const total = annexes.reduce((sum, a) => sum + a.price, 0);
     if (buyer.money < total) return false;
-    if (this.boardLayout === 'marea' && buyer.isBot &&
+    if (this.expansionBoard && buyer.isBot &&
         buyer.money - total < this.annexReserve(this.game.players.indexOf(buyer))) return false;
     let state = this.game;
     for (const annex of annexes) {
@@ -474,7 +481,7 @@ export class Game {
     if (!o) return;
     if (this.guestSend((id) => ({ t: EV.DECLINE, playerId: id, tile: this.tileOf(o.propertyId) }))) return;
     this.offer = null;
-    if (o.option.type === 'TITLE') this.feeOffer = o;
+    if (o.option.type === 'TITLE' && !this.catalog.actions[o.propertyId].national) this.feeOffer = o;
     else this.turnAwaitingEnd = true;
     this.emit();
   }
@@ -562,7 +569,7 @@ export class Game {
     if (!owner) return;
     const level = owner.ownedProperties[propertyId];
     const prop = this.catalog.actions[propertyId];
-    const annex = prop.annexes.find((a) => a.index === level + 1);
+    const annex = nextAnnex(prop, level);
     if (!annex) return;
     if (!this.turnAwaitingEnd || this.activeDialog) return;
     this.game = this.engine.applyBuy(g, { playerId: owner.id, propertyId, option: { type: 'ANNEX', annex } });
@@ -673,7 +680,7 @@ export class Game {
           state: this.game, botIdx: this.game.players.indexOf(p), board: this.catalog.board,
           actions: this.catalog.actions, propertyId: d.offer.propertyId, option: opt, diceCount: this.diceCount,
         });
-        const coversRent = this.boardLayout !== 'marea' || opt.type !== 'ANNEX' ||
+        const coversRent = !this.expansionBoard || opt.type !== 'ANNEX' ||
           p.money - opt.annex.price >= this.annexReserve(this.currentIndex);
         if (accept && coversRent) {
           if (!this.buyAllAnnexes()) this.acceptOffer();
