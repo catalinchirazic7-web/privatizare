@@ -11,7 +11,7 @@ import { PAWN_BY_KEY, TILE } from '../core/model.js';
 import { calculateRent, nextAnnex, componentSaleValue, wholeSaleValue, holdingsValue } from '../core/actions.js';
 import { GameRules } from '../core/rules.js';
 import { rollDie } from '../core/dice.js';
-import { tileVisual, tileHint, propertyVisual } from './visuals.js';
+import { tileVisual, propertyVisual } from './visuals.js';
 import { actionArtPath, propertyIconPath } from '../core/model.js';
 import { CardOutcome } from '../core/cards.js';
 import { estateTax } from '../core/actions.js';
@@ -91,7 +91,6 @@ const DIE_PIPS = {
 };
 const DIE_POS = { fx: 0.63, fy: 0.34 };   // zarul stă în zona liberă din centrul tablei
 const DIE2_DX = 0.075;                     // al doilea zar (mod cu două zaruri), lângă primul
-const LANDING_MS = 6500;
 const BOT_DELAY_MS = 600;
 const PLAYER_CARD_SHOW_MS = 8000;
 const CARD_SHOW_MS = 2200;   // cât stă pe ecran cartonașul tras de un robot (apăsat = se închide imediat)
@@ -190,7 +189,6 @@ export class GameScreen {
     this.tilt = true;
     this.pawnsBusy = false;
     this.landedTile = null;
-    this.landingTimer = null;
     this.sheetProperty = null;
     this.sheetPage = 0;
     this.modalKey = null;
@@ -260,10 +258,7 @@ export class GameScreen {
     $('btn-game-exit').addEventListener('click', () => this.exitToMenu());
     $('btn-abandon').addEventListener('click', () => this.openAbandon());
     $('drawer').addEventListener('pointerdown', () => this.touchDrawer());
-    $('landing-card').addEventListener('mouseenter', () => this.hideLanding());
-    document.addEventListener('click', () => {
-      if (this.active && !this.$('landing-card').hidden) this.hideLanding();
-    }, true);
+    $('btn-anaf').addEventListener('click', () => this.openAnaf());
     this.tableThemes = ['classic', 'wood', 'modern'];
     this.themeIndex = Math.max(0, this.tableThemes.indexOf(localStorage.getItem('privatizare.tableTheme') || 'classic'));
     this.applyTableTheme();
@@ -284,7 +279,6 @@ export class GameScreen {
       localStorage.setItem(preference, this.propertyAnimations ? 'on' : 'off');
       updateAnimationButton();
       if (!this.propertyAnimations) {
-        if ($('landing-card').dataset.property) this.hideLanding();
         $('scr-game').querySelectorAll('.arrival-effect, .purchase-stamp').forEach((node) => node.remove());
       }
     });
@@ -362,7 +356,6 @@ export class GameScreen {
     this.botKey = null;
     this.endKey = null;
     this.cancelPendingRoll();
-    clearTimeout(this.landingTimer);
     this.closeModal();
     if (this.winVideoPlaying) {
       this.winVideoPlaying = false;
@@ -543,6 +536,9 @@ export class GameScreen {
     // --- drawer ---
     this.renderDrawer(viewed, me, current, dialog);
     this.$('btn-property-animations').hidden = g.isOver || this.modalKey === 'abandon';
+    const anaf = this.$('btn-anaf');
+    anaf.hidden = g.boardLayout !== 'national' || g.isOver;
+    anaf.disabled = !this.myTurn || !current || current.isBot || !!g.activeDialog || this.modalKey === 'abandon';
     this.$('btn-abandon').hidden = g.isOver || this.modalKey === 'abandon';
     if (this.modalKey !== 'abandon') this.renderDialog(dialog);
     this.renderWinner();
@@ -618,7 +614,7 @@ export class GameScreen {
     else clear(this.$('portfolio'));
 
     if (detailed && !viewed.isBot && !dialog && g.bankClient()?.id === viewed.id) {
-      this.$('portfolio').append(el('button',{class:'btn primary small',text:'ANAF',onclick:()=>this.openAnaf()}), this.loanPanel(viewed));
+      this.$('portfolio').append(this.loanPanel(viewed));
     }
 
     // jurnalul fiecărui jucător: rândurile care îl privesc (numele lui apare în text)
@@ -858,20 +854,15 @@ export class GameScreen {
     return this.catalog.board.findIndex((t) => t.type === TILE.RECHEMAT);
   }
 
-  /** Pionul a ajuns pe o căsuță: cartonașul de aterizare apare o vreme. */
+  /** Marchează sosirea pionului și animă proprietatea de pe tablă. */
   onPawnsSettled() {
     const p = this.game.currentPlayer;
     if (!p) return;
     this.landedTile = p.position >= 0 ? p.position : this.rechematTile();
     const tile = this.catalog.board[p.position];
-    if (!tile || p.position < 0 || (tile.type === TILE.PROPERTY && !this.propertyAnimations)) {
-      this.hideLanding();
-      return;
+    if (tile?.type === TILE.PROPERTY && this.propertyAnimations && this.effectsEnabled) {
+      this.showArrivalEffect(tile.propertyId, p.position);
     }
-    this.showLanding(tile);
-    if (this.effectsEnabled && tile.type === TILE.PROPERTY) this.showArrivalEffect(tile.propertyId, p.position);
-    clearTimeout(this.landingTimer);
-    this.landingTimer = setTimeout(() => this.hideLanding(), LANDING_MS);
   }
 
   showArrivalEffect(propertyId, index) {
@@ -909,53 +900,6 @@ export class GameScreen {
     return pos ? this.board.toScreen(pos[0], pos[1]) : null;
   }
 
-  hideLanding() {
-    this.$('landing-card').hidden = true;
-  }
-
-  showLanding(tile, purchaseMessage = null) {
-    const g = this.game;
-    const box = this.$('landing-card');
-    const v = tileVisual(tile, this.catalog.actions);
-    const prop = tile.type === TILE.PROPERTY ? this.catalog.actions[tile.propertyId] : null;
-    const owner = prop ? g.game.players.find((p) => Object.prototype.hasOwnProperty.call(p.ownedProperties, tile.propertyId)) : null;
-    const level = owner && prop ? owner.ownedProperties[tile.propertyId] : 0;
-    let info;
-    if (prop) {
-      if (prop.national) info = owner ? `Proprietar: ${owner.name} · Chirie ${ecu(effectiveRent(g.game,prop, level))}` : `Titlu de proprietate · ${ecu(g.priceFor(prop, 0))}`;
-      else if (!owner) info = `Titlu de proprietate · cost ${fmt(prop.titlePrice)} ECU · taxă ${fmt(prop.titleTax)} ECU`;
-      else if (owner.id === g.myPlayerId) info = `Ai acțiunea ${prop.name}${level ? ` (${level} anexe)` : ''}`;
-      else info = `Proprietar: ${owner.name} · chirie ${fmt(calculateRent(prop, level))} ECU`;
-    } else {
-      info = tileHint(tile) ?? '';
-    }
-    const story = storyFor(prop);
-    const iconImg = prop?.national ? nationalEmblem(prop) : prop?.textOnly ? el('span', { text: v.icon })
-      : prop ? el('img', { alt: '', src: propertyIconPath(prop.id), onerror: (e) => e.target.replaceWith(el('span', { text: v.icon })) })
-        : null;
-    box.classList.toggle('effects-off', !this.effectsEnabled);
-    box.style.setProperty('--accent', v.accent);
-    clear(box);
-    box.append(
-      el('div', { class: 'ico' }, iconImg ?? v.icon),
-      el('div', { class: 'txt' },
-        purchaseMessage ? el('p', { class: 'purchase-label', text: purchaseMessage }) : null,
-        el('h4', { text: prop ? prop.name : v.shortName }),
-        el('p', { text: info }),
-        story ? el('div', { class: 'landing-story' },
-          this.propertyAnimation(prop.id, story, 'landing-motion'),
-          el('p', { text: story[1] }),
-          story[2] ? el('a', { href: story[2], target: '_blank', rel: 'noopener noreferrer', class: 'landing-source', onclick: (e) => e.stopPropagation(), text: 'Sursă' }) : null,
-        ) : null,
-        prop ? el('p', { class: 'landing-details', text: `În joc: ${prop.annexes.map((a) => a.name).join(' • ')}` }) : null,
-      ),
-    );
-    box.dataset.property = prop ? tile.propertyId : '';
-    box.hidden = true;
-    void box.offsetWidth;
-    box.hidden = false;
-  }
-
   showPurchaseStamp() {
     if (!this.propertyAnimations || !this.effectsEnabled) return;
     const stamp = el('div', { class: 'purchase-stamp', 'aria-hidden': 'true', text: 'PRIVATIZAT' });
@@ -983,22 +927,12 @@ export class GameScreen {
         const key = `${p.id}:${id}`;
         const old = before.get(key);
         if (old !== undefined && level <= old) continue;
-        const tile = this.catalog.board.find((t) => t.type === TILE.PROPERTY && t.propertyId === id);
-        if (!tile) continue;
-        const annex = level > 0 ? this.catalog.actions[id]?.annexes.find((a) => a.index === level) : null;
         this.showPurchaseStamp();
-        this.showLanding(tile, `${p.name} a cumpărat ${annex ? `anexa: ${annex.name}` : 'titlul'}`);
-        clearTimeout(this.landingTimer);
-        this.landingTimer = setTimeout(() => this.hideLanding(), LANDING_MS);
         return;
       }
     }
   }
 
-  onLandingTap() {
-    const id = this.$('landing-card').dataset.property;
-    if (id) this.openSheet(id);
-  }
 
   /* ---------- sertar ---------- */
 
@@ -1031,7 +965,6 @@ export class GameScreen {
       if (this.modalKey && this.modalKey.startsWith('dlg:')) this.closeModal();
       return;
     }
-    if (d.type === 'BUY') this.hideLanding();
     const key = this.dialogKey(d);
     if (key === this.modalKey) return;
     this.sheetProperty = null;   // fișa se închide când apare un dialog de joc
@@ -1257,6 +1190,7 @@ export class GameScreen {
   openAnaf() {
     const g = this.game;
     const player = g.currentPlayer;
+    if (g.boardLayout !== 'national' || g.isOver || !player || player.isBot || !this.myTurn || g.activeDialog || this.modalKey) return;
     const act = target => {
       this.closeModal();
       g.anaf(target);

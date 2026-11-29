@@ -338,33 +338,6 @@ input { -webkit-user-select: text; user-select: text; }
 .locked { font-size: .85rem; opacity: .75; font-style: italic; }
 .annex-line { font-size: .8rem; opacity: .9; margin-left: 50px; }
 
-/* cartonașul de aterizare */
-.landing-card {
-  position: absolute;
-  left: 50%;
-  bottom: 14px;
-  transform: translateX(-50%);
-  width: min(92vw, 360px);
-  background: rgba(34,27,26,.94);
-  color: var(--cream);
-  border-radius: 16px;
-  padding: 12px 14px;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  box-shadow: 0 12px 30px rgba(0,0,0,.55);
-  z-index: 4;
-  cursor: pointer;
-  animation: rise .35s ease-out;
-  border-left: 8px solid var(--accent, var(--yellow));
-}
-.landing-card .ico { width: 56px; height: 56px; flex: none; border-radius: 12px; display: grid; place-items: center; font-size: 30px; background: var(--accent, #555); }
-.landing-card .ico img { width: 100%; height: 100%; object-fit: contain; border-radius: 12px; }
-.landing-card .txt { min-width: 0; flex: 1; }
-.landing-card h4 { margin: 0 0 2px; font-size: 1rem; }
-.landing-card p { margin: 2px 0; font-size: .85rem; opacity: .9; }
-@keyframes rise { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
-
 /* ---------- modale ---------- */
 .modal-root { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 12px; }
 .modal {
@@ -525,28 +498,15 @@ input { -webkit-user-select: text; user-select: text; }
 .defeat-modal h3 { color: #f2c98b; }
 @keyframes defeat-appear { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
 
-/* Informațiile la sosire apar deasupra ferestrei de cumpărare. */
-.landing-card { position: fixed; top: 10px; bottom: auto; width: min(92vw, 460px); z-index: 55; padding: 9px 12px; }
-.landing-story { display: flex; align-items: center; gap: 8px; border-top: 1px solid #ffffff2b; margin-top: 6px; padding-top: 5px; }
-.landing-story p { flex: 1; line-height: 1.25; }
 .landing-motion { display: inline-block; font-size: 25px; animation: story-move 1.5s ease-in-out infinite alternate; }
-.landing-source { color: #ffda91; font-size: .75rem; }
 @keyframes story-move { from { transform: translateX(-3px) rotate(-5deg); } to { transform: translateX(5px) rotate(5deg); } }
-@media (prefers-reduced-motion: reduce) { .landing-motion, .landing-card { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .landing-motion { animation: none; } }
 
-/* Povestea firmei se citește în fereastra de cumpărare și la achizițiile robotului. */
-.landing-card { width: min(94vw, 560px); padding: 14px 18px; }
-.landing-card h4 { font-size: 1.1rem; }
-.landing-card p { font-size: .95rem; }
-.landing-card .ico { width: 68px; height: 68px; }
-.purchase-label { color: #ffda91; font-weight: 800; }
-.landing-details { color: #ead6bd; }
 .purchase-story { margin: 10px 0; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,218,145,.25); }
 .purchase-story-heading { display: flex; align-items: center; gap: 10px; color: #ffda91; }
 .purchase-story p { line-height: 1.4; }
 .purchase-annexes { color: #ead6bd; font-size: .9rem; }
 .purchase-story a { color: #ffda91; }
-@media (max-height: 500px) { .landing-card { max-height: 42dvh; overflow-y: auto; } .landing-card .ico { width: 48px; height: 48px; } }
 
 .btn.rapid { background: #278c4d; border-color: #278c4d; color: #fff; }
 .btn.rapid:hover { background: #1d713d; }
@@ -595,7 +555,6 @@ input { -webkit-user-select: text; user-select: text; }
 .rapid-card { display: flex; flex-direction: column; min-width: 130px; flex: 1; gap: 3px; padding: 8px; border-radius: 8px; border: 1px solid #d9bf8d; background: #fbf0d8; color: #3a2c21; font-size: .84rem; }
 .purchase-stamp { position: fixed; z-index: 60; top: 30%; left: 50%; transform: translate(-50%, -50%) rotate(-12deg); padding: 10px 20px; border: 4px solid #bd3838; border-radius: 8px; color: #d34242; background: #fff8e7ee; font-size: clamp(24px, 5vw, 46px); font-weight: 900; pointer-events: none; animation: stamp-pop 1.1s ease-out both; }
 @keyframes stamp-pop { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(-12deg) scale(1.6); } 20%, 75% { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(1); } 100% { opacity: 0; } }
-.landing-card.effects-off .landing-motion { animation: none; }
 @media (prefers-reduced-motion: reduce) { .purchase-stamp { animation: none; } }
 
 .arrival-effect { position: absolute; z-index: 12; pointer-events: none; font-size: clamp(25px, 4vw, 54px); animation: arrival-flight 1.5s ease-out forwards; }
