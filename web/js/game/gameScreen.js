@@ -14,6 +14,43 @@ import { actionArtPath, propertyIconPath } from '../core/model.js';
 import { CardOutcome } from '../core/cards.js';
 import { FACTORY_MOTIONS, PROPERTY_STORIES } from './propertyStories.js';
 
+// Centrele emblemelor de pe tablă, în coordonate normalizate la lățimea de 1280.
+const FACTORY_LABELS = {
+  kandia: [422, 705, 27, 22, 'Fabrică de ciocolată și produse zaharoase'],
+  unu_iunie: [964, 748, 25, 25, 'Fabrică de tricotaje și confecții'],
+  comtim: [920, 137, 26, 24, 'Complex de creștere și industrializare a porcilor'],
+  azur: [514, 136, 26, 25, 'Fabrică de lacuri, vopsele și detergenți'],
+  umt: [194.5, 508.5, 25, 17, 'Uzinele Mecanice Timișoara'],
+  solventul: [281, 650, 27, 20, 'Combinat petrochimic'],
+};
+
+function factoryCard(prop, annex) {
+  const [x, y, width, height, description] = FACTORY_LABELS[prop.id];
+  const row = (label, value) => el('div', { class: 'factory-card-row' },
+    el('span', { text: label }), el('i', { 'aria-hidden': 'true' }),
+    el('span', { text: ecu(value) }));
+  // Decupajul emblemei din planșa de referință de 1280 × 876.
+  const emblem = el('span', { class: 'factory-card-emblem', style: {
+    aspectRatio: `${width} / ${height}`,
+    backgroundSize: `${128000 / width}% ${87600 / height}%`,
+    backgroundPosition: `${100 * (x - width / 2) / (1280 - width)}% ${100 * (y - height / 2) / (876 - height)}%`,
+  } });
+  return el('article', { class: 'factory-card' + (annex ? ' annex' : ''),
+    'aria-label': annex ? `Anexa ${annex.index}: ${annex.name}` : `Titlu de proprietate: ${prop.name}` },
+    el('div', { class: 'factory-card-seal' }, emblem),
+    el('div', { class: 'factory-card-print' },
+      el('strong', { text: prop.name }),
+      el('span', { text: description }),
+      el('div', { class: 'factory-card-values' }, ...(annex ? [
+        row(annex.name, annex.price), row('Profit după acțiune', annex.profit),
+      ] : [
+        row('Valoarea acțiunii', prop.titlePrice),
+        ...prop.annexes.map((a) => row(a.name, a.price)),
+        row('Taxă după acțiune', prop.titleTax),
+      ])),
+    ));
+}
+
 const DECISION_DIALOGS = ['BUY', 'BANK_FEE', 'RENT', 'DEBT', 'LIQUIDATION_HANDOVER', 'HANDOVER'];
 const DIE_PIPS = {
   1: [4],
@@ -1250,7 +1287,7 @@ export class GameScreen {
 
     if (rebuild || this.modalKey !== `sheet:${id}`) {
       const art = prop.textOnly
-        ? el('div', { class: 'sheet-text' }, el('strong'), el('p'))
+        ? el('div', { class: 'factory-card' })
         : el('img', { alt: prop.name, src: actionArtPath(id, 0) });
       const dots = el('div', { class: 'dots' });
       const prev = el('button', { class: 'btn ghost small', type: 'button', text: '‹', onclick: () => this.turnSheet(-1) });
@@ -1274,10 +1311,12 @@ export class GameScreen {
     if (!modal) return;
     const annex = this.sheetPage > 0 ? prop.annexes[this.sheetPage - 1] : null;
     if (prop.textOnly) {
-      modal.querySelector('.sheet-text strong').textContent = annex?.name ?? 'Titlu de proprietate';
-      modal.querySelector('.sheet-text p').textContent = annex
-        ? `Anexa ${annex.index} din ${prop.annexes.length}`
-        : `${prop.annexes.length} anexe`;
+      const card = modal.querySelector('.factory-card');
+      if (card.dataset.page !== String(this.sheetPage)) {
+        const page = factoryCard(prop, annex);
+        page.dataset.page = String(this.sheetPage);
+        card.replaceWith(page);
+      }
     } else {
       const img = modal.querySelector('.sheet-pages img');
       img.src = actionArtPath(id, this.sheetPage);

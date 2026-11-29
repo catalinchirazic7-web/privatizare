@@ -410,9 +410,32 @@ input { -webkit-user-select: text; user-select: text; }
 /* fișa acțiunii */
 .sheet-pages { position: relative; display: flex; align-items: center; justify-content: center; min-height: 240px; }
 .mode-options { display: grid; gap: 8px; margin-block: 12px; }
-.sheet-text { width: min(100%, 22rem); padding: 1rem; border: 1px solid var(--line, #9b7970); border-radius: 12px; text-align: center; }
-.sheet-text p { margin: .5rem 0 0; }
-.sheet-pages:has(.sheet-text) { min-height: 0; }
+.factory-card {
+  width: min(100%, 37.5rem, 82dvh); aspect-ratio: 600 / 452;
+  position: relative; container-type: inline-size; overflow: hidden;
+  background: #d6c2a7 url('../carti/act_continental_t.webp') center / 100% 100%;
+  color: #463524; border-radius: 12px; box-shadow: 0 10px 24px rgba(0,0,0,.5);
+}
+.factory-card.annex { aspect-ratio: 600 / 440; background-image: url('../carti/act_continental_a1.webp'); }
+/* Acoperă tiparul Continental cu hârtie din zona liberă a aceleiași scanări. */
+.factory-card-print, .factory-card-seal {
+  position: absolute; background: #d6c2a7 url('../carti/act_continental_t.webp') center 90% / 110% 1100%;
+}
+.factory-card-print {
+  inset: 30% 4.8% 7% 4.2%; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+  font: bold 3.4cqw/1.12 Georgia, serif;
+}
+.factory-card-print strong { font-size: 4cqw; }
+.factory-card-values { width: 96%; margin-top: 5cqw; }
+.factory-card-row { display: flex; align-items: baseline; gap: 1cqw; text-align: left; font-size: 3.15cqw; }
+.factory-card-row i { flex: 1; border-bottom: 1px dotted currentColor; }
+.factory-card-row span:last-child { white-space: nowrap; }
+.factory-card-seal { inset: 6% 5% 75% 75%; display: grid; place-items: center; }
+.factory-card-emblem {
+  width: 74%; mix-blend-mode: multiply;
+  background-image: url('../assets/tabla-marea-privatizare.png');
+}
 .sheet-pages img { max-width: 100%; max-height: 62dvh; border-radius: 12px; box-shadow: 0 10px 24px rgba(0,0,0,.5); }
 .sheet-nav { display: flex; align-items: center; gap: 10px; justify-content: space-between; margin-top: 8px; }
 .dots { display: flex; gap: 6px; justify-content: center; }
