@@ -3,867 +3,834 @@
     {
       "id": "national_1",
       "name": "Sidex Galați",
-      "titlePrice": 9600,
+      "titlePrice": 5000,
       "anexe": [
         {
           "name": "Bateria de Cocserie",
-          "profit": 1800,
-          "price": 11350
+          "profit": 1450,
+          "price": 3000
         },
         {
           "name": "Oțelăria LD",
-          "profit": 2000,
-          "price": 13100
+          "profit": 1800,
+          "price": 3000
         },
         {
           "name": "Laminorul de Tablă Groasă",
-          "profit": 2500,
-          "price": 15700
+          "profit": 2000,
+          "price": 3000
         },
         {
           "name": "Furnalul Nr. 6",
-          "profit": 3350,
-          "price": 18350
+          "profit": 2000,
+          "price": 3000
         }
       ],
       "index": 28,
       "history": "La Galați, furnalele, oțelăriile și laminoarele lucrau pe aceeași platformă. Tabla groasă era unul dintre produsele combinatului dunărean.",
-      "titleTax": 1700,
-      "premiumPercent": 30
+      "titleTax": 750
     },
     {
       "id": "national_2",
       "name": "Automobile Dacia Pitești",
-      "titlePrice": 9600,
+      "titlePrice": 5000,
       "anexe": [
         {
           "name": "Secția Cutii de Viteze",
-          "profit": 1750,
-          "price": 11250
+          "profit": 1450,
+          "price": 3000
         },
         {
           "name": "Uzina de Motoare",
-          "profit": 2000,
-          "price": 13000
+          "profit": 1800,
+          "price": 3000
         },
         {
           "name": "Uzina de Presaj și Caroserii",
-          "profit": 2500,
-          "price": 15600
+          "profit": 2000,
+          "price": 3000
         },
         {
           "name": "Linia de Montaj Dacia 1310",
-          "profit": 3300,
-          "price": 18200
+          "profit": 2000,
+          "price": 3000
         }
       ],
       "index": 0,
       "history": "În anii ’80, uzina de la Colibași producea familia Dacia 1310, inclusiv varianta break. În 1999, Renault a preluat pachetul majoritar de acțiuni.",
       "source": "https://www.dacia.ro/despre-dacia/istoric.html",
-      "titleTax": 1700,
-      "premiumPercent": 29
+      "titleTax": 750
     },
     {
       "id": "national_3",
       "name": "Bancorex București",
-      "titlePrice": 9600,
+      "titlePrice": 5000,
       "anexe": [
         {
           "name": "Agenția de Schimb Valutar",
-          "profit": 1700,
-          "price": 11150
+          "profit": 1450,
+          "price": 3000
         },
         {
           "name": "Direcția Comerț Exterior",
-          "profit": 1950,
-          "price": 12900
+          "profit": 1800,
+          "price": 3000
         },
         {
           "name": "Direcția Credite Preferențiale",
-          "profit": 2550,
-          "price": 15500
+          "profit": 2000,
+          "price": 3000
         },
         {
           "name": "Tezaurul din Calea Victoriei",
-          "profit": 3250,
-          "price": 18100
+          "profit": 2000,
+          "price": 3000
         }
       ],
       "index": 16,
       "history": "În anii ’80, Banca Română de Comerț Exterior derula operațiuni valutare și finanța comerțul exterior. În anii ’90 a purtat numele Bancorex și a fost absorbită de BCR în 1999.",
-      "titleTax": 1700,
-      "premiumPercent": 28
+      "titleTax": 750
     },
     {
       "id": "national_4",
       "name": "Hotel InterContinental București",
-      "titlePrice": 8800,
+      "titlePrice": 4500,
       "anexe": [
         {
           "name": "Barul de Noapte",
-          "profit": 1450,
-          "price": 10050
+          "profit": 1320,
+          "price": 2700
         },
         {
           "name": "Restaurantul Corso",
-          "profit": 1950,
-          "price": 11550
+          "profit": 1600,
+          "price": 2700
         },
         {
           "name": "Piscina de la Etajul 22",
-          "profit": 2100,
-          "price": 13900
+          "profit": 1800,
+          "price": 2700
         },
         {
           "name": "Apartamentul Prezidențial",
-          "profit": 2800,
-          "price": 16200
+          "profit": 1800,
+          "price": 2700
         }
       ],
       "index": 34,
       "history": "Turnul hotelului InterContinental domina Piața Universității. În decembrie 1989, hotelul a fost un punct de observație pentru corespondenții străini.",
-      "titleTax": 1500,
-      "premiumPercent": 25
+      "titleTax": 680
     },
     {
       "id": "national_5",
       "name": "Petromidia Năvodari",
-      "titlePrice": 8800,
+      "titlePrice": 4500,
       "anexe": [
         {
           "name": "Parcul de Rezervoare",
-          "profit": 1300,
-          "price": 10300
+          "profit": 1320,
+          "price": 2700
         },
         {
           "name": "Instalația de Distilare",
-          "profit": 1700,
-          "price": 11900
+          "profit": 1600,
+          "price": 2700
         },
         {
           "name": "Instalația de Cracare Catalitică",
           "profit": 1800,
-          "price": 14300
+          "price": 2700
         },
         {
           "name": "Terminalul Petrolier Maritim",
-          "profit": 2500,
-          "price": 16700
+          "profit": 1800,
+          "price": 2700
         }
       ],
       "index": 5,
       "history": "Rafinăria de pe litoral prelucra țiței în apropierea portului Midia. Legătura cu Marea Neagră făcea posibil transportul maritim al materiilor prime și al produselor petroliere.",
       "source": "https://rompetrol-rafinare.kmginternational.com/rompetrol-rafinare/rafinaria-petromidia",
-      "titleTax": 1300,
-      "premiumPercent": 29
+      "titleTax": 680
     },
     {
       "id": "national_6",
       "name": "Alro Slatina",
-      "titlePrice": 8800,
+      "titlePrice": 4500,
       "anexe": [
         {
           "name": "Secția Anozi Copți",
-          "profit": 1200,
-          "price": 10150
+          "profit": 1320,
+          "price": 2700
         },
         {
           "name": "Turnătoria de Lingouri",
-          "profit": 1550,
-          "price": 11700
+          "profit": 1600,
+          "price": 2700
         },
         {
           "name": "Laminorul de Aluminiu",
-          "profit": 1750,
-          "price": 14100
+          "profit": 1800,
+          "price": 2700
         },
         {
           "name": "Hala de Electroliză",
-          "profit": 2250,
-          "price": 16450
+          "profit": 1800,
+          "price": 2700
         }
       ],
       "index": 19,
       "history": "La Slatina, aluminiul se obținea prin electroliza aluminei. Platforma industrială avea nevoie de un flux continuu de energie electrică pentru cuvele sale.",
-      "titleTax": 1200,
-      "premiumPercent": 27
+      "titleTax": 680
     },
     {
       "id": "national_7",
       "name": "Comtim Timișoara",
-      "titlePrice": 8000,
+      "titlePrice": 4000,
       "anexe": [
         {
           "name": "Fabrica de Nutrețuri",
-          "profit": 1500,
-          "price": 9100
+          "profit": 1150,
+          "price": 2400
         },
         {
           "name": "Ferma de Selecție",
-          "profit": 1750,
-          "price": 10500
+          "profit": 1450,
+          "price": 2400
         },
         {
           "name": "Abatorul și Mezelăria",
-          "profit": 1750,
-          "price": 12600
+          "profit": 1600,
+          "price": 2400
         },
         {
           "name": "Complexul Zootehnic Beregsău",
-          "profit": 2100,
-          "price": 14700
+          "profit": 1600,
+          "price": 2400
         }
       ],
       "index": 11,
       "history": "În anii ’80, Comtim reunea producția de furaje, creșterea porcilor și prelucrarea cărnii. Complexul de la Beregsău făcea parte din această rețea bănățeană.",
-      "titleTax": 1300,
-      "premiumPercent": 25
+      "titleTax": 600
     },
     {
       "id": "national_8",
       "name": "Oltchim Râmnicu Vâlcea",
-      "titlePrice": 8000,
+      "titlePrice": 4000,
       "anexe": [
         {
           "name": "Secția Sodă Caustică",
           "profit": 1150,
-          "price": 9250
+          "price": 2400
         },
         {
           "name": "Secția Polioli",
-          "profit": 1400,
-          "price": 10700
+          "profit": 1450,
+          "price": 2400
         },
         {
           "name": "Instalația PVC",
-          "profit": 1300,
-          "price": 12800
+          "profit": 1600,
+          "price": 2400
         },
         {
           "name": "Combinatul de Piroliză",
           "profit": 1600,
-          "price": 14900
+          "price": 2400
         }
       ],
       "index": 22,
       "history": "Pe platforma chimică din Râmnicu Vâlcea se fabricau sodă caustică, PVC și polioli. Combinatul a intrat în anii ’90 sub numele Oltchim.",
-      "titleTax": 950,
-      "premiumPercent": 27
+      "titleTax": 600
     },
     {
       "id": "national_9",
       "name": "Poiana Brașov",
-      "titlePrice": 8000,
+      "titlePrice": 4000,
       "anexe": [
         {
           "name": "Pârtia Lupului",
-          "profit": 1500,
-          "price": 8950
+          "profit": 1150,
+          "price": 2400
         },
         {
           "name": "Restaurantul Șura Dacilor",
-          "profit": 1750,
-          "price": 10300
+          "profit": 1450,
+          "price": 2400
         },
         {
           "name": "Telecabina Postăvaru",
-          "profit": 1700,
-          "price": 12400
+          "profit": 1600,
+          "price": 2400
         },
         {
           "name": "Complexul Hotelier Alpin",
-          "profit": 2100,
-          "price": 14500
+          "profit": 1600,
+          "price": 2400
         }
       ],
       "index": 30,
       "history": "În anii ’80, pârtiile și instalațiile de transport pe cablu legau stațiunea de masivul Postăvaru. Hotelurile găzduiau atât turiști români, cât și grupuri din străinătate.",
-      "titleTax": 1250,
-      "premiumPercent": 23
+      "titleTax": 600
     },
     {
       "id": "national_10",
       "name": "Șantierul Naval Constanța",
-      "titlePrice": 8000,
+      "titlePrice": 4000,
       "anexe": [
         {
           "name": "Atelierul de Confecții Navale",
-          "profit": 1550,
-          "price": 9200
+          "profit": 1150,
+          "price": 2400
         },
         {
           "name": "Cheiul de Armare",
-          "profit": 1750,
-          "price": 10600
+          "profit": 1450,
+          "price": 2400
         },
         {
           "name": "Macaralele Portic",
-          "profit": 1750,
-          "price": 12700
+          "profit": 1600,
+          "price": 2400
         },
         {
           "name": "Docul Uscat 150.000 TDW",
-          "profit": 2100,
-          "price": 14800
+          "profit": 1600,
+          "price": 2400
         }
       ],
       "index": 20,
       "history": "În portul Constanța, șantierul construia și repara nave maritime. Docurile uscate și macaralele permiteau asamblarea corpurilor de mari dimensiuni.",
-      "titleTax": 1300,
-      "premiumPercent": 26
+      "titleTax": 600
     },
     {
       "id": "national_11",
       "name": "UMT Timișoara",
-      "titlePrice": 7200,
+      "titlePrice": 3500,
       "anexe": [
         {
           "name": "Secția Poduri Rulante",
-          "profit": 1850,
-          "price": 8100
+          "profit": 1180,
+          "price": 2100
         },
         {
           "name": "Uzina de Utilaj Minier",
-          "profit": 2200,
-          "price": 9300
+          "profit": 1500,
+          "price": 2100
         },
         {
           "name": "Hala de Echipamente Grele",
-          "profit": 3200,
-          "price": 11150
+          "profit": 1800,
+          "price": 2100
         }
       ],
       "index": 3,
       "history": "Uzinele Mecanice Timișoara produceau utilaje grele și echipamente de ridicare. Podurile rulante deserveau hale industriale din întreaga țară.",
-      "titleTax": 1350,
-      "premiumPercent": 23
+      "titleTax": 520
     },
     {
       "id": "national_12",
       "name": "Siderurgica Hunedoara",
-      "titlePrice": 7200,
+      "titlePrice": 3500,
       "anexe": [
         {
           "name": "Uzina de Cocsochimie",
-          "profit": 1300,
-          "price": 8100
+          "profit": 1180,
+          "price": 2100
         },
         {
           "name": "Oțelăria Electrică",
           "profit": 1500,
-          "price": 9400
+          "price": 2100
         },
         {
           "name": "Laminorul Blooming",
-          "profit": 2300,
-          "price": 11250
+          "profit": 1800,
+          "price": 2100
         }
       ],
       "index": 32,
       "history": "În Hunedoara anilor ’80, siderurgia organiza viața orașului în jurul furnalelor și laminoarelor. În anii ’90, combinatul a funcționat sub numele Siderurgica.",
-      "titleTax": 1000,
-      "premiumPercent": 24
+      "titleTax": 520
     },
     {
       "id": "national_13",
       "name": "Electroputere Craiova",
-      "titlePrice": 7200,
+      "titlePrice": 3500,
       "anexe": [
         {
           "name": "Secția Aparataj Electric",
-          "profit": 1900,
-          "price": 8200
+          "profit": 1180,
+          "price": 2100
         },
         {
           "name": "Fabrica de Transformatoare",
-          "profit": 2150,
-          "price": 9500
+          "profit": 1500,
+          "price": 2100
         },
         {
           "name": "Uzina de Locomotive Electrice",
-          "profit": 3300,
-          "price": 11350
+          "profit": 1800,
+          "price": 2100
         }
       ],
       "index": 23,
       "history": "La Craiova, Electroputere construia locomotive electrice pentru căile ferate și transformatoare de putere pentru rețeaua energetică.",
-      "titleTax": 1400,
-      "premiumPercent": 25
+      "titleTax": 520
     },
     {
       "id": "national_14",
       "name": "Magazinul Unirea București",
-      "titlePrice": 7200,
+      "titlePrice": 3500,
       "anexe": [
         {
           "name": "Raionul de Confecții",
-          "profit": 1850,
-          "price": 7900
+          "profit": 1180,
+          "price": 2100
         },
         {
           "name": "Raionul de Importuri",
-          "profit": 2100,
-          "price": 9150
+          "profit": 1500,
+          "price": 2100
         },
         {
           "name": "Galeriile Comerciale Centrale",
-          "profit": 3150,
-          "price": 10950
+          "profit": 1800,
+          "price": 2100
         }
       ],
       "index": 12,
       "history": "Magazinul Unirea din centrul Capitalei grupa numeroase raioane sub același acoperiș. În anii ’80 era unul dintre marile magazine universale bucureștene.",
-      "titleTax": 1350,
-      "premiumPercent": 21
+      "titleTax": 520
     },
     {
       "id": "national_15",
       "name": "RAFO Onești",
-      "titlePrice": 6400,
+      "titlePrice": 3000,
       "anexe": [
         {
           "name": "Parcul de Cisterne",
-          "profit": 1200,
-          "price": 7150
+          "profit": 1050,
+          "price": 1800
         },
         {
           "name": "Instalația de Distilare",
-          "profit": 1450,
-          "price": 8300
+          "profit": 1300,
+          "price": 1800
         },
         {
           "name": "Platforma de Carburanți",
-          "profit": 1950,
-          "price": 9900
+          "profit": 1500,
+          "price": 1800
         }
       ],
       "index": 13,
       "history": "Pe platforma Borzești de lângă Onești, rafinarea petrolului era strâns legată de industria petrochimică. În anii ’90, rafinăria a purtat numele RAFO.",
-      "titleTax": 900,
-      "premiumPercent": 23
+      "titleTax": 450
     },
     {
       "id": "national_16",
       "name": "Azomureș Târgu Mureș",
-      "titlePrice": 6400,
+      "titlePrice": 3000,
       "anexe": [
         {
           "name": "Secția Acid Azotic",
-          "profit": 1600,
-          "price": 7250
+          "profit": 1050,
+          "price": 1800
         },
         {
           "name": "Instalația de Amoniac",
-          "profit": 1900,
-          "price": 8350
+          "profit": 1300,
+          "price": 1800
         },
         {
           "name": "Combinatul de Îngrășăminte",
-          "profit": 2650,
-          "price": 10000
+          "profit": 1500,
+          "price": 1800
         }
       ],
       "index": 6,
       "history": "La Târgu Mureș, gazul natural era materie primă pentru amoniac și îngrășăminte azotoase. Combinatul alimenta agricultura și piețele de export.",
-      "titleTax": 1250,
-      "premiumPercent": 24
+      "titleTax": 450
     },
     {
       "id": "national_17",
       "name": "Tractorul Brașov (UTB)",
-      "titlePrice": 6400,
+      "titlePrice": 3000,
       "anexe": [
         {
           "name": "Turnătoria de Fontă",
-          "profit": 1550,
-          "price": 7100
+          "profit": 1050,
+          "price": 1800
         },
         {
           "name": "Secția de Transmisii",
-          "profit": 1950,
-          "price": 8200
+          "profit": 1300,
+          "price": 1800
         },
         {
           "name": "Linia de Montaj U-650",
-          "profit": 2550,
-          "price": 9850
+          "profit": 1500,
+          "price": 1800
         }
       ],
       "index": 24,
       "history": "Tractorul U-650 era unul dintre produsele reprezentative ale uzinei brașovene. În anii ’80, tractoarele sale lucrau atât în agricultura românească, cât și peste hotare.",
-      "titleTax": 1200,
-      "premiumPercent": 22
+      "titleTax": 450
     },
     {
       "id": "national_18",
       "name": "UCM Reșița",
-      "titlePrice": 6400,
+      "titlePrice": 3000,
       "anexe": [
         {
           "name": "Turnătoria Grea",
-          "profit": 1400,
-          "price": 7150
+          "profit": 1050,
+          "price": 1800
         },
         {
           "name": "Secția Motoare Navale",
-          "profit": 1650,
-          "price": 8300
+          "profit": 1300,
+          "price": 1800
         },
         {
           "name": "Hala de Turbine Hidro",
-          "profit": 2200,
-          "price": 9900
+          "profit": 1500,
+          "price": 1800
         }
       ],
       "index": 35,
       "history": "La Reșița, construcția de mașini continua tradiția metalurgică a orașului. Uzina fabrica turbine hidraulice și motoare diesel navale.",
-      "titleTax": 1000,
-      "premiumPercent": 23
+      "titleTax": 450
     },
     {
       "id": "national_19",
       "name": "Șantierul Naval Mangalia",
-      "titlePrice": 6400,
+      "titlePrice": 3000,
       "anexe": [
         {
           "name": "Atelierul de Sudură",
-          "profit": 1250,
-          "price": 7050
+          "profit": 1050,
+          "price": 1800
         },
         {
           "name": "Cala de Lansare Nave",
-          "profit": 1500,
-          "price": 8100
+          "profit": 1300,
+          "price": 1800
         },
         {
           "name": "Docul de Reparații",
-          "profit": 2100,
-          "price": 9750
+          "profit": 1500,
+          "price": 1800
         }
       ],
       "index": 2,
       "history": "La Mangalia, șantierul de la Marea Neagră construia și repara nave. În anii ’90, activitatea de la Mangalia a intrat într-un parteneriat cu grupul sud-coreean Daewoo.",
-      "titleTax": 950,
-      "premiumPercent": 21
+      "titleTax": 450
     },
     {
       "id": "national_20",
       "name": "Combinatul Siderurgic Reșița (CSR)",
-      "titlePrice": 5600,
+      "titlePrice": 2500,
       "anexe": [
         {
           "name": "Oțelăria Martin",
-          "profit": 1200,
-          "price": 6200
+          "profit": 870,
+          "price": 1500
         },
         {
           "name": "Forja de Osii și Bandaje",
           "profit": 1100,
-          "price": 7150
+          "price": 1500
         },
         {
           "name": "Laminorul de Șine",
-          "profit": 1450,
-          "price": 8600
+          "profit": 1250,
+          "price": 1500
         }
       ],
       "index": 25,
       "history": "La Reșița se produceau oțel și laminate, inclusiv produse pentru calea ferată. Siderurgia și construcția de mașini erau două ramuri distincte ale industriei orașului.",
-      "titleTax": 750,
-      "premiumPercent": 22
+      "titleTax": 380
     },
     {
       "id": "national_21",
       "name": "ARO Câmpulung",
-      "titlePrice": 5600,
+      "titlePrice": 2500,
       "anexe": [
         {
           "name": "Secția Caroserii",
-          "profit": 1250,
-          "price": 6150
+          "profit": 870,
+          "price": 1500
         },
         {
           "name": "Secția Șasiuri 4x4",
-          "profit": 1150,
-          "price": 7100
+          "profit": 1100,
+          "price": 1500
         },
         {
           "name": "Linia de Export ARO 244",
-          "profit": 1550,
-          "price": 8550
+          "profit": 1250,
+          "price": 1500
         }
       ],
       "index": 18,
       "history": "La Câmpulung se construiau vehicule de teren din familia ARO 24. Modelul cu patru portiere ARO 244 era destinat atât pieței interne, cât și exportului.",
-      "titleTax": 800,
-      "premiumPercent": 21
+      "titleTax": 380
     },
     {
       "id": "national_22",
       "name": "Stațiunea Băile Herculane",
-      "titlePrice": 5600,
+      "titlePrice": 2500,
       "anexe": [
         {
           "name": "Izvorul Termomineral Apollo",
-          "profit": 1500,
-          "price": 6100
+          "profit": 870,
+          "price": 1500
         },
         {
           "name": "Băile Termale Neptun",
-          "profit": 1450,
-          "price": 7000
+          "profit": 1100,
+          "price": 1500
         },
         {
           "name": "Complexul Hotelier Roman",
-          "profit": 1900,
-          "price": 8400
+          "profit": 1250,
+          "price": 1500
         }
       ],
       "index": 36,
       "history": "În stațiunea de pe Valea Cernei, izvoarele termale alimentau bazele de tratament. În anii ’80, hotelurile mari coexistau cu băile istorice.",
-      "titleTax": 1000,
-      "premiumPercent": 19
+      "titleTax": 380
     },
     {
       "id": "national_23",
       "name": "Astra Vagoane Arad",
-      "titlePrice": 5600,
+      "titlePrice": 2500,
       "anexe": [
         {
           "name": "Secția Boghiuri",
-          "profit": 1250,
-          "price": 6200
+          "profit": 870,
+          "price": 1500
         },
         {
           "name": "Secția Vagoane Marfă",
-          "profit": 1300,
-          "price": 7150
+          "profit": 1100,
+          "price": 1500
         },
         {
           "name": "Linia de Vagoane Călători",
-          "profit": 1650,
-          "price": 8600
+          "profit": 1250,
+          "price": 1500
         }
       ],
       "index": 4,
       "history": "Uzina de vagoane din Arad construia material rulant pentru calea ferată. Producția de vagoane de marfă și de călători era o specializare veche a orașului.",
-      "titleTax": 900,
-      "premiumPercent": 22
+      "titleTax": 380
     },
     {
       "id": "national_24",
       "name": "Solventul Timișoara",
-      "titlePrice": 5600,
+      "titlePrice": 2500,
       "anexe": [
         {
           "name": "Secția de Solvenți",
-          "profit": 1050,
-          "price": 6100
+          "profit": 870,
+          "price": 1500
         },
         {
           "name": "Instalația de Plastifianți",
-          "profit": 1050,
-          "price": 7050
+          "profit": 1100,
+          "price": 1500
         },
         {
           "name": "Instalația de Polietilenă",
-          "profit": 1350,
-          "price": 8450
+          "profit": 1250,
+          "price": 1500
         }
       ],
       "index": 1,
       "history": "Pe platforma timișoreană Solventul se produceau solvenți și alte produse petrochimice. În anii ’90, combinatul a traversat declinul industriei locale.",
-      "titleTax": 700,
-      "premiumPercent": 20
+      "titleTax": 380
     },
     {
       "id": "national_25",
       "name": "Oltcit Craiova",
-      "titlePrice": 4800,
+      "titlePrice": 2000,
       "anexe": [
         {
           "name": "Secția de Vopsitorie",
-          "profit": 1450,
-          "price": 5200
+          "profit": 900,
+          "price": 1200
         },
         {
           "name": "Linia de Montaj Oltcit Club",
-          "profit": 2500,
-          "price": 6000
+          "profit": 1600,
+          "price": 1200
         }
       ],
       "index": 7,
       "history": "Uzina din Craiova a rezultat din cooperarea româno-franceză cu Citroën. În anii ’80 producea automobilele Oltcit, inclusiv modelul Club.",
-      "titleTax": 850,
-      "premiumPercent": 19
+      "titleTax": 300
     },
     {
       "id": "national_26",
       "name": "Arctic Găești",
-      "titlePrice": 4800,
+      "titlePrice": 2000,
       "anexe": [
         {
           "name": "Secția Compresoare",
-          "profit": 1450,
-          "price": 5250
+          "profit": 900,
+          "price": 1200
         },
         {
           "name": "Linia de Frigidere",
-          "profit": 2550,
-          "price": 6050
+          "profit": 1600,
+          "price": 1200
         }
       ],
       "index": 21,
       "history": "Frigiderele Arctic fabricate la Găești erau prezente în gospodăriile românești din anii ’80. Uzina producea și pentru export.",
-      "titleTax": 850,
-      "premiumPercent": 20
+      "titleTax": 300
     },
     {
       "id": "national_27",
       "name": "Rocar București",
-      "titlePrice": 4800,
+      "titlePrice": 2000,
       "anexe": [
         {
           "name": "Secția Troleibuze",
-          "profit": 1450,
-          "price": 5150
+          "profit": 900,
+          "price": 1200
         },
         {
           "name": "Linia de Autobuze Urbane",
-          "profit": 2450,
-          "price": 5900
+          "profit": 1600,
+          "price": 1200
         }
       ],
       "index": 15,
       "history": "Întreprinderea Autobuzul din București fabrica autobuze și troleibuze pentru transportul urban. În anii ’90 a purtat numele Rocar.",
-      "titleTax": 850,
-      "premiumPercent": 18
+      "titleTax": 300
     },
     {
       "id": "national_28",
       "name": "Magazinul Bucur Obor București",
-      "titlePrice": 4800,
+      "titlePrice": 2000,
       "anexe": [
         {
           "name": "Galeria de Confecții",
-          "profit": 1450,
-          "price": 5100
+          "profit": 900,
+          "price": 1200
         },
         {
           "name": "Hala Comercială Obor",
-          "profit": 2500,
-          "price": 5900
+          "profit": 1600,
+          "price": 1200
         }
       ],
       "index": 27,
       "history": "Complexul comercial Bucur Obor deservea cartierele din estul Bucureștiului. În anii ’80, raioanele magazinului completau comerțul din zona pieței Obor.",
-      "titleTax": 800,
-      "premiumPercent": 17
+      "titleTax": 300
     },
     {
       "id": "national_29",
       "name": "Kandia Timișoara",
-      "titlePrice": 4800,
+      "titlePrice": 2000,
       "anexe": [
         {
           "name": "Secția Bomboane și Nuga",
-          "profit": 1450,
-          "price": 5150
+          "profit": 900,
+          "price": 1200
         },
         {
           "name": "Linia de Ciocolată",
-          "profit": 2450,
-          "price": 5900
+          "profit": 1600,
+          "price": 1200
         }
       ],
       "index": 26,
       "history": "La Timișoara, fabrica Kandia producea ciocolată și bomboane. În anii ’90, marca a continuat tradiția locală a produselor zaharoase.",
-      "titleTax": 850,
-      "premiumPercent": 18
+      "titleTax": 300
     },
     {
       "id": "national_30",
       "name": "Electromotor Timișoara",
-      "titlePrice": 4000,
+      "titlePrice": 1000,
       "anexe": [
         {
           "name": "Secția Bobinaj",
-          "profit": 1200,
-          "price": 4250
+          "profit": 670,
+          "price": 600
         },
         {
           "name": "Linia de Motoare Electrice",
-          "profit": 1850,
-          "price": 4900
+          "profit": 1150,
+          "price": 600
         }
       ],
       "index": 31,
       "history": "Electromotor era una dintre întreprinderile electrotehnice ale Timișoarei. Motoarele electrice produse aici echipau instalații și utilaje industriale.",
-      "titleTax": 650,
-      "premiumPercent": 17
+      "titleTax": 180
     },
     {
       "id": "national_31",
       "name": "Magazinul Bega Timișoara",
-      "titlePrice": 4000,
+      "titlePrice": 1000,
       "anexe": [
         {
           "name": "Raionul de Mercerie și Modă",
-          "profit": 1150,
-          "price": 4200
+          "profit": 670,
+          "price": 600
         },
         {
           "name": "Galeria de Electrocasnice",
-          "profit": 1850,
-          "price": 4850
+          "profit": 1150,
+          "price": 600
         }
       ],
       "index": 8,
       "history": "Magazinul universal Bega era un reper comercial al centrului Timișoarei. În anii ’80, timișorenii găseau aici îmbrăcăminte și bunuri pentru casă.",
-      "titleTax": 650,
-      "premiumPercent": 15
+      "titleTax": 180
     },
     {
       "id": "national_32",
       "name": "Industria Sârmei Câmpia Turzii",
-      "titlePrice": 4000,
+      "titlePrice": 1000,
       "anexe": [
         {
           "name": "Laminorul de Sârmă",
-          "profit": 1050,
-          "price": 4300
+          "profit": 670,
+          "price": 600
         },
         {
           "name": "Trăgătoria de Cabluri de Oțel",
-          "profit": 1550,
-          "price": 4950
+          "profit": 1150,
+          "price": 600
         }
       ],
       "index": 9,
       "history": "La Câmpia Turzii, laminarea și tragerea sârmei alimentau producția de cabluri și articole din oțel. Întreprinderea avea un rol central în economia orașului.",
-      "titleTax": 550,
-      "premiumPercent": 18
+      "titleTax": 180
     },
     {
       "id": "national_33",
       "name": "Cimentul Fieni",
-      "titlePrice": 4000,
+      "titlePrice": 1000,
       "anexe": [
         {
           "name": "Cariera de Calcar",
-          "profit": 1150,
-          "price": 4250
+          "profit": 670,
+          "price": 600
         },
         {
           "name": "Cuptorul Rotativ de Clinker",
-          "profit": 1850,
-          "price": 4900
+          "profit": 1150,
+          "price": 600
         }
       ],
       "index": 33,
       "history": "La Fieni, calcarul era transformat în clincher și apoi măcinat pentru obținerea cimentului. Fabrica aproviziona sectorul construcțiilor.",
-      "titleTax": 650,
-      "premiumPercent": 16
+      "titleTax": 180
     }
   ]
 }

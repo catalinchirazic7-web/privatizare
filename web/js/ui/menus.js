@@ -134,7 +134,7 @@ export class SetupView {
   }
 
   render() {
-    const cap = Math.min(maxCustomStartingMoney(this.count), this.expansion === 'national' ? 200_000 : Infinity);
+    const cap = maxCustomStartingMoney(this.count);
     if (this.money != null && this.money > cap) this.money = null;
 
     const count = $('setup-count');

@@ -309,9 +309,6 @@ export class Game {
     if (!(setup.length >= 2 && setup.length <= 4)) throw new Error('Între 2 și 4 jucători');
     if (new Set(setup.map((s) => s.colorKey)).size !== setup.length) throw new Error('Culori duplicate');
     if (!setup.some((s) => !s.isBot)) throw new Error('Cel puțin un jucător trebuie să fie om');
-    if (boardLayout === 'national' && (moneyPerPlayer ?? distributeStartingMoney(setup.length).playerMoney) > 200_000) {
-      moneyPerPlayer = 200_000;
-    }
     const dist = moneyPerPlayer == null ? distributeStartingMoney(setup.length) : distributeStartingMoney(setup.length, moneyPerPlayer);
     const players = setup.map((s, i) => ({
       id: s.id ?? `p${i}`,

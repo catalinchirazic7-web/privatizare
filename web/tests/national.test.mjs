@@ -14,73 +14,60 @@ const seats = [{ name: 'Ana', colorKey: 'ROSU' }, { name: 'Dan', colorKey: 'ALBA
 
 test('33 de titluri naționale la pragurile aprobate și chiriile aprobate pe fiecare nivel și prețurile celor 100 de anexe', () => {
   const { actions, board } = catalog.national;
-  const rents = {
-    5000: [800, 2250, 4500],
-    6000: [1000, 2750, 5750],
-    7000: [1200, 3000, 4750, 7000],
-    8000: [1400, 3250, 5500, 8500],
-    9000: [1600, 3750, 6250, 10000],
-    10000: [1800, 4000, 6500, 9000, 12000],
-    11000: [2100, 4250, 7000, 10000, 14000],
-    12000: [2400, 4750, 7500, 11000, 15600],
-  };
-  const prices = [[12000, 3], [11000, 3], [10000, 4], [9000, 4], [8000, 5], [7000, 5], [6000, 5], [5000, 4]]
-    .flatMap(([price, count]) => Array(count).fill(price * 0.8));
-  assert.deepEqual(Object.values(actions).map(prop => prop.titlePrice), prices);
+  const tiers = [
+    [3, 5000, 3000, [750, 2200, 4000, 6000, 8000]],
+    [3, 4500, 2700, [680, 2000, 3600, 5400, 7200]],
+    [4, 4000, 2400, [600, 1750, 3200, 4800, 6400]],
+    [4, 3500, 2100, [520, 1700, 3200, 5000]],
+    [5, 3000, 1800, [450, 1500, 2800, 4300]],
+    [5, 2500, 1500, [380, 1250, 2350, 3600]],
+    [5, 2000, 1200, [300, 1200, 2800]],
+    [4, 1000, 600, [180, 850, 2000]],
+  ];
   assert.equal(board.filter(tile => actions[tile.propertyId]).length, 33);
   assert.equal(Object.values(actions).flatMap(prop => prop.annexes).length, 100);
-  const rentCuts = {
-    national_5: 15,
-    national_6: 20,
-    national_8: 25,
-    national_12: 30,
-    national_15: 25,
-    national_18: 15,
-    national_19: 20,
-    national_20: 25,
-    national_21: 20,
-    national_23: 15,
-    national_24: 30,
-    national_32: 15,
-  };
-  const round50 = value => Math.round(value / 50) * 50;
-  const reduced = previous => round50(previous * 7 / 10);
-  for (const prop of Object.values(actions)) {
-    assert.ok(prop.history);
-    assert.ok(Number.isInteger(prop.premiumPercent) && prop.premiumPercent >= 15 && prop.premiumPercent <= 30);
-    const adjusted = value => Math.round(value * (100 + prop.premiumPercent) / 100);
-    const originalTitle = prop.titlePrice * 5 / 4;
-    const rentAt = level => {
-      const previous = reduced(round50(adjusted(rents[originalTitle][level]) * (100 - (rentCuts[prop.id] ?? 0)) / 100));
-      return originalTitle >= 10000 ? round50(previous * 0.8) : previous;
-    };
-    assert.equal(calculateRent(prop, 0), rentAt(0));
-    assert.equal(prop.annexes.length + 1, rents[originalTitle].length);
-    assert.equal(nextAnnex(prop, 0), prop.annexes[0]);
-    for (const annex of prop.annexes) {
-      assert.ok(annex.name);
-      assert.ok(annex.price >= prop.titlePrice);
-      const previousPrice = reduced(round50(adjusted(originalTitle * [130, 150, 180, 210][annex.index - 1] / 100)));
-      assert.equal(annex.price, round50(previousPrice * 0.8));
-      assert.equal(calculateRent(prop, annex.index), rentAt(annex.index));
+  let id = 1;
+  for (const [count, title, cost, rents] of tiers) {
+    for (let i = 0; i < count; i++) {
+      const prop = actions[`national_${id++}`];
+      assert.equal(prop.titlePrice, title);
+      assert.ok(prop.history);
+      assert.equal(prop.annexes.length, rents.length - 1);
+      assert.equal(nextAnnex(prop, 0), prop.annexes[0]);
+      assert.deepEqual(prop.annexes.map(a => a.price), Array(rents.length - 1).fill(cost));
+      assert.deepEqual(rents.map((_, level) => calculateRent(prop, level)), rents);
     }
   }
 });
 
-test('plafon, titlu cumpărat de bot, anexă achitată și chirie actualizată după reluare', () => {
+test('bugetul inițial este identic cu Marea Privatizare la 2, 3 și 4 jucători', () => {
+  const players = [...seats, { name: 'Ion', colorKey: 'VERDE' }, { name: 'Eva', colorKey: 'GALBEN' }];
+  for (const count of [2, 3, 4]) {
+    for (const budget of [null, 100000]) {
+      const balances = layout => {
+        const game = new Game(catalog);
+        game.startGame(players.slice(0, count), budget, null, 1, layout);
+        return [game.game.bankMoney, ...game.game.players.map(player => player.money)];
+      };
+      assert.deepEqual(balances('national'), balances('marea'));
+    }
+  }
+});
+
+test('titlu cumpărat de bot, anexă achitată și chirie actualizată după reluare', () => {
   const game = new Game(catalog);
-  game.startGame(seats, 350000, null, 1, 'national', true);
+  game.startGame(seats, 250000, null, 1, 'national', true);
   const buyer = game.currentPlayer;
-  assert.equal(buyer.money, 200000);
+  assert.equal(buyer.money, 250000);
   buyer.isBot = true;
   buyer.position = 27;
   game.roll(1);
   game.botNextAction();
-  assert.equal(game.currentPlayer.money, 190400);
+  assert.equal(game.currentPlayer.money, 245000);
   assert.equal(game.currentPlayer.ownedProperties.national_1, 0);
   game.buyNextAnnex('national_1');
   assert.equal(game.currentPlayer.ownedProperties.national_1, 1);
-  assert.equal(game.currentPlayer.money, 179050);
+  assert.equal(game.currentPlayer.money, 242000);
   const resumed = new Game(catalog);
   resumed.restore(SnapshotCodec.decode(SnapshotCodec.encode(game.snapshot())), null);
   assert.equal(resumed.boardLayout, 'national');
@@ -90,9 +77,9 @@ test('plafon, titlu cumpărat de bot, anexă achitată și chirie actualizată d
   const before = resumed.currentPlayer.money;
   const ownerBefore = resumed.game.players[0].money;
   resumed.roll(1);
-  assert.equal(resumed.lastRent.amount, 3500);
-  assert.equal(resumed.currentPlayer.money, before - 3500);
-  assert.equal(resumed.game.players[0].money, ownerBefore + 3500);
+  assert.equal(resumed.lastRent.amount, 2200);
+  assert.equal(resumed.currentPlayer.money, before - 2200);
+  assert.equal(resumed.game.players[0].money, ownerBefore + 2200);
 });
 
 for (const [mode, dice, rapid] of [['national', 1, false], ['nationalRapid', 1, true], ['nationalDice2', 2, false]]) {
