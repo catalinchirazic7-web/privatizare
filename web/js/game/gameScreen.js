@@ -1483,6 +1483,7 @@ export class GameScreen {
       if (this.modalKey === key) dismiss?.();
     };
     this.modalRoot.onclick = (e) => {
+      if (!this.modalRoot.contains(e.target)) return; // Ignore the click from the dialog just replaced.
       if (dismiss) dismissCurrent();
       else if (e.target === this.modalRoot && key.startsWith('sheet:')) this.closeSheet();
     };
