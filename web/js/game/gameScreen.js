@@ -1090,7 +1090,7 @@ export class GameScreen {
               el('p', { text: `După această achiziție: ${canAfford ? fmt(buyer.money - price) + ' ECU' : 'fonduri insuficiente'}` }),
               el('p', { text: `Chirie după cumpărare: ${fmt(effectiveRent(g.game,prop, isTitle ? 0 : d.offer.option.annex.index))} ECU` }),
             ),
-            isTitle && !prop.national ? el('p', { class: 'muted', text: `Atenție: dacă nu cumperi, achiți Băncii taxa de ${fmt(prop.titleTax)} ECU.` }) : null,
+            isTitle ? el('p', { class: 'muted', text: `Dacă refuzi titlul, plătești Băncii chiria de bază de ${fmt(prop.titleTax)} ECU.` }) : null,
             !canAfford ? el('p', { class: 'error', text: 'Fonduri insuficiente pentru cumpărare.' }) : null,
           ],
           actions: [

@@ -598,7 +598,7 @@ export class Game {
     if (!o) return;
     if (this.guestSend((id) => ({ t: EV.DECLINE, playerId: id, tile: this.tileOf(o.propertyId) }))) return;
     this.offer = null;
-    if (o.option.type === 'TITLE' && !this.catalog.actions[o.propertyId].national) this.feeOffer = o;
+    if (o.option.type === 'TITLE') this.feeOffer = o;
     else this.turnAwaitingEnd = true;
     this.emit();
   }

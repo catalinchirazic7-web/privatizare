@@ -37,6 +37,24 @@ test('Toate cele 33 de proprietăți au prețuri valide și anexe progresive', (
   }
 });
 
+test('Refuzul titlului liber virează chiria de bază o singură dată la Bancă', () => {
+  const game = new Game(catalog);
+  game.startGame(seats, 250000, null, 1, 'national');
+  game.currentPlayer.position = 27;
+  game.roll(1);
+  const cash = game.currentPlayer.money;
+  const bank = game.game.bankMoney;
+  const prop = catalog.national.actions[game.offer.propertyId];
+  game.refuseOffer();
+  assert.equal(game.activeDialog.type, 'BANK_FEE');
+  assert.equal(game.activeDialog.taxAmount, prop.titleTax);
+  game.acknowledgeBankFee();
+  game.acknowledgeBankFee();
+  assert.equal(game.currentPlayer.money, cash - prop.titleTax);
+  assert.equal(game.game.bankMoney, bank + prop.titleTax);
+  assert.equal(game.currentPlayer.ownedProperties[prop.id], undefined);
+});
+
 test('Grila revizuită pentru Poiana Brașov și Azomureș', () => {
   const { national_9: poiana, national_16: azomures } = catalog.national.actions;
   assert.deepEqual(poiana.annexes.slice(1).map(a => a.price), [9000, 12000]);
