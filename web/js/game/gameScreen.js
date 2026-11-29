@@ -324,6 +324,7 @@ export class GameScreen {
       this.tilt = !marea;
     }
     const humans = (this.game.game?.players ?? []).filter((p) => !p.isBot);
+    this.rentViewerId = this.game.isOnline ? this.game.myPlayerId : humans.length === 1 ? humans[0].id : null;
     this.resultPlayerName = this.game.isOnline
       ? humans.find((p) => p.id === this.game.myPlayerId)?.name ?? null
       : humans.length === 1 ? humans[0].name : null;
@@ -345,6 +346,7 @@ export class GameScreen {
 
   stop() {
     this.active = false;
+    this.$('rent-feed').replaceChildren();
     for (const u of this.unsubs) u();
     this.unsubs = [];
     clearTimeout(this.marketTimer);
@@ -1542,12 +1544,33 @@ export class GameScreen {
     sound.coin();
   }
 
+  showRentEntry(rent, players) {
+    const me = this.rentViewerId;
+    const incoming = rent.ownerId === me;
+    const outgoing = rent.payerId === me;
+    if (me && !incoming && !outgoing) return;
+    const gross = rent.amount + (rent.tax ?? 0) + (rent.repayment ?? 0);
+    if (!gross) return;
+    const payer = players.find(p => p.id === rent.payerId)?.name ?? rent.payerName ?? 'Adversar';
+    const owner = players.find(p => p.id === rent.ownerId)?.name ?? 'Adversar';
+    const amount = outgoing ? `−${ecu(gross)}` : `+${ecu(rent.amount)}`;
+    const parties = incoming ? `De la ${payer}` : outgoing ? `Către ${owner}` : `${payer} → ${owner}`;
+    const entry = el('div', { class: `rent-entry ${incoming ? 'income' : outgoing ? 'expense' : ''}` },
+      el('strong', { text: amount }), el('span', { text: parties }));
+    const feed = this.$('rent-feed');
+    if (!me && gross !== rent.amount) entry.append(el('span', {text: `Plătit: ${ecu(gross)}`}));
+    feed.prepend(entry);
+    if (feed.childElementCount > 6) feed.lastElementChild.remove();
+    setTimeout(() => entry.remove(), 30000);
+  }
+
   renderMoneyChanges(players) {
     const float = this.$('money-float');
     const rent = this.game.lastRent;
     const rentNew = !!rent && rent.n !== this.lastRentN;
     if (rentNew) {
       this.lastRentN = rent.n;
+      this.showRentEntry(rent, players);
       if (this.effectsEnabled || rent.tax != null) {
         const from = players.find((p) => p.id === rent.payerId)?.name ?? 'Jucător';
         const to = players.find((p) => p.id === rent.ownerId)?.name ?? 'Jucător';

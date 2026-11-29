@@ -38,7 +38,6 @@ export class Game {
     this.diceCount = 1;       // 1 sau 2 zaruri
     this.easyMode = false;    // în joc e un robot ușor: se poate rearunca zarul
     this.rerolled = false;    // s-a rearuncat deja în tura curentă (omul sau robotul)
-    this.rentSeq = 0;
     this.lastRent = null;     // ultima chirie plătită: { payerId, ownerId, amount, n }
     this.rapidMode = false;
     this.boardLayout = 'old';  // tabla: 'old' (veche) sau 'new' (nouă)
@@ -676,7 +675,7 @@ export class Game {
     if (!r || !this.game) return;
     const res = this.engine.payRent(this.game, r);
     this.game = res.state;
-    if (!res.debt) this.lastRent = res.state.rentReceipt ?? { payerId: r.payerId, ownerId: r.ownerId, amount: r.amount, n: ++this.rentSeq };
+    if (!res.debt) this.lastRent = res.state.rentReceipt;
     this.rentDue = null;
     this.debt = res.debt;
     this.debtAcknowledged = null;

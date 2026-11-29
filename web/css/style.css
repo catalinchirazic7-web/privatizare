@@ -295,6 +295,20 @@ input { -webkit-user-select: text; user-select: text; }
   font-size: .9rem;
   text-align: center;
 }
+#rent-feed {
+  position: absolute; left: max(6px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%);
+  z-index: 4; pointer-events: none; width: clamp(110px, 9vw, 156px); display: grid; gap: 3px;
+}
+.rent-entry {
+  background: #18231ff2; color: #fff; border-left: 3px solid #ccbda6; border-radius: 5px;
+  padding: 4px 6px; min-width: 0; font-size: clamp(11px, .88vw, 14px); line-height: 1.15;
+}
+.rent-entry strong, .rent-entry span { display: block; }
+.rent-entry span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rent-entry.income { border-color: #8bebac; }
+.rent-entry.income strong { color: #8bebac; }
+.rent-entry.expense { border-color: #ffad99; }
+.rent-entry.expense strong { color: #ffad99; }
 .money-float { position: absolute; top: 56px; right: 14px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; pointer-events: none; }
 .money-float span {
   font-weight: 900;

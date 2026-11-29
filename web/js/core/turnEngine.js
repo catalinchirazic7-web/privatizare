@@ -201,7 +201,10 @@ export class TurnEngine {
         ctx.bank += patch.rentReceipt.repayment;
         ctx.stats = patch.stats;
         state = { ...state, ...patch };
-      } else ctx.recordCollected(due.propertyId, due.amount);
+      } else {
+        ctx.recordCollected(due.propertyId, due.amount);
+        state = { ...state, rentReceipt: { payerId: due.payerId, ownerId: due.ownerId, amount: due.amount, n: (state.rentReceipt?.n ?? 0) + 1 } };
+      }
     } catch (e) {
       if (!(e instanceof DebtException)) throw e;
       ctx.pending = state.jackpotTarget != null ? { ...e.debt, propertyId: due.propertyId } : e.debt;
@@ -290,12 +293,14 @@ export class TurnEngine {
         return;
       }
       owner.money += amount;
-      if (state.jackpotTarget == null) return;
       // Salvările anterioare păstrau doar motivul datoriei.
       const propertyId = debt.propertyId ?? Object.keys(owner.ownedProperties)
         .find(id => debt.reason === `chirie ${this.actions[id]?.name}`);
-      if (propertyId) {
+      if (propertyId && state.jackpotTarget == null) {
+        state = { ...state, rentReceipt: { payerId: debtor.id, payerName: debtor.name, ownerId: owner.id, amount, n: (state.rentReceipt?.n ?? 0) + 1 } };
+      } else if (propertyId) {
         const patch = withholdRent(state, owner, debtor.id, propertyId, amount, events);
+        patch.rentReceipt.payerName = debtor.name;
         bank += patch.rentReceipt.repayment;
         state = { ...state, ...patch };
       }
