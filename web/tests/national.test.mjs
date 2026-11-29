@@ -25,7 +25,7 @@ test('33 de titluri naționale la pragurile aprobate și chiriile aprobate pe fi
     12000: [2400, 4750, 7500, 11000, 15600],
   };
   const prices = [[12000, 3], [11000, 3], [10000, 4], [9000, 4], [8000, 5], [7000, 5], [6000, 5], [5000, 4]]
-    .flatMap(([price, count]) => Array(count).fill(price));
+    .flatMap(([price, count]) => Array(count).fill(price * 0.8));
   assert.deepEqual(Object.values(actions).map(prop => prop.titlePrice), prices);
   assert.equal(board.filter(tile => actions[tile.propertyId]).length, 33);
   assert.equal(Object.values(actions).flatMap(prop => prop.annexes).length, 100);
@@ -49,14 +49,19 @@ test('33 de titluri naționale la pragurile aprobate și chiriile aprobate pe fi
     assert.ok(prop.history);
     assert.ok(Number.isInteger(prop.premiumPercent) && prop.premiumPercent >= 15 && prop.premiumPercent <= 30);
     const adjusted = value => Math.round(value * (100 + prop.premiumPercent) / 100);
-    const rentAt = level => reduced(round50(adjusted(rents[prop.titlePrice][level]) * (100 - (rentCuts[prop.id] ?? 0)) / 100));
+    const originalTitle = prop.titlePrice * 5 / 4;
+    const rentAt = level => {
+      const previous = reduced(round50(adjusted(rents[originalTitle][level]) * (100 - (rentCuts[prop.id] ?? 0)) / 100));
+      return originalTitle >= 10000 ? round50(previous * 0.8) : previous;
+    };
     assert.equal(calculateRent(prop, 0), rentAt(0));
-    assert.equal(prop.annexes.length + 1, rents[prop.titlePrice].length);
+    assert.equal(prop.annexes.length + 1, rents[originalTitle].length);
     assert.equal(nextAnnex(prop, 0), prop.annexes[0]);
     for (const annex of prop.annexes) {
       assert.ok(annex.name);
       assert.ok(annex.price >= prop.titlePrice);
-      assert.equal(annex.price, reduced(round50(adjusted(prop.titlePrice * [130, 150, 180, 210][annex.index - 1] / 100))));
+      const previousPrice = reduced(round50(adjusted(originalTitle * [130, 150, 180, 210][annex.index - 1] / 100)));
+      assert.equal(annex.price, round50(previousPrice * 0.8));
       assert.equal(calculateRent(prop, annex.index), rentAt(annex.index));
     }
   }
@@ -71,11 +76,11 @@ test('plafon, titlu cumpărat de bot, anexă achitată și chirie actualizată d
   buyer.position = 27;
   game.roll(1);
   game.botNextAction();
-  assert.equal(game.currentPlayer.money, 188000);
+  assert.equal(game.currentPlayer.money, 190400);
   assert.equal(game.currentPlayer.ownedProperties.national_1, 0);
   game.buyNextAnnex('national_1');
   assert.equal(game.currentPlayer.ownedProperties.national_1, 1);
-  assert.equal(game.currentPlayer.money, 173800);
+  assert.equal(game.currentPlayer.money, 179050);
   const resumed = new Game(catalog);
   resumed.restore(SnapshotCodec.decode(SnapshotCodec.encode(game.snapshot())), null);
   assert.equal(resumed.boardLayout, 'national');
@@ -85,9 +90,9 @@ test('plafon, titlu cumpărat de bot, anexă achitată și chirie actualizată d
   const before = resumed.currentPlayer.money;
   const ownerBefore = resumed.game.players[0].money;
   resumed.roll(1);
-  assert.equal(resumed.lastRent.amount, 4350);
-  assert.equal(resumed.currentPlayer.money, before - 4350);
-  assert.equal(resumed.game.players[0].money, ownerBefore + 4350);
+  assert.equal(resumed.lastRent.amount, 3500);
+  assert.equal(resumed.currentPlayer.money, before - 3500);
+  assert.equal(resumed.game.players[0].money, ownerBefore + 3500);
 });
 
 for (const [mode, dice, rapid] of [['national', 1, false], ['nationalRapid', 1, true], ['nationalDice2', 2, false]]) {

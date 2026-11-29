@@ -3,334 +3,334 @@
     {
       "id": "national_1",
       "name": "Sidex Galați",
-      "titlePrice": 12000,
+      "titlePrice": 9600,
       "anexe": [
         {
           "name": "Bateria de Cocserie",
-          "profit": 2200,
-          "price": 14200
+          "profit": 1800,
+          "price": 11350
         },
         {
           "name": "Oțelăria LD",
-          "profit": 2500,
-          "price": 16400
+          "profit": 2000,
+          "price": 13100
         },
         {
           "name": "Laminorul de Tablă Groasă",
-          "profit": 3150,
-          "price": 19650
+          "profit": 2500,
+          "price": 15700
         },
         {
           "name": "Furnalul Nr. 6",
-          "profit": 4200,
-          "price": 22950
+          "profit": 3350,
+          "price": 18350
         }
       ],
       "index": 28,
       "history": "La Galați, furnalele, oțelăriile și laminoarele lucrau pe aceeași platformă. Tabla groasă era unul dintre produsele combinatului dunărean.",
-      "titleTax": 2150,
+      "titleTax": 1700,
       "premiumPercent": 30
     },
     {
       "id": "national_2",
       "name": "Automobile Dacia Pitești",
-      "titlePrice": 12000,
+      "titlePrice": 9600,
       "anexe": [
         {
           "name": "Secția Cutii de Viteze",
-          "profit": 2150,
-          "price": 14050
+          "profit": 1750,
+          "price": 11250
         },
         {
           "name": "Uzina de Motoare",
-          "profit": 2500,
-          "price": 16250
+          "profit": 2000,
+          "price": 13000
         },
         {
           "name": "Uzina de Presaj și Caroserii",
-          "profit": 3150,
-          "price": 19500
+          "profit": 2500,
+          "price": 15600
         },
         {
           "name": "Linia de Montaj Dacia 1310",
-          "profit": 4100,
-          "price": 22750
+          "profit": 3300,
+          "price": 18200
         }
       ],
       "index": 0,
       "history": "În anii ’80, uzina de la Colibași producea familia Dacia 1310, inclusiv varianta break. În 1999, Renault a preluat pachetul majoritar de acțiuni.",
       "source": "https://www.dacia.ro/despre-dacia/istoric.html",
-      "titleTax": 2150,
+      "titleTax": 1700,
       "premiumPercent": 29
     },
     {
       "id": "national_3",
       "name": "Bancorex București",
-      "titlePrice": 12000,
+      "titlePrice": 9600,
       "anexe": [
         {
           "name": "Agenția de Schimb Valutar",
-          "profit": 2100,
-          "price": 13950
+          "profit": 1700,
+          "price": 11150
         },
         {
           "name": "Direcția Comerț Exterior",
-          "profit": 2450,
-          "price": 16150
+          "profit": 1950,
+          "price": 12900
         },
         {
           "name": "Direcția Credite Preferențiale",
-          "profit": 3150,
-          "price": 19350
+          "profit": 2550,
+          "price": 15500
         },
         {
           "name": "Tezaurul din Calea Victoriei",
-          "profit": 4100,
-          "price": 22600
+          "profit": 3250,
+          "price": 18100
         }
       ],
       "index": 16,
       "history": "În anii ’80, Banca Română de Comerț Exterior derula operațiuni valutare și finanța comerțul exterior. În anii ’90 a purtat numele Bancorex și a fost absorbită de BCR în 1999.",
-      "titleTax": 2150,
+      "titleTax": 1700,
       "premiumPercent": 28
     },
     {
       "id": "national_4",
       "name": "Hotel InterContinental București",
-      "titlePrice": 11000,
+      "titlePrice": 8800,
       "anexe": [
         {
           "name": "Barul de Noapte",
-          "profit": 1850,
-          "price": 12550
+          "profit": 1450,
+          "price": 10050
         },
         {
           "name": "Restaurantul Corso",
-          "profit": 2450,
-          "price": 14450
+          "profit": 1950,
+          "price": 11550
         },
         {
           "name": "Piscina de la Etajul 22",
-          "profit": 2600,
-          "price": 17350
+          "profit": 2100,
+          "price": 13900
         },
         {
           "name": "Apartamentul Prezidențial",
-          "profit": 3500,
-          "price": 20250
+          "profit": 2800,
+          "price": 16200
         }
       ],
       "index": 34,
       "history": "Turnul hotelului InterContinental domina Piața Universității. În decembrie 1989, hotelul a fost un punct de observație pentru corespondenții străini.",
-      "titleTax": 1850,
+      "titleTax": 1500,
       "premiumPercent": 25
     },
     {
       "id": "national_5",
       "name": "Petromidia Năvodari",
-      "titlePrice": 11000,
+      "titlePrice": 8800,
       "anexe": [
         {
           "name": "Parcul de Rezervoare",
-          "profit": 1650,
-          "price": 12900
+          "profit": 1300,
+          "price": 10300
         },
         {
           "name": "Instalația de Distilare",
-          "profit": 2150,
-          "price": 14900
+          "profit": 1700,
+          "price": 11900
         },
         {
           "name": "Instalația de Cracare Catalitică",
-          "profit": 2250,
-          "price": 17900
+          "profit": 1800,
+          "price": 14300
         },
         {
           "name": "Terminalul Petrolier Maritim",
-          "profit": 3100,
-          "price": 20850
+          "profit": 2500,
+          "price": 16700
         }
       ],
       "index": 5,
       "history": "Rafinăria de pe litoral prelucra țiței în apropierea portului Midia. Legătura cu Marea Neagră făcea posibil transportul maritim al materiilor prime și al produselor petroliere.",
       "source": "https://rompetrol-rafinare.kmginternational.com/rompetrol-rafinare/rafinaria-petromidia",
-      "titleTax": 1600,
+      "titleTax": 1300,
       "premiumPercent": 29
     },
     {
       "id": "national_6",
       "name": "Alro Slatina",
-      "titlePrice": 11000,
+      "titlePrice": 8800,
       "anexe": [
         {
           "name": "Secția Anozi Copți",
-          "profit": 1500,
-          "price": 12700
+          "profit": 1200,
+          "price": 10150
         },
         {
           "name": "Turnătoria de Lingouri",
-          "profit": 1950,
-          "price": 14650
+          "profit": 1550,
+          "price": 11700
         },
         {
           "name": "Laminorul de Aluminiu",
-          "profit": 2150,
-          "price": 17600
+          "profit": 1750,
+          "price": 14100
         },
         {
           "name": "Hala de Electroliză",
-          "profit": 2850,
-          "price": 20550
+          "profit": 2250,
+          "price": 16450
         }
       ],
       "index": 19,
       "history": "La Slatina, aluminiul se obținea prin electroliza aluminei. Platforma industrială avea nevoie de un flux continuu de energie electrică pentru cuvele sale.",
-      "titleTax": 1500,
+      "titleTax": 1200,
       "premiumPercent": 27
     },
     {
       "id": "national_7",
       "name": "Comtim Timișoara",
-      "titlePrice": 10000,
+      "titlePrice": 8000,
       "anexe": [
         {
           "name": "Fabrica de Nutrețuri",
-          "profit": 1900,
-          "price": 11400
+          "profit": 1500,
+          "price": 9100
         },
         {
           "name": "Ferma de Selecție",
-          "profit": 2200,
-          "price": 13150
+          "profit": 1750,
+          "price": 10500
         },
         {
           "name": "Abatorul și Mezelăria",
-          "profit": 2200,
-          "price": 15750
+          "profit": 1750,
+          "price": 12600
         },
         {
           "name": "Complexul Zootehnic Beregsău",
-          "profit": 2600,
-          "price": 18400
+          "profit": 2100,
+          "price": 14700
         }
       ],
       "index": 11,
       "history": "În anii ’80, Comtim reunea producția de furaje, creșterea porcilor și prelucrarea cărnii. Complexul de la Beregsău făcea parte din această rețea bănățeană.",
-      "titleTax": 1600,
+      "titleTax": 1300,
       "premiumPercent": 25
     },
     {
       "id": "national_8",
       "name": "Oltchim Râmnicu Vâlcea",
-      "titlePrice": 10000,
+      "titlePrice": 8000,
       "anexe": [
         {
           "name": "Secția Sodă Caustică",
-          "profit": 1450,
-          "price": 11550
+          "profit": 1150,
+          "price": 9250
         },
         {
           "name": "Secția Polioli",
-          "profit": 1700,
-          "price": 13350
+          "profit": 1400,
+          "price": 10700
         },
         {
           "name": "Instalația PVC",
-          "profit": 1650,
-          "price": 16000
+          "profit": 1300,
+          "price": 12800
         },
         {
           "name": "Combinatul de Piroliză",
-          "profit": 2000,
-          "price": 18650
+          "profit": 1600,
+          "price": 14900
         }
       ],
       "index": 22,
       "history": "Pe platforma chimică din Râmnicu Vâlcea se fabricau sodă caustică, PVC și polioli. Combinatul a intrat în anii ’90 sub numele Oltchim.",
-      "titleTax": 1200,
+      "titleTax": 950,
       "premiumPercent": 27
     },
     {
       "id": "national_9",
       "name": "Poiana Brașov",
-      "titlePrice": 10000,
+      "titlePrice": 8000,
       "anexe": [
         {
           "name": "Pârtia Lupului",
-          "profit": 1900,
-          "price": 11200
+          "profit": 1500,
+          "price": 8950
         },
         {
           "name": "Restaurantul Șura Dacilor",
-          "profit": 2150,
-          "price": 12900
+          "profit": 1750,
+          "price": 10300
         },
         {
           "name": "Telecabina Postăvaru",
-          "profit": 2150,
-          "price": 15500
+          "profit": 1700,
+          "price": 12400
         },
         {
           "name": "Complexul Hotelier Alpin",
-          "profit": 2600,
-          "price": 18100
+          "profit": 2100,
+          "price": 14500
         }
       ],
       "index": 30,
       "history": "În anii ’80, pârtiile și instalațiile de transport pe cablu legau stațiunea de masivul Postăvaru. Hotelurile găzduiau atât turiști români, cât și grupuri din străinătate.",
-      "titleTax": 1550,
+      "titleTax": 1250,
       "premiumPercent": 23
     },
     {
       "id": "national_10",
       "name": "Șantierul Naval Constanța",
-      "titlePrice": 10000,
+      "titlePrice": 8000,
       "anexe": [
         {
           "name": "Atelierul de Confecții Navale",
-          "profit": 1950,
-          "price": 11500
+          "profit": 1550,
+          "price": 9200
         },
         {
           "name": "Cheiul de Armare",
-          "profit": 2200,
-          "price": 13250
+          "profit": 1750,
+          "price": 10600
         },
         {
           "name": "Macaralele Portic",
-          "profit": 2200,
-          "price": 15900
+          "profit": 1750,
+          "price": 12700
         },
         {
           "name": "Docul Uscat 150.000 TDW",
-          "profit": 2600,
-          "price": 18500
+          "profit": 2100,
+          "price": 14800
         }
       ],
       "index": 20,
       "history": "În portul Constanța, șantierul construia și repara nave maritime. Docurile uscate și macaralele permiteau asamblarea corpurilor de mari dimensiuni.",
-      "titleTax": 1600,
+      "titleTax": 1300,
       "premiumPercent": 26
     },
     {
       "id": "national_11",
       "name": "UMT Timișoara",
-      "titlePrice": 9000,
+      "titlePrice": 7200,
       "anexe": [
         {
           "name": "Secția Poduri Rulante",
           "profit": 1850,
-          "price": 10100
+          "price": 8100
         },
         {
           "name": "Uzina de Utilaj Minier",
           "profit": 2200,
-          "price": 11600
+          "price": 9300
         },
         {
           "name": "Hala de Echipamente Grele",
           "profit": 3200,
-          "price": 13950
+          "price": 11150
         }
       ],
       "index": 3,
@@ -341,22 +341,22 @@
     {
       "id": "national_12",
       "name": "Siderurgica Hunedoara",
-      "titlePrice": 9000,
+      "titlePrice": 7200,
       "anexe": [
         {
           "name": "Uzina de Cocsochimie",
           "profit": 1300,
-          "price": 10150
+          "price": 8100
         },
         {
           "name": "Oțelăria Electrică",
           "profit": 1500,
-          "price": 11750
+          "price": 9400
         },
         {
           "name": "Laminorul Blooming",
           "profit": 2300,
-          "price": 14050
+          "price": 11250
         }
       ],
       "index": 32,
@@ -367,22 +367,22 @@
     {
       "id": "national_13",
       "name": "Electroputere Craiova",
-      "titlePrice": 9000,
+      "titlePrice": 7200,
       "anexe": [
         {
           "name": "Secția Aparataj Electric",
           "profit": 1900,
-          "price": 10250
+          "price": 8200
         },
         {
           "name": "Fabrica de Transformatoare",
           "profit": 2150,
-          "price": 11850
+          "price": 9500
         },
         {
           "name": "Uzina de Locomotive Electrice",
           "profit": 3300,
-          "price": 14200
+          "price": 11350
         }
       ],
       "index": 23,
@@ -393,22 +393,22 @@
     {
       "id": "national_14",
       "name": "Magazinul Unirea București",
-      "titlePrice": 9000,
+      "titlePrice": 7200,
       "anexe": [
         {
           "name": "Raionul de Confecții",
           "profit": 1850,
-          "price": 9900
+          "price": 7900
         },
         {
           "name": "Raionul de Importuri",
           "profit": 2100,
-          "price": 11450
+          "price": 9150
         },
         {
           "name": "Galeriile Comerciale Centrale",
           "profit": 3150,
-          "price": 13700
+          "price": 10950
         }
       ],
       "index": 12,
@@ -419,22 +419,22 @@
     {
       "id": "national_15",
       "name": "RAFO Onești",
-      "titlePrice": 8000,
+      "titlePrice": 6400,
       "anexe": [
         {
           "name": "Parcul de Cisterne",
           "profit": 1200,
-          "price": 8950
+          "price": 7150
         },
         {
           "name": "Instalația de Distilare",
           "profit": 1450,
-          "price": 10350
+          "price": 8300
         },
         {
           "name": "Platforma de Carburanți",
           "profit": 1950,
-          "price": 12400
+          "price": 9900
         }
       ],
       "index": 13,
@@ -445,22 +445,22 @@
     {
       "id": "national_16",
       "name": "Azomureș Târgu Mureș",
-      "titlePrice": 8000,
+      "titlePrice": 6400,
       "anexe": [
         {
           "name": "Secția Acid Azotic",
           "profit": 1600,
-          "price": 9050
+          "price": 7250
         },
         {
           "name": "Instalația de Amoniac",
           "profit": 1900,
-          "price": 10450
+          "price": 8350
         },
         {
           "name": "Combinatul de Îngrășăminte",
           "profit": 2650,
-          "price": 12500
+          "price": 10000
         }
       ],
       "index": 6,
@@ -471,22 +471,22 @@
     {
       "id": "national_17",
       "name": "Tractorul Brașov (UTB)",
-      "titlePrice": 8000,
+      "titlePrice": 6400,
       "anexe": [
         {
           "name": "Turnătoria de Fontă",
           "profit": 1550,
-          "price": 8900
+          "price": 7100
         },
         {
           "name": "Secția de Transmisii",
           "profit": 1950,
-          "price": 10250
+          "price": 8200
         },
         {
           "name": "Linia de Montaj U-650",
           "profit": 2550,
-          "price": 12300
+          "price": 9850
         }
       ],
       "index": 24,
@@ -497,22 +497,22 @@
     {
       "id": "national_18",
       "name": "UCM Reșița",
-      "titlePrice": 8000,
+      "titlePrice": 6400,
       "anexe": [
         {
           "name": "Turnătoria Grea",
           "profit": 1400,
-          "price": 8950
+          "price": 7150
         },
         {
           "name": "Secția Motoare Navale",
           "profit": 1650,
-          "price": 10350
+          "price": 8300
         },
         {
           "name": "Hala de Turbine Hidro",
           "profit": 2200,
-          "price": 12400
+          "price": 9900
         }
       ],
       "index": 35,
@@ -523,22 +523,22 @@
     {
       "id": "national_19",
       "name": "Șantierul Naval Mangalia",
-      "titlePrice": 8000,
+      "titlePrice": 6400,
       "anexe": [
         {
           "name": "Atelierul de Sudură",
           "profit": 1250,
-          "price": 8800
+          "price": 7050
         },
         {
           "name": "Cala de Lansare Nave",
           "profit": 1500,
-          "price": 10150
+          "price": 8100
         },
         {
           "name": "Docul de Reparații",
           "profit": 2100,
-          "price": 12200
+          "price": 9750
         }
       ],
       "index": 2,
@@ -549,22 +549,22 @@
     {
       "id": "national_20",
       "name": "Combinatul Siderurgic Reșița (CSR)",
-      "titlePrice": 7000,
+      "titlePrice": 5600,
       "anexe": [
         {
           "name": "Oțelăria Martin",
           "profit": 1200,
-          "price": 7750
+          "price": 6200
         },
         {
           "name": "Forja de Osii și Bandaje",
           "profit": 1100,
-          "price": 8950
+          "price": 7150
         },
         {
           "name": "Laminorul de Șine",
           "profit": 1450,
-          "price": 10750
+          "price": 8600
         }
       ],
       "index": 25,
@@ -575,22 +575,22 @@
     {
       "id": "national_21",
       "name": "ARO Câmpulung",
-      "titlePrice": 7000,
+      "titlePrice": 5600,
       "anexe": [
         {
           "name": "Secția Caroserii",
           "profit": 1250,
-          "price": 7700
+          "price": 6150
         },
         {
           "name": "Secția Șasiuri 4x4",
           "profit": 1150,
-          "price": 8900
+          "price": 7100
         },
         {
           "name": "Linia de Export ARO 244",
           "profit": 1550,
-          "price": 10700
+          "price": 8550
         }
       ],
       "index": 18,
@@ -601,22 +601,22 @@
     {
       "id": "national_22",
       "name": "Stațiunea Băile Herculane",
-      "titlePrice": 7000,
+      "titlePrice": 5600,
       "anexe": [
         {
           "name": "Izvorul Termomineral Apollo",
           "profit": 1500,
-          "price": 7600
+          "price": 6100
         },
         {
           "name": "Băile Termale Neptun",
           "profit": 1450,
-          "price": 8750
+          "price": 7000
         },
         {
           "name": "Complexul Hotelier Roman",
           "profit": 1900,
-          "price": 10500
+          "price": 8400
         }
       ],
       "index": 36,
@@ -627,22 +627,22 @@
     {
       "id": "national_23",
       "name": "Astra Vagoane Arad",
-      "titlePrice": 7000,
+      "titlePrice": 5600,
       "anexe": [
         {
           "name": "Secția Boghiuri",
           "profit": 1250,
-          "price": 7750
+          "price": 6200
         },
         {
           "name": "Secția Vagoane Marfă",
           "profit": 1300,
-          "price": 8950
+          "price": 7150
         },
         {
           "name": "Linia de Vagoane Călători",
           "profit": 1650,
-          "price": 10750
+          "price": 8600
         }
       ],
       "index": 4,
@@ -653,22 +653,22 @@
     {
       "id": "national_24",
       "name": "Solventul Timișoara",
-      "titlePrice": 7000,
+      "titlePrice": 5600,
       "anexe": [
         {
           "name": "Secția de Solvenți",
           "profit": 1050,
-          "price": 7650
+          "price": 6100
         },
         {
           "name": "Instalația de Plastifianți",
           "profit": 1050,
-          "price": 8800
+          "price": 7050
         },
         {
           "name": "Instalația de Polietilenă",
           "profit": 1350,
-          "price": 10550
+          "price": 8450
         }
       ],
       "index": 1,
@@ -679,17 +679,17 @@
     {
       "id": "national_25",
       "name": "Oltcit Craiova",
-      "titlePrice": 6000,
+      "titlePrice": 4800,
       "anexe": [
         {
           "name": "Secția de Vopsitorie",
           "profit": 1450,
-          "price": 6500
+          "price": 5200
         },
         {
           "name": "Linia de Montaj Oltcit Club",
           "profit": 2500,
-          "price": 7500
+          "price": 6000
         }
       ],
       "index": 7,
@@ -700,17 +700,17 @@
     {
       "id": "national_26",
       "name": "Arctic Găești",
-      "titlePrice": 6000,
+      "titlePrice": 4800,
       "anexe": [
         {
           "name": "Secția Compresoare",
           "profit": 1450,
-          "price": 6550
+          "price": 5250
         },
         {
           "name": "Linia de Frigidere",
           "profit": 2550,
-          "price": 7550
+          "price": 6050
         }
       ],
       "index": 21,
@@ -721,17 +721,17 @@
     {
       "id": "national_27",
       "name": "Rocar București",
-      "titlePrice": 6000,
+      "titlePrice": 4800,
       "anexe": [
         {
           "name": "Secția Troleibuze",
           "profit": 1450,
-          "price": 6450
+          "price": 5150
         },
         {
           "name": "Linia de Autobuze Urbane",
           "profit": 2450,
-          "price": 7400
+          "price": 5900
         }
       ],
       "index": 15,
@@ -742,17 +742,17 @@
     {
       "id": "national_28",
       "name": "Magazinul Bucur Obor București",
-      "titlePrice": 6000,
+      "titlePrice": 4800,
       "anexe": [
         {
           "name": "Galeria de Confecții",
           "profit": 1450,
-          "price": 6400
+          "price": 5100
         },
         {
           "name": "Hala Comercială Obor",
           "profit": 2500,
-          "price": 7400
+          "price": 5900
         }
       ],
       "index": 27,
@@ -763,17 +763,17 @@
     {
       "id": "national_29",
       "name": "Kandia Timișoara",
-      "titlePrice": 6000,
+      "titlePrice": 4800,
       "anexe": [
         {
           "name": "Secția Bomboane și Nuga",
           "profit": 1450,
-          "price": 6450
+          "price": 5150
         },
         {
           "name": "Linia de Ciocolată",
           "profit": 2450,
-          "price": 7400
+          "price": 5900
         }
       ],
       "index": 26,
@@ -784,17 +784,17 @@
     {
       "id": "national_30",
       "name": "Electromotor Timișoara",
-      "titlePrice": 5000,
+      "titlePrice": 4000,
       "anexe": [
         {
           "name": "Secția Bobinaj",
           "profit": 1200,
-          "price": 5300
+          "price": 4250
         },
         {
           "name": "Linia de Motoare Electrice",
           "profit": 1850,
-          "price": 6150
+          "price": 4900
         }
       ],
       "index": 31,
@@ -805,17 +805,17 @@
     {
       "id": "national_31",
       "name": "Magazinul Bega Timișoara",
-      "titlePrice": 5000,
+      "titlePrice": 4000,
       "anexe": [
         {
           "name": "Raionul de Mercerie și Modă",
           "profit": 1150,
-          "price": 5250
+          "price": 4200
         },
         {
           "name": "Galeria de Electrocasnice",
           "profit": 1850,
-          "price": 6050
+          "price": 4850
         }
       ],
       "index": 8,
@@ -826,17 +826,17 @@
     {
       "id": "national_32",
       "name": "Industria Sârmei Câmpia Turzii",
-      "titlePrice": 5000,
+      "titlePrice": 4000,
       "anexe": [
         {
           "name": "Laminorul de Sârmă",
           "profit": 1050,
-          "price": 5350
+          "price": 4300
         },
         {
           "name": "Trăgătoria de Cabluri de Oțel",
           "profit": 1550,
-          "price": 6200
+          "price": 4950
         }
       ],
       "index": 9,
@@ -847,17 +847,17 @@
     {
       "id": "national_33",
       "name": "Cimentul Fieni",
-      "titlePrice": 5000,
+      "titlePrice": 4000,
       "anexe": [
         {
           "name": "Cariera de Calcar",
           "profit": 1150,
-          "price": 5300
+          "price": 4250
         },
         {
           "name": "Cuptorul Rotativ de Clinker",
           "profit": 1850,
-          "price": 6100
+          "price": 4900
         }
       ],
       "index": 33,
