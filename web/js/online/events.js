@@ -22,6 +22,9 @@ export function applyEvent(vm, event, dieFor = (e) => e.value) {
   }
 
   switch (event.t) {
+    case EV.REST: return vm.chooseHouse(false);
+    case EV.BYPASS: return vm.chooseHouse(true);
+    case EV.HOUSE_OK: return vm.acknowledgeHouse();
     case EV.ROLL: {
       if (dialog || vm.turnAwaitingEnd) return false;
       // gazda aruncă singură zarurile: două, dacă jocul are 2 zaruri
@@ -31,6 +34,8 @@ export function applyEvent(vm, event, dieFor = (e) => e.value) {
     case EV.BUY: {
       const offer = vm.pendingOffer;
       if (!offer || vm.propertyAtTile(event.tile) !== offer.propertyId) return false;
+      if (event.count != null) return !!vm.game.market && vm.buyAnnexes(event.count);
+      if (current.money < (offer.option.type === 'TITLE' ? offer.option.price : offer.option.annex.price)) return false;
       vm.acceptOffer();
       return true;
     }

@@ -84,13 +84,13 @@ export function buildCatalog(boardJson, actionsJson, cardsJson, boardNewJson = n
   }
   if (nationalJson && catalog.marea) {
     const actions = parseActions(nationalJson.properties);
-    const board = [...catalog.marea.board];
+    const board = catalog.marea.board.map(tile => tile.type === TILE.CASA ? { ...tile, estateTax: true } : tile);
     const replacements = new Map();
     for (const entry of nationalJson.properties) {
       const tile = board[entry.index];
       replacements.set(tile.propertyId, entry);
       board[entry.index] = { ...tile, propertyId: entry.id, name: entry.name };
-      Object.assign(actions[entry.id], { national: true, textOnly: true, history: entry.history, source: entry.source });
+      Object.assign(actions[entry.id], { national: true, textOnly: true, branch: entry.branch, history: entry.history, source: entry.source });
     }
     const telex = catalog.telex.map((card) => {
       const pay = card.effects.find((effect) => replacements.has(effect.propertyId));

@@ -4,6 +4,7 @@
 // în chirii înainte să poată conta pe venitul din anexe și titluri.
 // Clasicul rămâne în botAI.js, neschimbat.
 
+import { linksToPortfolio, purchasePrice } from './market.js';
 import { calculateRent, wholeSaleValue, netWorth } from './actions.js';
 import { rentOnTile, visitRate, ANNEX_KEEP } from './botAI.js';
 import { CATALIN_LUCK, CATALIN_CONTROL, rollBotDie } from './dice.js';
@@ -125,7 +126,18 @@ export function horizonGain({ state, botIdx, board, actions, propertyId, option,
  */
 export function catalinDecideBuy({ state, botIdx, option, actions, propertyId }) {
   const me = state.players[botIdx];
-  if (option.type === 'TITLE') return me.money >= actions[propertyId].titlePrice;
+  if (option.type === 'TITLE') {
+    const prop = actions[propertyId];
+    const price = purchasePrice(state, me, prop);
+    if (me.money < price) return false;
+    if (!state.market || !Object.keys(me.ownedProperties).length || linksToPortfolio(me, actions, prop)) return true;
+    // Când banii sunt puțini, păstrează suficient pentru o legătură industrială accesibilă.
+    const available = Object.values(actions).filter(candidate =>
+      linksToPortfolio(me, actions, candidate) &&
+      !state.players.some(p => Object.hasOwn(p.ownedProperties, candidate.id)));
+    const cheapest = Math.min(...available.map(candidate => purchasePrice(state, me, candidate)));
+    return cheapest > me.money || me.money - price >= cheapest;
+  }
   if (me.annexRecovery) return false;   // a vândut anexe pentru datorie: nu mai cumpără până își reface rezerva
   const price = option.annex.price;
   if (me.money < price) return false;
@@ -143,7 +155,10 @@ export function tileScore(state, botIdx, board, actions, idx) {
   const { rent, ownerId } = rentOnTile(state, botIdx, board, actions, idx);
   if (ownerId !== null) return -rent / 500;
   if (me.ownedProperties[tile.propertyId] !== undefined) return 0.5;
-  return me.money >= actions[tile.propertyId].titlePrice ? 3 : 0.5;
+  const prop = actions[tile.propertyId];
+  if (me.money < purchasePrice(state, me, prop)) return 0.5;
+  if (!state.market) return 3;
+  return linksToPortfolio(me, actions, prop) ? 6 : 4;
 }
 
 /**

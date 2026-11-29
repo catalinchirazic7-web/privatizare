@@ -6,12 +6,14 @@ import { sound } from '../audio.js';
 import { storage } from '../storage.js';
 import { el, clear, fmt, ecu } from '../ui/dom.js';
 import { PAWN_BY_KEY, TILE } from '../core/model.js';
-import { calculateRent, nextAnnex, sellBackValue, wholeSaleValue, holdingsValue } from '../core/actions.js';
+import { calculateRent, nextAnnex, componentSaleValue, wholeSaleValue, holdingsValue } from '../core/actions.js';
 import { GameRules } from '../core/rules.js';
 import { rollDie } from '../core/dice.js';
 import { tileVisual, tileHint, propertyVisual } from './visuals.js';
 import { actionArtPath, propertyIconPath } from '../core/model.js';
 import { CardOutcome } from '../core/cards.js';
+import { estateTax } from '../core/actions.js';
+import { signed } from '../core/market.js';
 import { FACTORY_MOTIONS, PROPERTY_STORIES } from './propertyStories.js';
 
 // Centrele emblemelor de pe tablă, în coordonate normalizate la lățimea de 1280.
@@ -76,7 +78,7 @@ function factoryCard(prop, annex) {
     ));
 }
 
-const DECISION_DIALOGS = ['BUY', 'BANK_FEE', 'RENT', 'DEBT', 'LIQUIDATION_HANDOVER', 'HANDOVER'];
+const DECISION_DIALOGS = ['HOUSE_CHOICE', 'HOUSE_RESULT', 'BUY', 'BANK_FEE', 'RENT', 'DEBT', 'LIQUIDATION_HANDOVER', 'HANDOVER'];
 const DIE_PIPS = {
   1: [4],
   2: [0, 8],
@@ -333,6 +335,9 @@ export class GameScreen {
     this.lastShownNonce = this.game.rollNonce;
     this.prevMoney = new Map((this.game.game?.players ?? []).map((p) => [p.id, p.money]));
     this.shownMoney = new Map(this.prevMoney);
+    this.marketSerial = this.game.game?.market?.serial ?? 0;
+    this.marketQueue = [];
+    this.bypassSerial = this.game.game?.bypassNotice?.serial ?? 0;
     this.lastRentN = this.game.lastRent?.n ?? 0;
     this.unsubs.push(this.game.onChange(() => this.render()));
     if (online) this.unsubs.push(online.onChange(() => this.render()));
@@ -344,6 +349,9 @@ export class GameScreen {
     this.active = false;
     for (const u of this.unsubs) u();
     this.unsubs = [];
+    clearTimeout(this.marketTimer);
+    this.marketTimer = null;
+    this.$('market-banner').hidden = true;
     clearInterval(this.clockTimer);
     clearTimeout(this.botTimer);
     clearTimeout(this.endTimer);
@@ -416,7 +424,7 @@ export class GameScreen {
     // deciziile roboților le ia robotul singur: jucătorul nu vede și nu apasă nimic în locul lui
     const botTarget = g.game?.players.find((p) => p.id === target)?.isBot;
     // cartonașul tras de robot se vede tuturor, doar ca informație (nu are buton)
-    if (botTarget) return d.type === 'CARD' ? d : null;
+    if (botTarget) return ['CARD', 'HOUSE_RESULT'].includes(d.type) ? d : null;
     if (!g.isOnline) return d;
     return target === g.myPlayerId ? d : null;
   }
@@ -488,6 +496,14 @@ export class GameScreen {
       highlightColor: current ? PAWN_BY_KEY[current.color].hex : '#ffd54f',
       drawKind: dialog?.type === 'DRAW' && !g.expansionBoard && myTurn && !current?.isBot ? dialog.kind.toLowerCase() : null,
       propertyTiles,
+      marketPrices: g.game.market && current ? this.catalog.board.map(tile => {
+        const prop = this.catalog.actions[tile.propertyId];
+        if (!prop) return null;
+        const owner = players.find(p => Object.hasOwn(p.ownedProperties, prop.id));
+        if (!owner) return current.rataInflatieJucator ? g.priceFor(prop, 0) : null;
+        const next = nextAnnex(prop, owner.ownedProperties[prop.id]);
+        return owner.id === current.id && next ? g.priceFor(prop, next.index) : null;
+      }) : null,
       stretch: this.stretch,
       tilt: this.tilt,
       zoomPreset: this.zoomPreset,
@@ -497,10 +513,22 @@ export class GameScreen {
 
     // --- bani: după tabla de mai sus, care știe dacă pionul e încă în drum ---
     const shown = this.syncShownMoney(players);
+    const bypass = g.game.bypassNotice;
+    if (bypass && bypass.serial > this.bypassSerial) {
+      this.bypassSerial = bypass.serial;
+      this.marketQueue.unshift(bypass);
+      if (!this.marketTimer) this.showMarketNotice();
+    }
+    this.renderMarket(g.game.market);
     const money = this.$('hud-money');
     clear(money);
     for (const p of players) {
-      money.append(el('span', {}, el('i', { style: { background: PAWN_BY_KEY[p.color].hex } }), `${fmt(shown.get(p.id))}`));
+      const rate = p.rataInflatieJucator ?? 0;
+      money.append(el('span', { title: p.name }, el('i', { style: { background: PAWN_BY_KEY[p.color].hex } }),
+        fmt(shown.get(p.id)), g.game.market ? el('b', {
+          class: rate < 0 ? 'rate-low' : rate > 0 ? 'rate-high' : '', text: signed(rate),
+          'aria-label': `Rata lui ${p.name}: ${signed(rate)}`,
+        }) : null));
     }
 
     // --- drawer ---
@@ -514,6 +542,25 @@ export class GameScreen {
     this.renderMoneyChanges(players);
     this.pump();
     this.saveLocal();
+  }
+
+  renderMarket(market) {
+    if (!market || market.serial <= this.marketSerial) return;
+    if (localStorage.getItem('privatizare.marketBanner') !== 'off') {
+      this.marketQueue.push(...market.notices.filter(n => n.serial > this.marketSerial));
+    }
+    this.marketSerial = market.serial;
+    if (!this.marketTimer) this.showMarketNotice();
+  }
+
+  showMarketNotice() {
+    const banner = this.$('market-banner');
+    const notice = this.marketQueue.shift();
+    banner.hidden = !notice;
+    this.marketTimer = null;
+    if (!notice) return;
+    banner.textContent = notice.text;
+    this.marketTimer = setTimeout(() => this.showMarketNotice(), 5000);
   }
 
   renderDrawer(viewed, me, current, dialog) {
@@ -570,6 +617,7 @@ export class GameScreen {
   }
 
   renderPortfolio(viewed, detailed, canBuyAnnexFor, sellMode) {
+    const g = this.game;
     const box = this.$('portfolio');
     clear(box);
     const actions = this.catalog.actions;
@@ -597,14 +645,14 @@ export class GameScreen {
           const owned2 = annex.index <= level;
           const label = annex.name ? `Anexa ${annex.index} · ${annex.name}` : `Anexa ${annex.index}`;
           box.append(el('div', { class: 'annex-line' },
-            prop.national ? `${label} · cost ${ecu(annex.price)} · chirie totală ${ecu(calculateRent(prop, annex.index))}` : owned2 ? `${label}: profit +${fmt(annex.profit)} ECU (deținută)` : `${label}: de cumpărat (${fmt(annex.price)} ECU)`));
+            prop.national ? `${label} · cost ${ecu(owned2 ? viewed.paidPrices?.[prop.id]?.[annex.index] ?? annex.price : g.priceFor(prop, annex.index, viewed))} · chirie totală ${ecu(calculateRent(prop, annex.index))}` : owned2 ? `${label}: profit +${fmt(annex.profit)} ECU (deținută)` : `${label}: de cumpărat (${fmt(annex.price)} ECU)`));
         }
         if (canBuyAnnexFor === propId) {
           const next = nextAnnex(prop, level);
           if (next) {
             box.append(el('div', { class: 'annex-line' }, el('button', {
               class: 'btn yellow small', type: 'button',
-              text: `EXTINDE / CUMPĂRĂ ANEXA ${next.index} — ${fmt(next.price)} ECU`,
+              text: `EXTINDE / CUMPĂRĂ ANEXA ${next.index} — ${fmt(g.priceFor(prop, next.index))} ECU`,
               onclick: () => this.game.buyNextAnnex(propId),
             })));
           }
@@ -859,7 +907,7 @@ export class GameScreen {
     const level = owner && prop ? owner.ownedProperties[tile.propertyId] : 0;
     let info;
     if (prop) {
-      if (prop.national) info = owner ? `Proprietar: ${owner.name} · Chirie ${ecu(calculateRent(prop, level))}` : `Titlu de proprietate · ${ecu(prop.titlePrice)}`;
+      if (prop.national) info = owner ? `Proprietar: ${owner.name} · Chirie ${ecu(calculateRent(prop, level))}` : `Titlu de proprietate · ${ecu(g.priceFor(prop, 0))}`;
       else if (!owner) info = `Titlu de proprietate · cost ${fmt(prop.titlePrice)} ECU · taxă ${fmt(prop.titleTax)} ECU`;
       else if (owner.id === g.myPlayerId) info = `Ai acțiunea ${prop.name}${level ? ` (${level} anexe)` : ''}`;
       else info = `Proprietar: ${owner.name} · chirie ${fmt(calculateRent(prop, level))} ECU`;
@@ -1039,6 +1087,18 @@ export class GameScreen {
           ],
         });
       }
+      case 'HOUSE_CHOICE':
+        return this.dialogBox({ title: 'Casa de Odihnă', body: [
+          el('p', { text: `Patrimoniul tău la valoarea de bază: ${ecu(d.value)}.` }),
+        ], actions: [
+          btn(`Stau 3 ture · Impozit fix 1%: ${ecu(estateTax(d.value, 1))}`, 'ghost', () => g.chooseHouse(false)),
+          btn(`Bypass imediat — Dau cu zarul · 1–6%: ${ecu(estateTax(d.value, 1))} – ${ecu(estateTax(d.value, 6))}`, 'primary', () => g.chooseHouse(true)),
+        ] });
+      case 'HOUSE_RESULT':
+        return this.dialogBox({ title: 'Zarul de bypass', body: [
+          el('div', { class: 'bypass-die', 'aria-label': `Zar: ${d.percent}`, text: ['⚀','⚁','⚂','⚃','⚄','⚅'][d.percent - 1] }),
+          el('p', { text: `Impozit pe patrimoniu ${d.percent}% · ${ecu(d.amount)}. ${d.paid ? 'Ai achitat impozitul.' : 'Lichidează bunuri pentru a achita impozitul.'} La următorul tău rând poți pleca.` }),
+        ], actions: g.currentPlayer.isBot ? [] : [btn('Continuă', 'primary', () => g.acknowledgeHouse())] });
       case 'BANK_FEE':
         return this.dialogBox({
           title: 'CHIRIE BANCĂ',
@@ -1178,13 +1238,13 @@ export class GameScreen {
       if (sale.annexIndex != null) {
         const annex = prop.annexes.find((a) => a.index === sale.annexIndex);
         label = `Anexa ${annex.index} la ${prop.name}`;
-        value = sellBackValue(annex.price);
+        value = componentSaleValue(prop, annex.index, debtor);
       } else if (level > 0) {
         label = `Întreaga acțiune ${prop.name} (titlu + ${level} anexe)`;
-        value = wholeSaleValue(prop, level);
+        value = wholeSaleValue(prop, level, debtor);
       } else {
         label = `Titlul ${prop.name}`;
-        value = sellBackValue(prop.titlePrice);
+        value = componentSaleValue(prop, 0, debtor);
       }
       return el('div', { class: 'sell-row' },
         el('span', { class: 'grow', text: `${label} (+${fmt(value)} ECU, ${GameRules.RESALE_RATIO_PERCENT}%)` }),
@@ -1354,8 +1414,12 @@ export class GameScreen {
     clear(dots);
     for (let i = 0; i < pages; i++) dots.append(el('i', { class: i === this.sheetPage ? 'on' : '' }));
     const info = modal.querySelector('#sheet-info');
+    const sheetLevel = annex?.index ?? 0;
+    const base = annex?.price ?? prop.titlePrice;
+    const sheetCost = owner && sheetLevel <= level ? (owner.paidPrices?.[id]?.[sheetLevel] ?? base)
+      : !owner || owner.id === current?.id ? g.priceFor(prop, sheetLevel) : base;
     info.textContent = prop.national
-      ? (annex ? `Anexa ${annex.index} · Cost ${ecu(annex.price)} · Chirie totală ${ecu(calculateRent(prop, annex.index))}` : `${ecu(prop.titlePrice)} · Chirie de bază ${ecu(prop.titleTax)} · ${owner ? owner.name : 'De vânzare'}`)
+      ? (annex ? `Anexa ${annex.index} · Cost ${ecu(sheetCost)} · Chirie totală ${ecu(calculateRent(prop, annex.index))}` : `${ecu(sheetCost)} · Chirie de bază ${ecu(prop.titleTax)} · ${owner ? owner.name : 'De vânzare'}`)
       : !annex
       ? `Titlu de proprietate · cost ${fmt(prop.titlePrice)} ECU · taxă ${fmt(prop.titleTax)} ECU` +
         (owner ? ` · proprietar: ${owner.name}` : ' · De vânzare')
@@ -1366,7 +1430,8 @@ export class GameScreen {
         })();
     const buy = modal.querySelector('#sheet-buy');
     buy.hidden = !next;
-    if (next) buy.textContent = `CUMPĂRĂ ANEXA ${next.index} — ${fmt(next.price)} ECU`;
+    if (next) buy.disabled = current.money < g.priceFor(prop, next.index);
+    if (next) buy.textContent = `CUMPĂRĂ ANEXA ${next.index} — ${fmt(g.priceFor(prop, next.index))} ECU`;
   }
 
   turnSheet(delta) {
@@ -1509,7 +1574,7 @@ export class GameScreen {
       clearTimeout(this.botTimer);
       this.botTimer = null;
       if (needsAction && !this.pawnsBusy && !this.die.busy) {
-        const delay = g.activeDialog?.type === 'CARD' ? CARD_SHOW_MS
+        const delay = ['CARD', 'HOUSE_RESULT'].includes(g.activeDialog?.type) ? CARD_SHOW_MS
           : g.skipBanner && g.currentPlayer?.isBot ? SKIP_SHOW_MS
           : BOT_DELAY_MS;
         this.botTimer = setTimeout(() => {

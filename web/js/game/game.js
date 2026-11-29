@@ -1,10 +1,11 @@
 // Starea unei partide: rulează TurnEngine și expune dialogurile active. Port din GameViewModel.kt.
 // Fiecare metodă care schimbă starea apelează emit(), ca interfața să se redeseneze.
 
+import { marketCards, newMarket, purchasePrice } from '../core/market.js';
 import { GameRules, distributeStartingMoney } from '../core/rules.js';
 import { TurnEngine, debtEquals } from '../core/turnEngine.js';
 import { TILE } from '../core/model.js';
-import { netWorth, rankPlayers, nextAnnex } from '../core/actions.js';
+import { estateValue, estateTax, netWorth, rankPlayers, nextAnnex } from '../core/actions.js';
 import { botLiquidationSales, ANNEX_KEEP, safetyBuffer } from '../core/botAI.js';
 import { catalinDecideBuy, catalinDice } from '../core/catalinAI.js';
 import { rollBotDie, isLowRoll } from '../core/dice.js';
@@ -135,12 +136,14 @@ export class Game {
       this.activeDialog?.type === 'DRAW';
   }
 
-  selectBoard(layout) {
+  selectBoard(layout, marketEnabled = true) {
     const expansion = ['national', 'marea'].includes(layout) ? this.catalog[layout] : null;
     const { board, actions, telex = this.classic.telex } = expansion ?? this.classic;
     this.boardLayout = expansion ? layout : layout === 'new' ? 'new' : 'old';
-    if (this.catalog.board === board) return;
-    Object.assign(this.catalog, { board, actions, telex });
+    const useMarket = layout === 'national' && marketEnabled;
+    if (this.catalog.board === board && !!this.useMarket === useMarket) return;
+    this.useMarket = useMarket;
+    Object.assign(this.catalog, { board, actions, telex: useMarket ? [...telex, ...marketCards] : telex });
     this.engine = new TurnEngine(this.catalog, this.rng);
   }
 
@@ -149,6 +152,11 @@ export class Game {
     const g = this.game;
     if (!g) return null;
     const actions = this.catalog.actions;
+    if (g.houseTax) {
+      const h = g.houseTax;
+      return h.percent ? { type: 'HOUSE_RESULT', ...h }
+        : { type: 'HOUSE_CHOICE', value: estateValue(this.currentPlayer, actions), ...h };
+    }
     if (this.debt) {
       if (!this.isOnline && !debtEquals(this.debtAcknowledged, this.debt)) {
         const name = g.players.find((p) => p.id === this.debt.debtorId)?.name;
@@ -210,7 +218,7 @@ export class Game {
     if (!g) return null;
     const offerSnap = (o) => (o ? { playerId: o.playerId, propertyId: o.propertyId, annexIndex: o.option.type === 'ANNEX' ? o.option.annex.index : null } : null);
     return {
-      state: { turn: g.turn, players: g.players, bankMoney: g.bankMoney, history: g.history, stats: g.stats ?? {} },
+      state: { ...(g.houseTax && { houseTax: g.houseTax }), ...(g.bypassNotice && { bypassNotice: g.bypassNotice }), ...(g.market && { market: g.market }), turn: g.turn, players: g.players, bankMoney: g.bankMoney, history: g.history, stats: g.stats ?? {} },
       currentIndex: this.currentIndex,
       diceCount: this.diceCount,
       easyMode: this.easyMode,
@@ -234,16 +242,18 @@ export class Game {
 
   /** Oaspete: înlocuiește starea locală cu cea oficială de la gazdă. */
   applySnapshot(s) {
-    this.selectBoard(s.boardLayout);
+    this.selectBoard(s.boardLayout, !!s.state.market);
     const actions = this.catalog.actions;
     const toOffer = (o) => {
       if (!o) return null;
       const prop = actions[o.propertyId];
       if (!prop) return null;
+      const player = s.state.players.find(p => p.id === o.playerId);
+      const price = purchasePrice(s.state, player, prop, o.annexIndex ?? 0);
       const option =
         o.annexIndex == null
-          ? { type: 'TITLE', price: prop.titlePrice }
-          : { type: 'ANNEX', annex: prop.annexes.find((a) => a.index === o.annexIndex) };
+          ? { type: 'TITLE', price }
+          : { type: 'ANNEX', annex: { ...prop.annexes.find((a) => a.index === o.annexIndex), price } };
       return { playerId: o.playerId, propertyId: o.propertyId, option };
     };
     this.game = s.state;
@@ -299,11 +309,11 @@ export class Game {
    * @param {number|null} moneyPerPlayer  null = împărțire egală a tirajului
    * @param {number|null} timeLimitMinutes
    */
-  startGame(setup, moneyPerPlayer = null, timeLimitMinutes = null, diceCount = 1, boardLayout = 'old', rapidMode = false) {
+  startGame(setup, moneyPerPlayer = null, timeLimitMinutes = null, diceCount = 1, boardLayout = 'old', rapidMode = false, marketEnabled = true) {
     if (diceCount !== 1 && diceCount !== 2) throw new Error('Un zar sau două');
     this.diceCount = diceCount;
     this.rapidMode = !!rapidMode;
-    this.selectBoard(boardLayout);
+    this.selectBoard(boardLayout, marketEnabled);
     this.deadlineMs = timeLimitMinutes ? Date.now() + timeLimitMinutes * 60_000 : null;
     this.finalRanking = [];
     if (!(setup.length >= 2 && setup.length <= 4)) throw new Error('Între 2 și 4 jucători');
@@ -319,11 +329,12 @@ export class Game {
       ownedProperties: {},
       skipTurns: 0,
       houseSince: 0,
+      ...(this.useMarket && { rataInflatieJucator: 0 }),
       isBot: !!s.isBot,
       catalin: !!s.isBot && !!s.catalin,   // CatalinRobot: robot cu zarul în favoarea lui
       easy: !!s.isBot && !!s.easy,         // robot ușor: zar fără noroc
     }));
-    this.game = { turn: 1, players, bankMoney: dist.bankMoney, history: [], stats: {} };
+    this.game = { ...(this.useMarket && { market: newMarket() }), turn: 1, players, bankMoney: dist.bankMoney, history: [], stats: {} };
     this.easyMode = players.some((p) => p.easy);
     this.rerolled = false;
     this.currentIndex = 0;
@@ -383,8 +394,9 @@ export class Game {
     const result = this.engine.skipTurn(g, this.currentIndex);
     this.game = result.state;
     const house = g.players[this.currentIndex].position >= 0 && this.catalog.board[p.position]?.type === TILE.CASA;
+    const duration = this.boardLayout === 'national' ? 3 : GameRules.CASA_ODIHNA_SKIP_TURNS;
     this.skipBanner = house
-      ? `${p.name} se odihnește: tura ${GameRules.CASA_ODIHNA_SKIP_TURNS - p.skipTurns + 1} din ${GameRules.CASA_ODIHNA_SKIP_TURNS}.`
+      ? `${p.name} se odihnește: tura ${duration - p.skipTurns + 1} din ${duration}.`
       : `${p.name} stă pe loc. Ture rămase de sărit: ${p.skipTurns - 1}.`;
     this.turnAwaitingEnd = true;
   }
@@ -427,6 +439,10 @@ export class Game {
     this.emit();
   }
 
+  priceFor(prop, level, player = this.currentPlayer) {
+    return purchasePrice(this.game, player, prop, level);
+  }
+
   remainingAnnexes() {
     const o = this.offer;
     if (!this.rapidMode || o?.option.type !== 'ANNEX' || !this.game) return [];
@@ -435,7 +451,8 @@ export class Game {
     if (!player || !property || player.ownedProperties[o.propertyId] == null) return [];
     const level = player.ownedProperties[o.propertyId];
     if (o.option.annex.index !== level + 1) return [];
-    return property.annexes.filter((a) => a.index > level).sort((a, b) => a.index - b.index);
+    return property.annexes.filter((a) => a.index > level).sort((a, b) => a.index - b.index)
+      .map(a => ({ ...a, price: this.priceFor(property, a.index, player) }));
   }
 
   buyAnnexes(count) {
@@ -443,6 +460,10 @@ export class Game {
     if (!Number.isInteger(count) || count < 1 || count > remaining.length) return false;
     const annexes = remaining.slice(0, count);
     const offer = this.offer;
+    if (this.isGuest && this.game.market) {
+      this.guestSend(id => ({ t: EV.BUY, playerId: id, tile: this.tileOf(offer.propertyId), count }));
+      return true;
+    }
     if (this.isGuest) {   // oaspetele trimite câte o anexă; gazda o cumpără și publică rezultatul
       for (let i = 0; i < count; i++) this.guestSend((id) => ({ t: EV.ANNEX, playerId: id, tile: this.tileOf(offer.propertyId) }));
       return true;
@@ -481,6 +502,51 @@ export class Game {
     if (o.option.type === 'TITLE' && !this.catalog.actions[o.propertyId].national) this.feeOffer = o;
     else this.turnAwaitingEnd = true;
     this.emit();
+  }
+
+  chooseHouse(bypass) {
+    if (this.activeDialog?.type !== 'HOUSE_CHOICE') return false;
+    if (this.guestSend(id => ({ t: bypass ? EV.BYPASS : EV.REST, playerId: id }))) return true;
+    const g = this.game;
+    const player = this.currentPlayer;
+    const percent = bypass ? 1 + Math.floor(this.rng() * 6) : 1;
+    const amount = estateTax(estateValue(player, this.catalog.actions), percent);
+    const paid = player.money >= amount;
+    const reason = `impozit pe patrimoniu (${percent}%)`;
+    const decision = bypass ? `a dat ${percent} la zarul de bypass` : 'a ales 3 ture la Casa de Odihnă';
+    const text = `${player.name} ${decision} și ${paid ? 'a achitat' : 'datorează'} ${amount} ECU către stat pentru ${reason}.`;
+    const next = { ...player, skipTurns: bypass ? 0 : 3,
+      houseSince: bypass ? -1 : Math.max(0, ...g.players.map(p => p.houseSince)) + 1,
+      money: player.money - (paid ? amount : 0) };
+    this.game = { ...g, players: g.players.map(p => p === player ? next : p),
+      bankMoney: g.bankMoney + (paid ? amount : 0), history: [...g.history, text],
+      houseTax: bypass ? { playerId: player.id, percent, amount, paid } : null,
+      ...(bypass && { bypassNotice: { serial: (g.bypassNotice?.serial ?? 0) + 1, text } }) };
+    if (!paid) {
+      this.debt = { debtorId: player.id, creditorId: null, amount, reason };
+      this.debtAcknowledged = null;
+    }
+    this.turnAwaitingEnd = true;
+    this.emit();
+    return true;
+  }
+
+  acknowledgeHouse() {
+    if (this.activeDialog?.type !== 'HOUSE_RESULT') return false;
+    if (this.guestSend(id => ({ t: EV.HOUSE_OK, playerId: id }))) return true;
+    this.game = { ...this.game, houseTax: null };
+    this.emit();
+    return true;
+  }
+
+  botShouldBypass() {
+    const g = this.game;
+    const actions = this.catalog.actions;
+    const built = g.players.reduce((sum, p) => sum + Object.values(p.ownedProperties)
+      .reduce((subtotal, level) => subtotal + 1 + level, 0), 0);
+    const capacity = Object.values(actions).reduce((sum, prop) => sum + 1 + prop.annexes.length, 0);
+    const worstTax = estateTax(estateValue(this.currentPlayer, actions), 6);
+    return built < capacity * 2 / 3 && this.currentPlayer.money - worstTax >= this.annexReserve(this.currentIndex);
   }
 
   acknowledgeBankFee() {
@@ -567,7 +633,7 @@ export class Game {
     const level = owner.ownedProperties[propertyId];
     const prop = this.catalog.actions[propertyId];
     const annex = nextAnnex(prop, level);
-    if (!annex) return;
+    if (!annex || owner.id !== this.currentPlayer?.id || owner.money < this.priceFor(prop, annex.index, owner)) return;
     if (!this.turnAwaitingEnd || this.activeDialog) return;
     this.game = this.engine.applyBuy(g, { playerId: owner.id, propertyId, option: { type: 'ANNEX', annex } });
     this.emit();
@@ -685,6 +751,8 @@ export class Game {
         else this.refuseOffer();
         break;
       }
+      case 'HOUSE_CHOICE': this.chooseHouse(this.botShouldBypass()); break;
+      case 'HOUSE_RESULT': this.acknowledgeHouse(); break;
       case 'BANK_FEE': this.acknowledgeBankFee(); break;
       case 'RENT': this.payRent(); break;
       case 'CARD': this.dismissCard(); break;

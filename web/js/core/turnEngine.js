@@ -1,9 +1,10 @@
 // Motorul turei. Nu avansează ordinea jucătorilor: apelantul o face.
 // Port din TurnEngine.kt. Stările sunt tratate ca valori: fiecare pas produce un obiect nou.
 
+import { changeRate, linksToPortfolio, purchasePrice, startAdjustment } from './market.js';
 import { GameRules } from './rules.js';
 import { TILE } from './model.js';
-import { calculateRent, nextAnnex, sellBackValue, wholeSaleValue } from './actions.js';
+import { calculateRent, nextAnnex, componentSaleValue, wholeSaleValue } from './actions.js';
 import { CardDeck, lotoResult, telexResult, lotoValue, telexValue } from './cards.js';
 import { CATALIN_CONTROL } from './dice.js';
 
@@ -56,7 +57,7 @@ export class TurnEngine {
     }
 
     const raw = player.position + steps;
-    if (raw >= this.board.length) ctx.bankPays(playerIndex, GameRules.START_BONUS, 'trecere prin START');
+    if (raw >= this.board.length) ctx.completeLap(playerIndex);
     ctx.moveTo(playerIndex, raw % this.board.length);
     ctx.log(`${player.name} a dat ${dice.join('+')}`);
     try {
@@ -72,9 +73,9 @@ export class TurnEngine {
   /** Casa de Odihnă: cine a ajuns primul iese primul. */
   isWaitingAtHouse(state, playerIndex) {
     const p = state.players[playerIndex];
-    if (p.skipTurns > 0) return false;
+    if (p.skipTurns > 0 || p.houseSince === -1) return false;
     if (!(p.position >= 0 && p.position < this.board.length) || this.board[p.position].type !== TILE.CASA) return false;
-    return state.players.some((q) => q.id !== p.id && q.position === p.position && q.houseSince < p.houseSince);
+    return state.players.some((q) => q.id !== p.id && q.position === p.position && q.houseSince !== -1 && q.houseSince < p.houseSince);
   }
 
   /** Tura unui jucător cu ture de pierdut: scade una, fără zar și fără plăți. */
@@ -93,7 +94,7 @@ export class TurnEngine {
     const player = ctx.players[playerIndex];
     const raw = player.position + steps;
     const n = this.board.length;
-    if (steps > 0 && raw >= n) ctx.bankPays(playerIndex, GameRules.START_BONUS, 'trecere prin START');
+    if (steps > 0 && raw >= n) ctx.completeLap(playerIndex);
     ctx.moveTo(playerIndex, ((raw % n) + n) % n);
     try {
       this.resolveLanding(ctx, playerIndex, 1);
@@ -190,6 +191,7 @@ export class TurnEngine {
     const players = state.players.map((p) => ({ ...p, ownedProperties: { ...p.ownedProperties } }));
     let bank = state.bankMoney;
 
+    const tx = { players, market: state.market, events };
     for (const sale of sales) {
       const idx = players.findIndex((p) => p.id === debt.debtorId);
       if (idx < 0) throw new Error(`Jucătorul ${debt.debtorId} nu mai este în joc`);
@@ -202,12 +204,22 @@ export class TurnEngine {
       if (level > 0) player.annexRecovery = true;
       if (sale.annexIndex !== null && sale.annexIndex !== undefined) {
         if (sale.annexIndex !== level) throw new Error(`Anexele se vând în ordine inversă (nivel ${level})`);
-        value = sellBackValue(prop.annexes.find((a) => a.index === level).price);
+        value = componentSaleValue(prop, level, player);
         player.ownedProperties[prop.id] = level - 1;
+        if (player.paidPrices?.[prop.id]) {
+          const receipts = { ...player.paidPrices[prop.id] };
+          delete receipts[level];
+          player.paidPrices = { ...player.paidPrices, [prop.id]: receipts };
+        }
         events.push(`Jucătorul ${player.name} a lichidat o anexă la ${prop.name}.`);
       } else {
-        value = wholeSaleValue(prop, level);
+        value = wholeSaleValue(prop, level, player);
         delete player.ownedProperties[prop.id];
+        if (tx.market) {
+          player.paidPrices = { ...player.paidPrices };
+          delete player.paidPrices[prop.id];
+          changeRate(tx, idx, 2, `Revenire la stat: ${prop.name}`);
+        }
         const what = level === 0 ? 'titlul' : `întreaga acțiune (titlu + ${level} anexe)`;
         events.push(`${player.name} a vândut ${what} ${prop.name} la Bancă (+${value})`);
       }
@@ -224,7 +236,7 @@ export class TurnEngine {
       else bank += debt.amount;
       events.push(`${debtor.name} a achitat ${debt.amount} (${debt.reason})`);
       return {
-        state: { ...state, players, bankMoney: bank, history: [...state.history, ...events] },
+        state: { ...state, ...(tx.market && { market: tx.market }), players, bankMoney: bank, history: [...state.history, ...events] },
         pending: null,
         bankrupt: false,
       };
@@ -232,7 +244,7 @@ export class TurnEngine {
 
     if (Object.keys(debtor.ownedProperties).length > 0) {
       return {
-        state: { ...state, players, bankMoney: bank, history: [...state.history, ...events] },
+        state: { ...state, ...(tx.market && { market: tx.market }), players, bankMoney: bank, history: [...state.history, ...events] },
         pending: debt,
         bankrupt: false,
       };
@@ -246,7 +258,7 @@ export class TurnEngine {
     players.splice(idx, 1);
     events.push(`FALIMENT: ${debtor.name} a fost eliminat; restul de ${remaining} merge la ${debt.creditorId ?? 'Bancă'}`);
     return {
-      state: { ...state, players, bankMoney: bank, history: [...state.history, ...events] },
+      state: { ...state, ...(tx.market && { market: tx.market }), players, bankMoney: bank, history: [...state.history, ...events] },
       pending: null,
       bankrupt: true,
     };
@@ -261,28 +273,37 @@ export class TurnEngine {
     const players = state.players.map((p) => ({ ...p, ownedProperties: { ...p.ownedProperties } }));
     let bank = state.bankMoney;
     let event;
+    const levelBought = offer.option.type === 'TITLE' ? 0 : offer.option.annex.index;
+    const price = purchasePrice(state, buyer, prop, levelBought);
     const opt = offer.option;
 
     if (opt.type === 'TITLE') {
       if (this.ownerOf(state, prop.id) !== null) throw new Error(`${prop.name} are deja proprietar`);
-      if (buyer.money < opt.price) throw new Error('Fonduri insuficiente pentru titlu');
-      players[idx].money = buyer.money - opt.price;
+      if (buyer.money < price) throw new Error('Fonduri insuficiente pentru titlu');
+      players[idx].money = buyer.money - price;
       players[idx].ownedProperties[prop.id] = 0;
-      bank += opt.price;
-      event = `${buyer.name} a cumpărat titlul ${prop.name} (${opt.price})`;
+      bank += price;
+      event = `${buyer.name} a cumpărat titlul ${prop.name} (${price})`;
     } else {
       const owner = this.ownerOf(state, prop.id);
       if (!owner || owner.id !== buyer.id) throw new Error('Doar proprietarul titlului poate cumpăra anexe');
       const level = buyer.ownedProperties[prop.id];
       if (!Number.isFinite(nextAnnex(prop, level)?.price)) throw new Error('Anexa nu are preț de cumpărare');
       if (opt.annex.index !== level + 1) throw new Error('Anexa trebuie cumpărată în ordine');
-      if (buyer.money < opt.annex.price) throw new Error('Fonduri insuficiente pentru anexă');
-      players[idx].money = buyer.money - opt.annex.price;
+      if (buyer.money < price) throw new Error('Fonduri insuficiente pentru anexă');
+      players[idx].money = buyer.money - price;
       players[idx].ownedProperties[prop.id] = level + 1;
-      bank += opt.annex.price;
+      bank += price;
       event = `Jucătorul ${buyer.name} a investit într-o anexă la ${prop.name}.`;
     }
-    return { ...state, players, bankMoney: bank, history: [...state.history, event] };
+    const tx = { players, market: state.market, events: [event] };
+    if (tx.market) {
+      const previous = levelBought ? buyer.paidPrices?.[prop.id] : {};
+      players[idx].paidPrices = { ...buyer.paidPrices, [prop.id]: { ...previous, [levelBought]: price } };
+      if (!levelBought && linksToPortfolio(buyer, this.actions, prop)) changeRate(tx, idx, -2, `Privatizare cu sinergie: ${prop.name}`);
+      else if (levelBought === prop.annexes.length) changeRate(tx, idx, -2, `Modernizare completă la ${prop.name}`);
+    }
+    return { ...state, ...(tx.market && { market: tx.market }), players, bankMoney: bank, history: [...state.history, ...tx.events] };
   }
 
   ownerOf(state, propertyId) {
@@ -318,12 +339,20 @@ export class TurnEngine {
         ctx.playerPaysBank(idx, GameRules.SALA_CONSFATUIRI_FEE, 'SALA CONSFĂTUIRI');
         break;
       case TILE.CASA:
+        if (tile.estateTax) {
+          ctx.houseTax = { playerId: player.id };
+          break;
+        }
         ctx.setSkip(idx, GameRules.CASA_ODIHNA_SKIP_TURNS, 'CASA DE ODIHNĂ');
         ctx.markHouseArrival(idx);
         break;
       case TILE.RECHEMAT:
         ctx.log(`${player.name} este rechemat urgent la START (fără bonus)`);
         ctx.moveTo(idx, GameRules.START_POSITION);
+        if (ctx.market) {
+          ctx.players[idx].recallPending = !player.recallPending;
+          if (player.recallPending) startAdjustment(ctx, idx, true, this.rng);
+        }
         break;
       default:
         break;
@@ -336,10 +365,10 @@ export class TurnEngine {
     const buyer = ctx.players[idx];
     const owner = ctx.ownerOf(propertyId);
     if (owner === null) {
-      ctx.offer = { playerId: buyer.id, propertyId, option: { type: 'TITLE', price: prop.titlePrice } };
+      ctx.offer = { playerId: buyer.id, propertyId, option: { type: 'TITLE', price: purchasePrice(ctx, buyer, prop) } };
     } else if (owner.id === buyer.id) {
       const annex = nextAnnex(prop, owner.ownedProperties[propertyId]);
-      if (annex) ctx.offer = { playerId: buyer.id, propertyId, option: { type: 'ANNEX', annex } };
+      if (annex) ctx.offer = { playerId: buyer.id, propertyId, option: { type: 'ANNEX', annex: { ...annex, price: purchasePrice(ctx, buyer, prop, annex.index) } } };
     } else {
       const level = owner.ownedProperties[propertyId];
       ctx.recordVisit(propertyId, buyer.id);
@@ -382,6 +411,9 @@ export class TurnEngine {
 
   applyEffect(ctx, idx, effect) {
     switch (effect.type) {
+      case 'market':
+        changeRate(ctx, idx, effect.delta, effect.reason);
+        break;
       case 'pay_bank':
         ctx.playerPaysBank(idx, effect.amount, 'TELEX');
         break;
@@ -454,6 +486,7 @@ class Ctx {
     this.card = null;
     this.pendingMove = null;
     this.pendingDraw = null;
+    this.market = state.market;
     this.original = state;
   }
 
@@ -495,6 +528,14 @@ class Ctx {
     this.players[idx] = { ...this.players[idx], houseSince: next };
   }
 
+  completeLap(idx) {
+    this.bankPays(idx, GameRules.START_BONUS, 'trecere prin START');
+    if (this.market) {
+      this.players[idx].recallPending = false;
+      startAdjustment(this, idx, false, this.engine.rng);
+    }
+  }
+
   bankPays(idx, amount, reason) {
     this.bank -= amount;
     this.players[idx] = { ...this.players[idx], money: this.players[idx].money + amount };
@@ -524,10 +565,12 @@ class Ctx {
   result(original) {
     const state = {
       ...original,
+      ...(this.houseTax && { houseTax: this.houseTax }),
       players: this.players.map((p) => ({ ...p })),
       bankMoney: this.bank,
       history: [...original.history, ...this.events],
       stats: this.stats,
+      ...(this.market && { market: this.market }),
     };
     return {
       state,

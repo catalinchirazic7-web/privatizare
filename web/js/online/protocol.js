@@ -95,11 +95,11 @@ export const RoomRules = {
  *    SELL (prop, ax), BANKRUPT, DRAW.
  */
 export const EV = Object.freeze({
-  ROLL: 'ROLL', BUY: 'BUY', DECLINE: 'DECLINE', ANNEX: 'ANNEX', END: 'END', RENT: 'RENT',
+  REST: 'REST', BYPASS: 'BYPASS', HOUSE_OK: 'HOUSE_OK', ROLL: 'ROLL', BUY: 'BUY', DECLINE: 'DECLINE', ANNEX: 'ANNEX', END: 'END', RENT: 'RENT',
   ACK: 'ACK', SELL: 'SELL', BANKRUPT: 'BANKRUPT', DRAW: 'DRAW',
 });
 
-const INTENT_KEY = { ROLL: 'roll', BUY: 'buy', DECLINE: 'decline', ANNEX: 'annex', END: 'end', RENT: 'rent', ACK: 'ack', SELL: 'sell', BANKRUPT: 'bankrupt', DRAW: 'draw' };
+const INTENT_KEY = { REST: 'rest', BYPASS: 'bypass', HOUSE_OK: 'houseOk', ROLL: 'roll', BUY: 'buy', DECLINE: 'decline', ANNEX: 'annex', END: 'end', RENT: 'rent', ACK: 'ack', SELL: 'sell', BANKRUPT: 'bankrupt', DRAW: 'draw' };
 const INTENT_TYPE = Object.fromEntries(Object.entries(INTENT_KEY).map(([k, v]) => [v, k]));
 
 export const IntentCodec = {
@@ -107,7 +107,7 @@ export const IntentCodec = {
     const o = { p: e.playerId, t: INTENT_KEY[e.t] };
     switch (e.t) {
       case EV.ROLL: o.v = e.value; if (e.dice) o.d = e.dice; break;   // d: cele două zaruri, doar la jocul cu 2 zaruri
-      case EV.BUY:
+      case EV.BUY: o.tile = e.tile; if (e.count != null) o.count = e.count; break;
       case EV.DECLINE:
       case EV.ANNEX: o.tile = e.tile; break;
       case EV.SELL: o.prop = e.propertyId; o.ax = e.annexIndex ?? null; break;
@@ -132,6 +132,10 @@ export const IntentCodec = {
         case EV.DECLINE:
         case EV.ANNEX:
           if (!Number.isInteger(o.tile)) return null;
+          if (t === EV.BUY && o.count != null) {
+            if (!Number.isInteger(o.count) || o.count < 1 || o.count > 4) return null;
+            return { t, playerId: p, tile: o.tile, count: o.count };
+          }
           return { t, playerId: p, tile: o.tile };
         case EV.SELL: return { t, playerId: p, propertyId: o.prop, annexIndex: o.ax ?? null };
         default: return { t, playerId: p };
@@ -153,6 +157,9 @@ export const SnapshotCodec = {
     return JSON.stringify({
       turn: s.state.turn,
       bank: s.state.bankMoney,
+      ...(s.state.houseTax && { houseTax: s.state.houseTax }),
+      ...(s.state.bypassNotice && { bypassNotice: s.state.bypassNotice }),
+      ...(s.state.market && { market: s.state.market }),
       history: s.state.history.slice(-this.MAX_HISTORY),
       st: s.state.stats ?? {},
       players: s.state.players.map(encodePlayer),
@@ -188,6 +195,9 @@ export const SnapshotCodec = {
         turn: o.turn,
         players: o.players.map(decodePlayer),
         bankMoney: o.bank,
+        ...(o.bl === 'national' && o.houseTax && { houseTax: o.houseTax }),
+        ...(o.bl === 'national' && o.bypassNotice && { bypassNotice: o.bypassNotice }),
+        ...(o.bl === 'national' && o.market && { market: o.market }),
         history: [...o.history],
         stats: Object.fromEntries(Object.entries(o.st ?? {}).map(([id, stats]) => [id, {
           visits: stats.visits ?? stats.v ?? {},
@@ -228,6 +238,8 @@ export const SnapshotCodec = {
 function encodePlayer(p) {
   return {
     id: p.id, n: p.name, c: p.color, m: p.money, pos: p.position, sk: p.skipTurns, bot: p.isBot,
+    ...(p.rataInflatieJucator != null && { rate: p.rataInflatieJucator }),
+    ...(p.recallPending && { rc: true }), ...(p.paidPrices && { paid: p.paidPrices }),
     cat: !!p.catalin, easy: !!p.easy, ar: !!p.annexRecovery, hs: p.houseSince, own: { ...p.ownedProperties },
   };
 }
@@ -246,5 +258,7 @@ function decodePlayer(o) {
     annexRecovery: o.ar === true,
     houseSince: o.hs ?? 0,
     ownedProperties: { ...o.own },
+    ...(o.rate != null && { rataInflatieJucator: o.rate }),
+    ...(o.rc && { recallPending: true }), ...(o.paid && { paidPrices: o.paid }),
   };
 }

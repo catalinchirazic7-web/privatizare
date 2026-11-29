@@ -232,7 +232,7 @@ export function botLiquidationSales(debtor, debt, actions, state, board, diceCou
   const ranked = Object.entries(debtor.ownedProperties).map(([propId, level]) => {
     const prop = actions[propId];
     const income = calculateRent(prop, level) * visitRate(state, botIdx, board, propId, diceCount);
-    const value = wholeSaleValue(prop, level);
+    const value = wholeSaleValue(prop, level, debtor);
     return { propId, value, key: income / value };
   }).sort((a, b) => a.key - b.key);
 

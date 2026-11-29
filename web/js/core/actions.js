@@ -15,16 +15,33 @@ export function nextAnnex(property, ownedLevel) {
   return property.annexes.find((a) => a.index === ownedLevel + 1 && Number.isFinite(a.price)) ?? null;
 }
 
+export function estateValue(player, actions) {
+  return Object.entries(player.ownedProperties).reduce((sum, [id, level]) => {
+    const prop = actions[id];
+    return sum + prop.titlePrice + prop.annexes.slice(0, level).reduce((cost, annex) => cost + annex.price, 0);
+  }, 0);
+}
+
+export function estateTax(value, percent) {
+  return Math.max(100 * percent, Math.round(value * percent / 1000) * 10);
+}
+
 /** Suma primită de la Bancă la returnarea unei acțiuni (80%). */
 export function sellBackValue(initialPrice) {
   return Math.floor((initialPrice * GameRules.RESALE_RATIO_PERCENT) / 100);
 }
 
 /** Valoarea întregii acțiuni cu [level] anexe, toate la 80%. */
-export function wholeSaleValue(property, level) {
+export function componentSaleValue(property, level, player) {
+  const base = level ? property.annexes[level - 1].price : property.titlePrice;
+  const paid = player?.paidPrices?.[property.id]?.[level];
+  return paid == null ? sellBackValue(base) : Math.round(Math.min(base, paid) * 0.8);
+}
+
+export function wholeSaleValue(property, level, player) {
   return (
-    sellBackValue(property.titlePrice) +
-    property.annexes.filter((a) => a.index <= level).reduce((s, a) => s + sellBackValue(a.price), 0)
+    componentSaleValue(property, 0, player) +
+    property.annexes.filter((a) => a.index <= level).reduce((s, a) => s + componentSaleValue(property, a.index, player), 0)
   );
 }
 
@@ -33,7 +50,7 @@ export function holdingsValue(player, actions) {
   let sum = 0;
   for (const [propId, level] of Object.entries(player.ownedProperties)) {
     const prop = actions[propId];
-    if (prop) sum += wholeSaleValue(prop, level);
+    if (prop) sum += wholeSaleValue(prop, level, player);
   }
   return sum;
 }

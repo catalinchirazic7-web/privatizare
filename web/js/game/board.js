@@ -501,8 +501,33 @@ export class BoardView {
     this.drawSpecialDecorations(ctx, bx, by, bw, bh);
     this.drawHighlight(ctx, bx, by, bw, bh);
     this.drawMarkers(ctx, bx, by, bw, bh);
+    this.drawMarketPrices(ctx, bx, by, bw, bh);
     this.drawPawns(ctx, bx, by, bw, bh);
     this.drawRentTooltip(ctx, dpr, cssW, cssH);
+  }
+
+  drawMarketPrices(ctx, bx, by, bw, bh) {
+    if (!this.model.marketPrices) return;
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.scale(bw / 1280, bh / 876);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 24px Arial';
+    this.model.marketPrices.forEach((price, index) => {
+      if (price == null) return;
+      const [x, y] = this.catalog.positions[index];
+      ctx.save();
+      ctx.translate(x * 1280, y * 876);
+      const angle = index >= 35 ? 49 : index >= 30 ? 90 : index >= 11 && index <= 16 ? -90 : 0;
+      ctx.rotate(angle * Math.PI / 180);
+      ctx.fillStyle = '#efede9';
+      ctx.fillRect(-24, -13, 48, 26);
+      ctx.fillStyle = '#11100f';
+      ctx.fillText(String(price), 0, 1, 46);
+      ctx.restore();
+    });
+    ctx.restore();
   }
 
   drawSpecialDecorations(ctx, bx, by, bw, bh) {

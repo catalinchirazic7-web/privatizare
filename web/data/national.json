@@ -28,7 +28,8 @@
       ],
       "index": 28,
       "history": "La Galați, furnalele, oțelăriile și laminoarele lucrau pe aceeași platformă. Tabla groasă era unul dintre produsele combinatului dunărean.",
-      "titleTax": 750
+      "titleTax": 750,
+      "branch": "metalurgie"
     },
     {
       "id": "national_2",
@@ -59,7 +60,8 @@
       "index": 0,
       "history": "În anii ’80, uzina de la Colibași producea familia Dacia 1310, inclusiv varianta break. În 1999, Renault a preluat pachetul majoritar de acțiuni.",
       "source": "https://www.dacia.ro/despre-dacia/istoric.html",
-      "titleTax": 750
+      "titleTax": 750,
+      "branch": "transport"
     },
     {
       "id": "national_3",
@@ -89,7 +91,8 @@
       ],
       "index": 16,
       "history": "În anii ’80, Banca Română de Comerț Exterior derula operațiuni valutare și finanța comerțul exterior. În anii ’90 a purtat numele Bancorex și a fost absorbită de BCR în 1999.",
-      "titleTax": 750
+      "titleTax": 750,
+      "branch": "servicii"
     },
     {
       "id": "national_4",
@@ -119,7 +122,8 @@
       ],
       "index": 34,
       "history": "Turnul hotelului InterContinental domina Piața Universității. În decembrie 1989, hotelul a fost un punct de observație pentru corespondenții străini.",
-      "titleTax": 680
+      "titleTax": 680,
+      "branch": "servicii"
     },
     {
       "id": "national_5",
@@ -150,7 +154,8 @@
       "index": 5,
       "history": "Rafinăria de pe litoral prelucra țiței în apropierea portului Midia. Legătura cu Marea Neagră făcea posibil transportul maritim al materiilor prime și al produselor petroliere.",
       "source": "https://rompetrol-rafinare.kmginternational.com/rompetrol-rafinare/rafinaria-petromidia",
-      "titleTax": 680
+      "titleTax": 680,
+      "branch": "chimie"
     },
     {
       "id": "national_6",
@@ -180,7 +185,8 @@
       ],
       "index": 19,
       "history": "La Slatina, aluminiul se obținea prin electroliza aluminei. Platforma industrială avea nevoie de un flux continuu de energie electrică pentru cuvele sale.",
-      "titleTax": 680
+      "titleTax": 680,
+      "branch": "metalurgie"
     },
     {
       "id": "national_7",
@@ -210,7 +216,8 @@
       ],
       "index": 11,
       "history": "În anii ’80, Comtim reunea producția de furaje, creșterea porcilor și prelucrarea cărnii. Complexul de la Beregsău făcea parte din această rețea bănățeană.",
-      "titleTax": 600
+      "titleTax": 600,
+      "branch": "servicii"
     },
     {
       "id": "national_8",
@@ -240,7 +247,8 @@
       ],
       "index": 22,
       "history": "Pe platforma chimică din Râmnicu Vâlcea se fabricau sodă caustică, PVC și polioli. Combinatul a intrat în anii ’90 sub numele Oltchim.",
-      "titleTax": 600
+      "titleTax": 600,
+      "branch": "chimie"
     },
     {
       "id": "national_9",
@@ -270,7 +278,8 @@
       ],
       "index": 30,
       "history": "În anii ’80, pârtiile și instalațiile de transport pe cablu legau stațiunea de masivul Postăvaru. Hotelurile găzduiau atât turiști români, cât și grupuri din străinătate.",
-      "titleTax": 600
+      "titleTax": 600,
+      "branch": "servicii"
     },
     {
       "id": "national_10",
@@ -300,7 +309,8 @@
       ],
       "index": 20,
       "history": "În portul Constanța, șantierul construia și repara nave maritime. Docurile uscate și macaralele permiteau asamblarea corpurilor de mari dimensiuni.",
-      "titleTax": 600
+      "titleTax": 600,
+      "branch": "transport"
     },
     {
       "id": "national_11",
@@ -325,7 +335,8 @@
       ],
       "index": 3,
       "history": "Uzinele Mecanice Timișoara produceau utilaje grele și echipamente de ridicare. Podurile rulante deserveau hale industriale din întreaga țară.",
-      "titleTax": 520
+      "titleTax": 520,
+      "branch": "transport"
     },
     {
       "id": "national_12",
@@ -350,7 +361,8 @@
       ],
       "index": 32,
       "history": "În Hunedoara anilor ’80, siderurgia organiza viața orașului în jurul furnalelor și laminoarelor. În anii ’90, combinatul a funcționat sub numele Siderurgica.",
-      "titleTax": 520
+      "titleTax": 520,
+      "branch": "metalurgie"
     },
     {
       "id": "national_13",
@@ -375,7 +387,8 @@
       ],
       "index": 23,
       "history": "La Craiova, Electroputere construia locomotive electrice pentru căile ferate și transformatoare de putere pentru rețeaua energetică.",
-      "titleTax": 520
+      "titleTax": 520,
+      "branch": "electrotehnică"
     },
     {
       "id": "national_14",
@@ -400,7 +413,8 @@
       ],
       "index": 12,
       "history": "Magazinul Unirea din centrul Capitalei grupa numeroase raioane sub același acoperiș. În anii ’80 era unul dintre marile magazine universale bucureștene.",
-      "titleTax": 520
+      "titleTax": 520,
+      "branch": "servicii"
     },
     {
       "id": "national_15",
@@ -425,7 +439,8 @@
       ],
       "index": 13,
       "history": "Pe platforma Borzești de lângă Onești, rafinarea petrolului era strâns legată de industria petrochimică. În anii ’90, rafinăria a purtat numele RAFO.",
-      "titleTax": 450
+      "titleTax": 450,
+      "branch": "chimie"
     },
     {
       "id": "national_16",
@@ -450,7 +465,8 @@
       ],
       "index": 6,
       "history": "La Târgu Mureș, gazul natural era materie primă pentru amoniac și îngrășăminte azotoase. Combinatul alimenta agricultura și piețele de export.",
-      "titleTax": 450
+      "titleTax": 450,
+      "branch": "chimie"
     },
     {
       "id": "national_17",
@@ -475,7 +491,8 @@
       ],
       "index": 24,
       "history": "Tractorul U-650 era unul dintre produsele reprezentative ale uzinei brașovene. În anii ’80, tractoarele sale lucrau atât în agricultura românească, cât și peste hotare.",
-      "titleTax": 450
+      "titleTax": 450,
+      "branch": "transport"
     },
     {
       "id": "national_18",
@@ -500,7 +517,8 @@
       ],
       "index": 35,
       "history": "La Reșița, construcția de mașini continua tradiția metalurgică a orașului. Uzina fabrica turbine hidraulice și motoare diesel navale.",
-      "titleTax": 450
+      "titleTax": 450,
+      "branch": "transport"
     },
     {
       "id": "national_19",
@@ -525,7 +543,8 @@
       ],
       "index": 2,
       "history": "La Mangalia, șantierul de la Marea Neagră construia și repara nave. În anii ’90, activitatea de la Mangalia a intrat într-un parteneriat cu grupul sud-coreean Daewoo.",
-      "titleTax": 450
+      "titleTax": 450,
+      "branch": "transport"
     },
     {
       "id": "national_20",
@@ -550,7 +569,8 @@
       ],
       "index": 25,
       "history": "La Reșița se produceau oțel și laminate, inclusiv produse pentru calea ferată. Siderurgia și construcția de mașini erau două ramuri distincte ale industriei orașului.",
-      "titleTax": 380
+      "titleTax": 380,
+      "branch": "metalurgie"
     },
     {
       "id": "national_21",
@@ -575,7 +595,8 @@
       ],
       "index": 18,
       "history": "La Câmpulung se construiau vehicule de teren din familia ARO 24. Modelul cu patru portiere ARO 244 era destinat atât pieței interne, cât și exportului.",
-      "titleTax": 380
+      "titleTax": 380,
+      "branch": "transport"
     },
     {
       "id": "national_22",
@@ -600,7 +621,8 @@
       ],
       "index": 36,
       "history": "În stațiunea de pe Valea Cernei, izvoarele termale alimentau bazele de tratament. În anii ’80, hotelurile mari coexistau cu băile istorice.",
-      "titleTax": 380
+      "titleTax": 380,
+      "branch": "servicii"
     },
     {
       "id": "national_23",
@@ -625,7 +647,8 @@
       ],
       "index": 4,
       "history": "Uzina de vagoane din Arad construia material rulant pentru calea ferată. Producția de vagoane de marfă și de călători era o specializare veche a orașului.",
-      "titleTax": 380
+      "titleTax": 380,
+      "branch": "transport"
     },
     {
       "id": "national_24",
@@ -650,7 +673,8 @@
       ],
       "index": 1,
       "history": "Pe platforma timișoreană Solventul se produceau solvenți și alte produse petrochimice. În anii ’90, combinatul a traversat declinul industriei locale.",
-      "titleTax": 380
+      "titleTax": 380,
+      "branch": "chimie"
     },
     {
       "id": "national_25",
@@ -670,7 +694,8 @@
       ],
       "index": 7,
       "history": "Uzina din Craiova a rezultat din cooperarea româno-franceză cu Citroën. În anii ’80 producea automobilele Oltcit, inclusiv modelul Club.",
-      "titleTax": 300
+      "titleTax": 300,
+      "branch": "transport"
     },
     {
       "id": "national_26",
@@ -690,7 +715,8 @@
       ],
       "index": 21,
       "history": "Frigiderele Arctic fabricate la Găești erau prezente în gospodăriile românești din anii ’80. Uzina producea și pentru export.",
-      "titleTax": 300
+      "titleTax": 300,
+      "branch": "electrotehnică"
     },
     {
       "id": "national_27",
@@ -710,7 +736,8 @@
       ],
       "index": 15,
       "history": "Întreprinderea Autobuzul din București fabrica autobuze și troleibuze pentru transportul urban. În anii ’90 a purtat numele Rocar.",
-      "titleTax": 300
+      "titleTax": 300,
+      "branch": "transport"
     },
     {
       "id": "national_28",
@@ -730,7 +757,8 @@
       ],
       "index": 27,
       "history": "Complexul comercial Bucur Obor deservea cartierele din estul Bucureștiului. În anii ’80, raioanele magazinului completau comerțul din zona pieței Obor.",
-      "titleTax": 300
+      "titleTax": 300,
+      "branch": "servicii"
     },
     {
       "id": "national_29",
@@ -750,7 +778,8 @@
       ],
       "index": 26,
       "history": "La Timișoara, fabrica Kandia producea ciocolată și bomboane. În anii ’90, marca a continuat tradiția locală a produselor zaharoase.",
-      "titleTax": 300
+      "titleTax": 300,
+      "branch": "servicii"
     },
     {
       "id": "national_30",
@@ -770,7 +799,8 @@
       ],
       "index": 31,
       "history": "Electromotor era una dintre întreprinderile electrotehnice ale Timișoarei. Motoarele electrice produse aici echipau instalații și utilaje industriale.",
-      "titleTax": 180
+      "titleTax": 180,
+      "branch": "electrotehnică"
     },
     {
       "id": "national_31",
@@ -790,7 +820,8 @@
       ],
       "index": 8,
       "history": "Magazinul universal Bega era un reper comercial al centrului Timișoarei. În anii ’80, timișorenii găseau aici îmbrăcăminte și bunuri pentru casă.",
-      "titleTax": 180
+      "titleTax": 180,
+      "branch": "servicii"
     },
     {
       "id": "national_32",
@@ -810,7 +841,8 @@
       ],
       "index": 9,
       "history": "La Câmpia Turzii, laminarea și tragerea sârmei alimentau producția de cabluri și articole din oțel. Întreprinderea avea un rol central în economia orașului.",
-      "titleTax": 180
+      "titleTax": 180,
+      "branch": "metalurgie"
     },
     {
       "id": "national_33",
@@ -830,7 +862,8 @@
       ],
       "index": 33,
       "history": "La Fieni, calcarul era transformat în clincher și apoi măcinat pentru obținerea cimentului. Fabrica aproviziona sectorul construcțiilor.",
-      "titleTax": 180
+      "titleTax": 180,
+      "branch": "construcții"
     }
   ]
 }

@@ -125,6 +125,7 @@ const app = {
       return;
     }
     $('online-title').textContent = expansion === 'national' ? 'PRIVATIZAREA NAȚIONALĂ · JOC ONLINE' : expansion ? 'MAREA PRIVATIZARE · JOC ONLINE' : 'JOC ONLINE';
+    this.online.marketEnabled = localStorage.getItem('privatizare.personalMarket') !== 'off';
     this.onlineView.mode = expansion || 'classic';
     this.requestLandscape();
     this.show('online');
@@ -152,7 +153,7 @@ const app = {
   startLocal(setup, money, time, diceCount = 1, boardLayout = 'old', rapidMode = false) {
     sound.unlock();
     this.requestLandscape();
-    this.game.startGame(setup, money, time, diceCount, boardLayout, rapidMode);
+    this.game.startGame(setup, money, time, diceCount, boardLayout, rapidMode, localStorage.getItem('privatizare.personalMarket') !== 'off');
     this.gameScreen.setLayout(this.game.boardLayout);
     this.gameScreen.board.resetPawns();   // joc nou: pionii pornesc instant de la start
     this.enterGame(false, true);

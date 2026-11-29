@@ -660,3 +660,14 @@ input { -webkit-user-select: text; user-select: text; }
 
 /* butonul de sunet e fix în colțul stânga-sus: bara de sus pornește mai la dreapta */
 .subbar { padding-left: 66px; }
+#market-banner {
+  position: fixed; z-index: 55; top: calc(env(safe-area-inset-top) + 3rem); right: max(.5rem, env(safe-area-inset-right)); width: min(25rem, 45vw);
+  padding: .55rem .75rem; pointer-events: none; border-radius: .6rem;
+  background: #28241af5; border: 1px solid #e4bf69; color: #fff6df; font-size: .86rem;
+}
+.hud-money .rate-low { color: #97eba8; }
+.hud-money .rate-high { color: #ffb061; }
+
+.bypass-die { text-align: center; font: 4.5rem/1.2 system-ui, sans-serif; animation: bypass-roll .65s ease-out; }
+@keyframes bypass-roll { from { transform: rotate(-180deg) scale(.55); } to { transform: rotate(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .bypass-die { animation: none; } }
