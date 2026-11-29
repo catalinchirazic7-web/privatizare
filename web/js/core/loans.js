@@ -71,13 +71,15 @@ export function reduceLoan(player, payment) {
 }
 
 export function foreclosureOffer(state, buyerId, actions) {
+  const buyer = state.players.find(p => p.id === buyerId);
+  if (!buyer) return null;
   let best = null;
   for (const debtor of state.players) {
     if (debtor.id === buyerId || !debtor.stateBailoutDebt || debtor.bailoutStartCount < debtor.bailoutDeadlineStarts) continue;
     for (const propertyId of debtor.stateBailoutCollateral) {
       if (debtor.ownedProperties[propertyId] == null) continue;
       const price = collateralValue(debtor, propertyId, actions);
-      if (!best || price > best.price) best = { buyerId, debtorId: debtor.id, propertyId, price };
+      if (price <= buyer.money && (!best || price > best.price)) best = { buyerId, debtorId: debtor.id, propertyId, price };
     }
   }
   return best;

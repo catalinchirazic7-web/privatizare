@@ -226,10 +226,16 @@ export function annexAffordable(money, price) {
  * „Slabă” = cel mai mic venit așteptat pe tură (chirie la nivelul actual × rata de vizită)
  * raportat la valoarea de vânzare. Se oprește când datoria e acoperită.
  */
-export function botFiscalAction(state, player) {
-  if (owesLuxury(state,player)) return {targetId:null};
-  const target = opponents(state,player.id).filter(p => owesLuxury(state,p)).sort((a,b)=>b.money-a.money)[0];
-  return target ? {targetId:target.id} : null;
+export function botFiscalAction(state, player, rng = Math.random) {
+  if (owesLuxury(state, player)) return rng() < 0.65 ? { targetId: null } : null;
+
+  const rivals = opponents(state, player.id).sort((a, b) => b.money - a.money);
+  const target = rivals.find(p => owesLuxury(state, p));
+  if (target) return rng() < 0.55 ? { targetId: target.id } : null;
+
+  const suspect = rivals.find(p => p.money >= 60000);
+  if (player.falseReportsCount === 0 && suspect && rng() < 0.10) return { targetId: suspect.id };
+  return null;
 }
 
 export function botLoanAmount(shortfall, approvedMax) {
@@ -243,7 +249,7 @@ export function botLiquidationSales(debtor, debt, actions, state, board, diceCou
   const botIdx = state.players.findIndex((p) => p.id === debtor.id);
   const ranked = Object.entries(debtor.ownedProperties).map(([propId, level]) => {
     const prop = actions[propId];
-    const income = effectiveRent(state, prop, level) * visitRate(state, botIdx, board, propId, diceCount);
+    const income = calculateRent(prop, level) * visitRate(state, botIdx, board, propId, diceCount);
     const value = wholeSaleValue(prop, level, debtor);
     const linked = Boolean(state.market && linksToPortfolio(debtor, actions, prop));
     return { propId, value, key: income / value, linked };

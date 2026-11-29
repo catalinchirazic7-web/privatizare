@@ -40,6 +40,9 @@ function withholdRent(state, owner, payerId, propertyId, gross, events) {
   statsFor(stats, propertyId).collected += amount;
   statsFor(stats, owner.id).collected += amount;
   events.push(`${owner.name} încasează net ${amount} ECU din chirie (${tax} ECU impozit ${rentTaxRate(state)}% în Fondul de Rezervă al Statului${repayment ? `, ${repayment} ECU rambursare credit` : ''}).`);
+  if (repayment > 0 && owner.stateBailoutDebt === 0) {
+    events.push(`Creditul lui ${owner.name} a fost stins integral, iar gajul a fost ridicat.`);
+  }
   return {
     stats, jackpotPool: state.jackpotPool + tax,
     rentReceipt: { payerId, ownerId: owner.id, amount, tax, taxRate: rentTaxRate(state), repayment, n: (state.rentReceipt?.n ?? 0) + 1 },

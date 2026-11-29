@@ -37,7 +37,7 @@ test('ANAF: opțiuni disponibile în funcție de masă, prag inclusiv, plată un
   g.anaf();
   assert.equal(g.currentPlayer.money,1100);
   g.currentPlayer.cumulativeRentProfit++;
-  assert.deepEqual(botFiscalAction(g.game,g.currentPlayer),{targetId:null});
+  assert.deepEqual(botFiscalAction(g.game,g.currentPlayer,()=>0),{targetId:null});
   g.anaf();
   assert.equal(g.currentPlayer.money,1045);
   assert.equal(g.game.jackpotPool,28);
@@ -46,13 +46,50 @@ test('ANAF: opțiuni disponibile în funcție de masă, prag inclusiv, plată un
   g.anaf();
   assert.equal(g.currentPlayer.money,1045);
 });
+test('Decizia ANAF a robotului respectă probabilitățile, pragul OUG și primul avertisment', () => {
+  const g = start();
+  const [bot, rival] = g.game.players;
+  const decide = roll => botFiscalAction(g.game, bot, () => roll);
+  bot.cumulativeRentProfit = 100000;
+  assert.deepEqual(decide(0.649), {targetId:null});
+  assert.equal(decide(0.65), null);
+  bot.luxuryTaxPaid = true;
+  decree(g, 'anaf_crackdown');
+  rival.cumulativeRentProfit = 60000;
+  assert.deepEqual(decide(0.549), {targetId:rival.id});
+  assert.equal(decide(0.55), null);
+  rival.luxuryTaxPaid = true;
+  rival.money = 60000;
+  assert.deepEqual(decide(0.099), {targetId:rival.id});
+  assert.equal(decide(0.10), null);
+  rival.money--;
+  assert.equal(decide(0), null);
+  rival.money++;
+  bot.falseReportsCount = 1;
+  assert.equal(decide(0), null);
+});
+
+test('Robotul își asumă riscul fiscal și predă tura după o singură decizie', () => {
+  const g = start();
+  const bot = g.currentPlayer;
+  bot.isBot = true;
+  bot.cumulativeRentProfit = 100000;
+  g.turnAwaitingEnd = true;
+  let calls = 0;
+  g.rng = () => { calls++; return 0.8; };
+  g.botNextAction();
+  assert.equal(calls, 1);
+  assert.notEqual(g.currentPlayer.id, bot.id);
+  assert.equal(g.game.players[0].luxuryTaxPaid, false);
+});
+
 test('Flagrant online: 15%, restul după rotunjire și protecție la intenții duplicate',()=>{
   const g=start();
   const [reporter,target]=g.game.players;
   target.money=101;
   target.cumulativeRentProfit=100001;
   const event=IntentCodec.decode(IntentCodec.encode({t:EV.ANAF,playerId:reporter.id,targetId:target.id,serial:0}));
-  assert.deepEqual(botFiscalAction(g.game,reporter),{targetId:target.id});
+  assert.deepEqual(botFiscalAction(g.game,reporter,()=>0),{targetId:target.id});
   assert.ok(applyEvent(g,event));
   assert.equal(applyEvent(g,event),false);
   assert.equal(g.game.players[1].money,86);

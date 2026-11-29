@@ -200,6 +200,19 @@ for (const [rate, affordable] of [[10, false], [-10, true]]) {
   });
 }
 
+test('Greva temporară nu schimbă ordinea lichidării proprietăților', () => {
+  const g = game('national', false);
+  const actions = { ...g.catalog.actions };
+  actions.national_1 = { ...actions.national_1, branch:'transport', titlePrice:5000, titleTax:2000 };
+  actions.national_2 = { ...actions.national_2, branch:'servicii', titlePrice:5000, titleTax:100 };
+  g.currentPlayer.ownedProperties = { national_1:0, national_2:0 };
+  g.currentPlayer.money = 0;
+  const sales = () => botLiquidationSales(g.currentPlayer, 100, actions, g.game, g.catalog.board);
+  assert.equal(sales()[0].propertyId, 'national_2');
+  g.game.activeEmergencyDecree = { id:'transport_strike', roundsRemaining:2 };
+  assert.equal(sales()[0].propertyId, 'national_2');
+});
+
 test('La randament egal, robotul vinde mai întâi titlul izolat doar cu piața activă', () => {
   for (const enabled of [true, false]) {
     const g = game('national', enabled);

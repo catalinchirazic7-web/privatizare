@@ -91,16 +91,37 @@ test('Chirie automată și prin faliment: 10% fond, până la 20% credit, restul
   assert.equal(g.currentPlayer.money, money+40600);
   assert.equal(g.game.bankMoney, bank+11600);
   assert.equal(g.currentPlayer.stateBailoutDebt, 150);
+  const notice = `Creditul lui ${g.currentPlayer.name} a fost stins integral, iar gajul a fost ridicat.`;
+  assert.ok(!g.game.history.includes(notice));
   g.game.players[1].money = 1000;
   charge(g, 2000);
   assert.ok(g.debt);
   g.settleDebt([]);
+  assert.equal(g.game.history.filter(line => line === notice).length, 1);
   assert.equal(g.game.jackpotPool, 6650);
   assert.equal(g.currentPlayer.money, money+40600+750);
   assert.equal(g.game.bankMoney, bank+11750);
   assert.equal(g.currentPlayer.stateBailoutDebt, 0);
   assert.equal(g.currentPlayer.recentIncomes.at(-1), 1000);
   assert.deepEqual(g.currentPlayer.stateBailoutCollateral, []);
+});
+
+test('Executarea oferă cea mai valoroasă garanție accesibilă, inclusiv la sold exact', () => {
+  const g = start();
+  secure(g);
+  assert.ok(g.borrow(30000));
+  const [debtor, buyer] = g.game.players;
+  debtor.bailoutStartCount = debtor.bailoutDeadlineStarts;
+  const offer = () => foreclosureOffer(g.game, buyer.id, g.catalog.actions);
+  const expensive = offer();
+  buyer.money = expensive.price - 1;
+  const affordable = offer();
+  assert.ok(affordable.price < expensive.price);
+  buyer.money = affordable.price;
+  assert.deepEqual(offer(), affordable);
+  buyer.money--;
+  assert.equal(offer(), null);
+  assert.equal(foreclosureOffer(g.game, 'absent', g.catalog.actions), null);
 });
 
 for (const amount of [10000, 30000]) test('Executare după cartonaș: recuperare și surplus pentru credit de '+amount, () => {

@@ -842,10 +842,6 @@ export class Game {
     }
     const p = this.currentPlayer;
     if (!p || !p.isBot) return false;
-    if (!d && this.boardLayout === 'national') {
-      const action = botFiscalAction(this.game,p);
-      if (action) return this.anaf(action.targetId);
-    }
     switch (d?.type) {
       case 'HANDOVER': this.acknowledgeHandover(); break;
       case 'LIQUIDATION_HANDOVER': this.acknowledgeLiquidation(); break;
@@ -873,8 +869,13 @@ export class Game {
       case 'CARD': this.dismissCard(); break;
       case 'DRAW': this.drawCard(); break;
       default:
-        if (this.turnAwaitingEnd) this.endTurn();
-        else this.roll(p.catalin
+        if (this.turnAwaitingEnd) {
+          if (this.boardLayout === 'national') {
+            const action = botFiscalAction(this.game, p, this.rng);
+            if (action) this.anaf(action.targetId);
+          }
+          this.endTurn();
+        } else this.roll(p.catalin
           ? catalinDice(this.game, this.game.players.indexOf(p), this.catalog.board, this.catalog.actions, this.diceCount, this.rng)
           : this.easyBotRoll(p));
     }
