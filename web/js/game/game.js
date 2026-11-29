@@ -249,6 +249,7 @@ export class Game {
       const prop = actions[o.propertyId];
       if (!prop) return null;
       const player = s.state.players.find(p => p.id === o.playerId);
+      if (o.annexIndex != null && !prop.annexes.some(a => a.index === o.annexIndex)) return null;
       const price = purchasePrice(s.state, player, prop, o.annexIndex ?? 0);
       const option =
         o.annexIndex == null
@@ -257,6 +258,22 @@ export class Game {
       return { playerId: o.playerId, propertyId: o.propertyId, option };
     };
     this.game = s.state;
+    if (s.boardLayout === 'national') {
+      const players = s.state.players.map(player => {
+        const obsolete = Object.entries(player.ownedProperties).filter(([id, level]) =>
+          actions[id] && level > actions[id].annexes.length);
+        if (!obsolete.length) return player;
+        const ownedProperties = { ...player.ownedProperties };
+        const paidPrices = { ...player.paidPrices };
+        for (const [id] of obsolete) {
+          ownedProperties[id] = actions[id].annexes.length;
+          if (paidPrices[id]) paidPrices[id] = Object.fromEntries(
+            Object.entries(paidPrices[id]).filter(([level]) => Number(level) <= ownedProperties[id]));
+        }
+        return { ...player, ownedProperties, ...(player.paidPrices && { paidPrices }) };
+      });
+      this.game = { ...s.state, players };
+    }
     this.currentIndex = s.currentIndex;
     this.diceCount = s.diceCount === 2 ? 2 : 1;   // salvările vechi au un singur zar
     this.easyMode = !!s.easyMode;                 // salvările vechi nu au mod ușor

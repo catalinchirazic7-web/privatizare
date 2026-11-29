@@ -17,13 +17,8 @@
         },
         {
           "name": "Laminorul de Tablă Groasă",
-          "profit": 2000,
+          "profit": 4000,
           "price": 16200
-        },
-        {
-          "name": "Furnalul Nr. 6",
-          "profit": 2000,
-          "price": 20200
         }
       ],
       "index": 28,
@@ -48,13 +43,8 @@
         },
         {
           "name": "Uzina de Presaj și Caroserii",
-          "profit": 1950,
+          "profit": 3850,
           "price": 15300
-        },
-        {
-          "name": "Linia de Montaj Dacia 1310",
-          "profit": 1900,
-          "price": 19000
         }
       ],
       "index": 0,
@@ -80,13 +70,8 @@
         },
         {
           "name": "Direcția Credite Preferențiale",
-          "profit": 1800,
+          "profit": 3600,
           "price": 14400
-        },
-        {
-          "name": "Tezaurul din Calea Victoriei",
-          "profit": 1800,
-          "price": 17800
         }
       ],
       "index": 16,
@@ -111,13 +96,8 @@
         },
         {
           "name": "Piscina de la Etajul 22",
-          "profit": 1700,
+          "profit": 3400,
           "price": 12400
-        },
-        {
-          "name": "Apartamentul Prezidențial",
-          "profit": 1700,
-          "price": 15300
         }
       ],
       "index": 34,
@@ -142,13 +122,8 @@
         },
         {
           "name": "Instalația de Cracare Catalitică",
-          "profit": 1950,
+          "profit": 3900,
           "price": 14200
-        },
-        {
-          "name": "Terminalul Petrolier Maritim",
-          "profit": 1950,
-          "price": 17700
         }
       ],
       "index": 5,
@@ -174,13 +149,8 @@
         },
         {
           "name": "Laminorul de Aluminiu",
-          "profit": 1800,
+          "profit": 3600,
           "price": 13300
-        },
-        {
-          "name": "Hala de Electroliză",
-          "profit": 1800,
-          "price": 16500
         }
       ],
       "index": 19,
@@ -205,13 +175,8 @@
         },
         {
           "name": "Abatorul și Mezelăria",
-          "profit": 1550,
+          "profit": 3250,
           "price": 12500
-        },
-        {
-          "name": "Complexul Zootehnic Beregsău",
-          "profit": 1700,
-          "price": 15600
         }
       ],
       "index": 11,
@@ -236,13 +201,8 @@
         },
         {
           "name": "Instalația PVC",
-          "profit": 1650,
+          "profit": 3300,
           "price": 13100
-        },
-        {
-          "name": "Combinatul de Piroliză",
-          "profit": 1650,
-          "price": 16400
         }
       ],
       "index": 22,
@@ -267,13 +227,8 @@
         },
         {
           "name": "Telecabina Postăvaru",
-          "profit": 1500,
+          "profit": 2950,
           "price": 11900
-        },
-        {
-          "name": "Complexul Hotelier Alpin",
-          "profit": 1450,
-          "price": 14800
         }
       ],
       "index": 30,
@@ -298,13 +253,8 @@
         },
         {
           "name": "Macaralele Portic",
-          "profit": 1750,
+          "profit": 3500,
           "price": 13700
-        },
-        {
-          "name": "Docul Uscat 150.000 TDW",
-          "profit": 1750,
-          "price": 17200
         }
       ],
       "index": 20,

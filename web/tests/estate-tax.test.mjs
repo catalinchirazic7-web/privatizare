@@ -78,20 +78,20 @@ for(let p=1;p<=6;p++) test('Bypass cu zar '+p+' inclusiv în prezența altui juc
 test('Impozitul datorat se fixează înainte de lichidare și se achită o singură dată', () => {
   for(const bypass of [true,false]) {
     const g=arrival();
-    g.currentPlayer.ownedProperties={national_1:4};
+    g.currentPlayer.ownedProperties={national_1:3};
     g.currentPlayer.money=0;
     g.rng=()=>0.99;
     const bank=g.game.bankMoney;
     g.chooseHouse(bypass);
     if(bypass) g.acknowledgeHouse();
     g.acknowledgeLiquidation();
-    const debt=bypass?3740:620;
+    const debt=bypass?2530:420;
     assert.equal(g.activeDialog.debt.amount,debt);
     assert.equal(g.game.bankMoney,bank);
-    g.settleDebt([{propertyId:'national_1',annexIndex:4}]);
+    g.settleDebt([{propertyId:'national_1',annexIndex:3}]);
     assert.equal(g.debt,null);
-    assert.equal(g.currentPlayer.money,16160-debt);
-    assert.equal(g.game.bankMoney,bank-16160+debt);
+    assert.equal(g.currentPlayer.money,12960-debt);
+    assert.equal(g.game.bankMoney,bank-12960+debt);
     assert.equal(g.currentPlayer.skipTurns,bypass?0:3);
   }
 });

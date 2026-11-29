@@ -12,12 +12,12 @@ const catalog = buildCatalog(...['board', 'actions', 'cards', 'board_new', 'mare
   .map(name => readData(name + '.json')));
 const seats = [{ name: 'Ana', colorKey: 'ROSU' }, { name: 'Dan', colorKey: 'ALBASTRU' }];
 
-test('33 de titluri naționale la pragurile aprobate și chiriile aprobate pe fiecare nivel și prețurile celor 100 de anexe', () => {
+test('33 de titluri naționale la pragurile aprobate și chiriile aprobate pe fiecare nivel și prețurile celor 90 de anexe', () => {
   const { actions, board } = catalog.national;
-  const tiers = [[3,5000,4], [3,4500,4], [4,4000,4], [4,3500,3],
+  const tiers = [[3,5000,3], [3,4500,3], [4,4000,3], [4,3500,3],
     [5,3000,3], [5,2500,3], [5,2000,2], [4,1000,2]];
   assert.equal(board.filter(tile => actions[tile.propertyId]).length, 33);
-  assert.equal(Object.values(actions).flatMap(prop => prop.annexes).length, 100);
+  assert.equal(Object.values(actions).flatMap(prop => prop.annexes).length, 90);
   const finals = new Set();
   let id = 1;
   for (const [count, title, levels] of tiers) {
@@ -126,4 +126,32 @@ test('TELEX național actualizează beneficiarul fără a modifica efectele făr
     });
     if (original.effects.every(effect => !effect.propertyId)) assert.equal(card, original);
   }
+});
+
+test('Cele zece firme ajung la chiria finală după anexa a treia', () => {
+  const finals = [8000,7650,7350,6950,7700,7200,6500,6600,5950,6850];
+  finals.forEach((rent, i) => {
+    const prop = catalog.national.actions['national_' + (i + 1)];
+    assert.equal(nextAnnex(prop,3), null);
+    assert.equal(calculateRent(prop,3), rent);
+  });
+});
+
+test('Reluarea unei salvări vechi cu nivelul sau oferta 4 păstrează jocul funcțional', () => {
+  const g = new Game(catalog);
+  g.startGame(seats, null, null, 1, 'national');
+  const s = g.snapshot();
+  const player = s.state.players[0];
+  player.ownedProperties = {national_1:4, national_2:3};
+  player.paidPrices = {national_1:{0:5000,1:8600,2:12300,3:16200,4:20200}};
+  s.offer = {playerId:player.id,propertyId:'national_2',annexIndex:4};
+  s.turnAwaitingEnd = true;
+  g.restore(s,null);
+  assert.equal(g.offer,null);
+  assert.equal(g.currentPlayer.ownedProperties.national_1,3);
+  assert.equal(g.currentPlayer.paidPrices.national_1[4],undefined);
+  assert.equal(g.currentPlayer.paidPrices.national_1[3],16200);
+  assert.equal(g.currentPlayer.money,player.money);
+  g.endTurn();
+  assert.equal(g.currentIndex,1);
 });
