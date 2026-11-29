@@ -109,6 +109,7 @@ export const IntentCodec = {
     const o = { p: e.playerId, t: INTENT_KEY[e.t] };
     switch (e.t) {
       case EV.ANAF: o.target = e.targetId; o.serial = e.serial; break;
+      case EV.PREPAY: o.amount = e.amount; o.expectedDebt = e.expectedDebt; break;
       case EV.LOAN: o.amount = e.amount; break;
       case EV.FORECLOSE: o.accept = e.accept; o.prop = e.propertyId; break;
       case EV.ROLL: o.v = e.value; if (e.dice) o.d = e.dice; break;   // d: cele două zaruri, doar la jocul cu 2 zaruri
@@ -129,6 +130,10 @@ export const IntentCodec = {
       if (typeof p !== 'string' || !t) return null;
       switch (t) {
         case EV.ANAF: return Number.isInteger(o.serial) && (o.target === null || typeof o.target === 'string') ? {t,playerId:p,targetId:o.target,serial:o.serial} : null;
+        case EV.PREPAY:
+          if (o.amount === undefined && o.expectedDebt === undefined) return { t, playerId:p };
+          if (!Number.isSafeInteger(o.amount) || o.amount < 1 || !Number.isSafeInteger(o.expectedDebt) || o.expectedDebt < o.amount) return null;
+          return { t, playerId:p, amount:o.amount, expectedDebt:o.expectedDebt };
         case EV.LOAN: return Number.isInteger(o.amount) && o.amount >= 10000 && o.amount <= 125000 && o.amount % 1000 === 0 ? { t, playerId: p, amount: o.amount } : null;
         case EV.FORECLOSE: return typeof o.accept === 'boolean' && typeof o.prop === 'string' ? { t, playerId: p, accept: o.accept, propertyId: o.prop } : null;
         case EV.ROLL: {

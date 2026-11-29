@@ -267,8 +267,12 @@ export class GameScreen {
     $('btn-bank-balance').addEventListener('click', () => {
       const player = this.loanViewer();
       if (!player?.stateBailoutDebt) return;
-      this.viewedId = player.id;
-      this.$('drawer').hidden = false;
+      this.repaymentDialogState = [player.id, player.money, player.stateBailoutDebt, this.myTurn].join('|');
+      this.openModal('bank:repayment', this.dialogBox({
+        title: 'Vrei să rambursezi anticipat creditul?',
+        body: [this.loanPanel(player)],
+        actions: [el('button', {class:'btn ghost', text:'Închide', onclick:() => { this.closeModal(); this.render(); }})],
+      }));
       this.render();
     });
     $('btn-anaf').addEventListener('click', () => this.openAnaf());
@@ -575,7 +579,10 @@ export class GameScreen {
     }
     const eligible = g.boardLayout === 'national' && current && !current.isBot && this.myTurn &&
       !g.isOver && !g.activeDialog && current.money < 10000 && !current.stateBailoutDebt;
-    if (this.modalKey?.startsWith('bank:') && (!eligible || current.id !== this.bankDialogPlayer)) this.closeModal();
+    if (this.modalKey === 'bank:repayment') {
+      const viewer = this.loanViewer();
+      if (!viewer || g.isOver || this.repaymentDialogState !== [viewer.id, viewer.money, viewer.stateBailoutDebt, this.myTurn].join('|')) this.closeModal();
+    } else if (this.modalKey?.startsWith('bank:') && (!eligible || current.id !== this.bankDialogPlayer)) this.closeModal();
     if (this.modalKey !== 'abandon') this.renderDialog(dialog);
     const loanViewer = this.loanViewer();
     const balance = this.$('btn-bank-balance');
@@ -1302,9 +1309,27 @@ export class GameScreen {
 
   loanPanel(player) {
     const g = this.game;
-    if (player.stateBailoutDebt) return el('div', {},
-      el('p', { text: `Credit: ${ecu(player.stateBailoutDebt)} · START ${player.bailoutStartCount}/${player.bailoutDeadlineStarts}${player.bailoutStartCount >= player.bailoutDeadlineStarts ? ' · Restanță' : ''}. Gaj: ${player.stateBailoutCollateral.map(id => g.catalog.actions[id].name).join(', ')}.` }),
-      el('button', { class: 'btn ghost small', text: 'Rambursează integral', disabled: player.isBot || !this.myTurn || g.bankClient()?.id !== player.id || player.money < player.stateBailoutDebt, onclick: () => g.prepay() }));
+    if (player.stateBailoutDebt) {
+      const panel = el('div', {},
+        el('p', { text: `Credit: ${ecu(player.stateBailoutDebt)} · START ${player.bailoutStartCount}/${player.bailoutDeadlineStarts}${player.bailoutStartCount >= player.bailoutDeadlineStarts ? ' · Restanță' : ''}. Gaj: ${player.stateBailoutCollateral.map(id => g.catalog.actions[id].name).join(', ')}.` }));
+      const limit = Math.min(player.money, player.stateBailoutDebt);
+      if (player.isBot || !this.myTurn || g.bankClient()?.id !== player.id || limit < 1) return panel;
+      const previous = this.repaymentSelection;
+      const initial = previous?.id === player.id && previous.debt === player.stateBailoutDebt ? previous.amount : 1000;
+      const slider = el('input', {type:'range', min:1, max:limit, step:1, value:Math.min(limit, initial), 'aria-label':'Sumă de rambursat în ECU'});
+      const preview = el('span');
+      const refresh = () => {
+        const amount = Number(slider.value);
+        this.repaymentSelection = {id:player.id, debt:player.stateBailoutDebt, amount};
+        preview.textContent = `Rambursare: ${ecu(amount)} · Rest de plată: ${ecu(player.stateBailoutDebt - amount)}`;
+      };
+      slider.addEventListener('input', refresh);
+      refresh();
+      panel.append(el('label', {}, preview, slider),
+        el('button', {class:'btn primary small', text:'Rambursează suma aleasă', onclick:() => g.prepay(Number(slider.value), player.stateBailoutDebt)}),
+        el('button', {class:'btn ghost small', text:'Rambursează integral', disabled:limit < player.stateBailoutDebt, onclick:() => g.prepay(player.stateBailoutDebt, player.stateBailoutDebt)}));
+      return panel;
+    }
     const slider = el('input', { type: 'range', min: 10000, max: 125000, step: 1000, value: this.loanSelection ?? 10000, 'aria-label': 'Suma solicitată în ECU' });
     const label = el('span');
     const feedback = el('p', { 'aria-live': 'polite' });

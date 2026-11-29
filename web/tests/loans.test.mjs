@@ -235,3 +235,24 @@ test('Credit în lichidare și alegerea robotului; exclus din celelalte moduri',
     assert.equal(classic.currentPlayer.stateBailoutDebt,undefined);
   }
 });
+
+test('Rambursarea parțială online păstrează gajul și respinge plățile duplicate', () => {
+  const g = start();
+  secure(g);
+  assert.ok(g.borrow(10000));
+  g.currentPlayer.money = 4000;
+  const bank = g.game.bankMoney;
+  const event = {t:EV.PREPAY, playerId:g.currentPlayer.id, expectedDebt:11750, amount:3321};
+  for (const invalid of [0, -5, 1.5, 4001, 11751]) assert.equal(g.prepay(invalid), false);
+  assert.ok(send(g, event));
+  assert.equal(send(g, event), false);
+  assert.equal(g.currentPlayer.money, 679);
+  assert.equal(g.game.bankMoney, bank + 3321);
+  const restored = resume(g);
+  assert.equal(restored.currentPlayer.stateBailoutDebt, 8429);
+  assert.deepEqual(restored.currentPlayer.stateBailoutCollateral, ['national_2']);
+  restored.currentPlayer.money = 8429;
+  assert.ok(restored.prepay(8429));
+  assert.equal(restored.currentPlayer.stateBailoutDebt, 0);
+  assert.deepEqual(restored.currentPlayer.stateBailoutCollateral, []);
+});

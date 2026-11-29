@@ -16,7 +16,7 @@ export function applyEvent(vm, event, dieFor = (e) => e.value) {
   // Datornicul lichidează chiar dacă nu e la rând (ex. contribuție TELEX primită de la el).
   if (event.t === EV.LOAN || event.t === EV.PREPAY) {
     if (vm.bankClient()?.id !== event.playerId) return false;
-    return event.t === EV.LOAN ? vm.borrow(event.amount) : vm.prepay();
+    return event.t === EV.LOAN ? vm.borrow(event.amount) : vm.prepay(event.amount, event.expectedDebt);
   }
   const isDebtorAction = (event.t === EV.SELL || event.t === EV.BANKRUPT);
   if (isDebtorAction) {

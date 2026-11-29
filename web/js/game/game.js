@@ -240,15 +240,17 @@ export class Game {
     return true;
   }
 
-  prepay() {
+  prepay(requested, expectedDebt) {
     const p = this.bankClient();
-    if (!p?.stateBailoutDebt || p.money < p.stateBailoutDebt) return false;
-    if (this.guestSend(id => ({ t: EV.PREPAY, playerId: id }))) return true;
+    if (!p?.stateBailoutDebt || (expectedDebt !== undefined && expectedDebt !== p.stateBailoutDebt)) return false;
+    const payment = requested === undefined ? p.stateBailoutDebt : requested;
+    if (!Number.isSafeInteger(payment) || payment <= 0 || payment > Math.min(p.money, p.stateBailoutDebt)) return false;
+    if (this.guestSend(id => ({ t: EV.PREPAY, playerId: id, amount: payment, expectedDebt: p.stateBailoutDebt }))) return true;
     const next = { ...p };
-    const amount = reduceLoan(next, p.stateBailoutDebt);
+    const amount = reduceLoan(next, payment);
     next.money -= amount;
     this.game = { ...this.game, players: this.game.players.map(q => q.id === p.id ? next : q),
-      bankMoney: this.game.bankMoney + amount, history: [...this.game.history, `${p.name} a rambursat anticipat ${amount} ECU. Gajul a fost ridicat.`] };
+      bankMoney: this.game.bankMoney + amount, history: [...this.game.history, `${p.name} a rambursat anticipat ${amount} ECU. ${next.stateBailoutDebt ? `Rest de plată: ${next.stateBailoutDebt} ECU.` : 'Gajul a fost ridicat.'}`] };
     this.emit();
     return true;
   }
