@@ -4,7 +4,7 @@
 
 import { calculateRent, wholeSaleValue } from './actions.js';
 import { TILE } from './model.js';
-import { statsFor } from './turnEngine.js';
+import { linksToPortfolio } from './market.js';
 
 export const BUY_THRESHOLD = 50;
 export const MIN_SAFETY_BUFFER = 300;
@@ -144,7 +144,7 @@ export function analyzeSituation(state, botIdx, board, actions, diceCount = 1) {
 export function utilityScore({ state, botIdx, board, actions, propertyId, option, diceCount = 1 }) {
   const me = state.players[botIdx];
   const prop = actions[propertyId];
-  const price = option.type === 'TITLE' ? prop.titlePrice : option.annex.price;
+  const price = option.type === 'TITLE' ? (option.price ?? prop.titlePrice) : option.annex.price;
   const sit = analyzeSituation(state, botIdx, board, actions, diceCount);
   const reject = (why) => ({ score: 0, hardReject: true, reasons: [why], situation: sit });
 
@@ -206,7 +206,7 @@ export function utilityScore({ state, botIdx, board, actions, propertyId, option
 export function botDecideBuy(args) {
   const { state, botIdx, actions, propertyId, option } = args;
   const me = state.players[botIdx];
-  if (option.type === 'TITLE') return me.money >= actions[propertyId].titlePrice;
+  if (option.type === 'TITLE') return me.money >= (option.price ?? actions[propertyId].titlePrice);
   return annexAffordable(me.money, option.annex.price);
 }
 
@@ -233,8 +233,9 @@ export function botLiquidationSales(debtor, debt, actions, state, board, diceCou
     const prop = actions[propId];
     const income = calculateRent(prop, level) * visitRate(state, botIdx, board, propId, diceCount);
     const value = wholeSaleValue(prop, level, debtor);
-    return { propId, value, key: income / value };
-  }).sort((a, b) => a.key - b.key);
+    const linked = Boolean(state.market && linksToPortfolio(debtor, actions, prop));
+    return { propId, value, key: income / value, linked };
+  }).sort((a, b) => a.key - b.key || Number(a.linked) - Number(b.linked));
 
   const sales = [];
   for (const { propId, value } of ranked) {

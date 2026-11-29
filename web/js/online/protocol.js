@@ -137,7 +137,9 @@ export const IntentCodec = {
             return { t, playerId: p, tile: o.tile, count: o.count };
           }
           return { t, playerId: p, tile: o.tile };
-        case EV.SELL: return { t, playerId: p, propertyId: o.prop, annexIndex: o.ax ?? null };
+        case EV.SELL:
+          if (typeof o.prop !== 'string' || (o.ax != null && !Number.isInteger(o.ax))) return null;
+          return { t, playerId: p, propertyId: o.prop, annexIndex: o.ax ?? null };
         default: return { t, playerId: p };
       }
     } catch {
@@ -256,7 +258,7 @@ function decodePlayer(o) {
     catalin: o.cat === true,
     easy: o.easy === true,
     annexRecovery: o.ar === true,
-    houseSince: o.hs ?? 0,
+    houseSince: o.hs ?? -1,
     ownedProperties: { ...o.own },
     ...(o.rate != null && { rataInflatieJucator: o.rate }),
     ...(o.rc && { recallPending: true }), ...(o.paid && { paidPrices: o.paid }),

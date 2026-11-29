@@ -54,7 +54,7 @@ const SPECIAL = {
   BANK: ['🏦', C.TEAL, 'BANCA'],
   BANK_DIVIDEND: ['💰', C.GOLD, 'DIVIDENDE'],
   CASA: ['🛋', C.MINT, 'CASA DE ODIHNĂ'],
-  SALA: ['👔', C.SLATE, 'SALA CONSFAȚUIRI'],
+  SALA: ['👔', C.SLATE, 'SALA CONSFĂTUIRI'],
   RECHEMAT: ['↩', C.RUST, 'RECHEMAT URGENT'],
 };
 
@@ -94,5 +94,6 @@ export function tileVisual(tile, actions) {
 }
 
 export function tileHint(tile) {
+  if (tile.type === 'CASA' && tile.estateTax) return 'Alegi între 3 ture de odihnă (impozit 1%) sau bypass cu zarul (1–6%).';
   return tile.type === 'PROPERTY' ? null : HINT[tile.type] ?? null;
 }

@@ -99,3 +99,21 @@ for (const [mode, dice, rapid] of [['national', 1, false], ['nationalRapid', 1, 
     }
   });
 }
+
+test('TELEX național actualizează beneficiarul fără a modifica efectele fără proprietate', () => {
+  const data = ['board', 'actions', 'cards', 'board_new', 'marea', 'national'].map(name => readData(name + '.json'));
+  // O poziție specială fără propertyId nu poate deveni cheie pentru efectele de bancă.
+  data[5].properties[0].index = catalog.national.board.findIndex(tile => tile.type === 'CASA');
+  const c = buildCatalog(...data);
+  for (const original of c.telex) {
+    const card = c.national.telex.find(item => item.id === original.id || item.id === 'national_' + original.id);
+    if (original.targetCompanyId && card !== original) {
+      assert.equal(card.targetCompanyId, card.effects.find(effect => effect.propertyId).propertyId);
+      assert.ok(c.national.actions[card.targetCompanyId]);
+    }
+    original.effects.forEach((effect, i) => {
+      if (!effect.propertyId) assert.deepEqual(card.effects[i], effect);
+    });
+    if (original.effects.every(effect => !effect.propertyId)) assert.equal(card, original);
+  }
+});

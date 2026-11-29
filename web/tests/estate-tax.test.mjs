@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+﻿import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
 import { estateTax, estateValue } from '../js/core/actions.js';
@@ -132,4 +132,49 @@ test('Oaspetele alege bypass, gazda calculează zarul și ambele dispozitive pri
   assert.deepEqual(h.game.bypassNotice,client.game.bypassNotice);
   client.acknowledgeHouse();
   assert.ok(!h.activeDialog);
+});
+
+test('Patrimoniul ignoră titlurile absente și selectează anexele după index', () => {
+  const prop = {titlePrice: 1000, annexes: [{index: 2, price: 700}, {index: 1, price: 400}]};
+  assert.equal(estateValue({ownedProperties: {obsolete: 1, firm: 1}}, {firm: prop}), 1400);
+});
+
+test('Ieșirea din Casă șterge vechea ordine de așteptare, iar revenirea permite bypass', () => {
+  const g = arrival();
+  g.chooseHouse(false);
+  const p = g.currentPlayer;
+  assert.ok(p.houseSince > 0);
+  g.game = g.engine.moveBy(g.game, 0, 1).state;
+  assert.equal(g.currentPlayer.houseSince, -1);
+  g.game = g.engine.moveBy(g.game, 0, -1).state;
+  assert.ok(g.chooseHouse(true));
+  assert.equal(g.engine.isWaitingAtHouse(g.game, 0), false);
+});
+for (const bypass of [false, true]) test('Abandon cu impozitul deschis, bypass=' + bypass, () => {
+  const g = arrival();
+  if (bypass) g.chooseHouse(true);
+  const id = g.currentPlayer.id;
+  assert.equal(g.game.houseTax.playerId, id);
+  assert.ok(g.abandon(id));
+  assert.equal(g.game.houseTax, null);
+  assert.notEqual(g.currentPlayer.id, id);
+  assert.ok(!g.activeDialog?.type.startsWith('HOUSE_'));
+});
+
+test('O intenție de vânzare repetată nu vinde altă anexă și nu blochează următoarea decizie', () => {
+  const g = arrival();
+  g.currentPlayer.money = 0;
+  g.currentPlayer.ownedProperties.national_33 = 2;
+  g.chooseHouse(true);
+  g.acknowledgeHouse();
+  // Forțăm o datorie mai mare decât valoarea primei anexe vândute.
+  g.debt = {debtorId:g.currentPlayer.id, amount:1000, creditorId:null, reason:'taxă'};
+  g.acknowledgeLiquidation();
+  const sell = {t:EV.SELL, playerId:g.currentPlayer.id, propertyId:'national_33', annexIndex:2};
+  assert.ok(applyEvent(g,sell));
+  const cash = g.currentPlayer.money;
+  assert.equal(applyEvent(g,sell),false);
+  assert.equal(g.currentPlayer.money,cash);
+  assert.equal(g.currentPlayer.ownedProperties.national_33,1);
+  assert.ok(applyEvent(g,{...sell,annexIndex:1}));
 });

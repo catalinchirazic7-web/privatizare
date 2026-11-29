@@ -328,7 +328,7 @@ export class Game {
       position: GameRules.START_POSITION,
       ownedProperties: {},
       skipTurns: 0,
-      houseSince: 0,
+      houseSince: -1,
       ...(this.useMarket && { rataInflatieJucator: 0 }),
       isBot: !!s.isBot,
       catalin: !!s.isBot && !!s.catalin,   // CatalinRobot: robot cu zarul în favoarea lui
@@ -443,6 +443,15 @@ export class Game {
     return purchasePrice(this.game, player, prop, level);
   }
 
+  marketPrices() {
+    if (!this.game?.market || !this.currentPlayer?.rataInflatieJucator) return null;
+    return this.catalog.board.map(tile => {
+      const prop = this.catalog.actions[tile.propertyId];
+      if (!prop || this.engine.ownerOf(this.game, prop.id)) return null;
+      return this.priceFor(prop, 0);
+    });
+  }
+
   remainingAnnexes() {
     const o = this.offer;
     if (!this.rapidMode || o?.option.type !== 'ANNEX' || !this.game) return [];
@@ -460,7 +469,7 @@ export class Game {
     if (!Number.isInteger(count) || count < 1 || count > remaining.length) return false;
     const annexes = remaining.slice(0, count);
     const offer = this.offer;
-    if (this.isGuest && this.game.market) {
+    if (this.isGuest && this.boardLayout === 'national') {
       this.guestSend(id => ({ t: EV.BUY, playerId: id, tile: this.tileOf(offer.propertyId), count }));
       return true;
     }
@@ -798,6 +807,7 @@ export class Game {
     this.game = {
       ...game,
       players,
+      ...(current?.id === playerId || game.houseTax?.playerId === playerId ? { houseTax: null } : {}),
       bankMoney: game.bankMoney + leaving.money,
       history: [...game.history, `${leaving.name} a abandonat partida.`],
     };

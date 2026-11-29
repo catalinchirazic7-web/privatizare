@@ -97,7 +97,7 @@ function openAbout(app) {
     el('p', { text: 'Joc de societate românesc, pentru tineret și adulți. Se joacă în 2–4 persoane.' }),
     el('p', { html: '<strong>Proiect independent realizat de Chirazic Catalin</strong>' }),
     el('p', { class: 'muted', text: 'Contact: catalinchirazic7@gmail.com' }),
-    el('p', { class: 'muted', text: 'Versiune 1.13 (web)' }),
+    el('p', { class: 'muted', text: 'Versiune 1.14 (web)' }),
     el('div', { class: 'actions' }, el('button', { class: 'btn primary', type: 'button', text: 'Închide', onclick: closeModal })),
   ));
 }
@@ -218,7 +218,7 @@ export class SetupView {
           title: c.name,
           onclick: () => {
             // dacă pionul e al altui loc, schimbăm între ele
-            const other = this.active().find((s, j) => j !== i && s.colorKey === c.key);
+            const other = this.seats.find((s, j) => j !== i && s.colorKey === c.key);
             if (other) other.colorKey = seat.colorKey;
             seat.colorKey = c.key;
             this.render();
@@ -293,7 +293,8 @@ export class OnlineMenuView {
     const modes = $('online-mode');
     clear(modes);
     for (const [key, m] of Object.entries(ROOM_MODES)) {
-      if ((m.layout === 'national') !== (ctl?.boardLayout === 'national')) continue;
+      if (ctl?.boardLayout === 'national' && m.layout !== 'national') continue;
+      if (ctl?.boardLayout === 'marea' && m.layout === 'national') continue;
       modes.append(el('button', {
         class: `btn chip ${key === this.mode ? 'chip-on' : ''}`, type: 'button', text: m.label,
         onclick: () => { this.mode = key; this.render(); },
@@ -304,6 +305,10 @@ export class OnlineMenuView {
     if (ctl?.busy && !this.lastBusy) {
       clearTimeout(this.timeout);
       this.timeout = setTimeout(() => ctl.timeoutIfBusy(), CONNECT_TIMEOUT_MS);
+    }
+    if (!ctl?.busy) {
+      clearTimeout(this.timeout);
+      this.timeout = null;
     }
     this.lastBusy = !!ctl?.busy;
     this.update();
@@ -321,6 +326,8 @@ export class OnlineMenuView {
     sound.unlock();
     this.app.requestLandscape();
     this.error('');
+    this.controller.marketEnabled = ROOM_MODES[this.mode].layout === 'national'
+      && localStorage.getItem('privatizare.personalMarket') !== 'off';
     this.controller.createRoom($('online-name').value, this.color, this.mode);
   }
 
@@ -343,7 +350,7 @@ export function renderLobby(app) {
   const info = ctl.info;
   $('lobby-code').textContent = ctl.code ?? '----';
   $('lobby-mode').hidden = false;
-  $('lobby-mode').textContent = ROOM_MODES[info?.mode ?? 'classic'].label;
+  $('lobby-mode').textContent = ROOM_MODES[info?.mode ?? 'classic']?.label ?? (info?.mode ?? 'Clasic');
   $('lobby-invite').textContent = 'Spune-le prietenilor acest cod ca să intre la masă.';
   const seats = $('lobby-seats');
   clear(seats);
@@ -352,7 +359,7 @@ export function renderLobby(app) {
     if (p) {
       const role = { [RoomRole.HOST]: 'Gazdă', [RoomRole.GUEST]: 'Oaspete', [RoomRole.BOT]: 'Robot' }[p.role];
       seats.append(el('div', { class: 'lobby-seat' },
-        el('img', { src: PAWN_BY_KEY[p.color].img, alt: '' }),
+        el('img', { src: PAWN_BY_KEY[p.color]?.img ?? PAWN_COLORS[0].img, alt: '' }),
         el('strong', { text: p.name }),
         el('small', { text: role }),
       ));

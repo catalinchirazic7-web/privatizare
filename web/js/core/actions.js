@@ -18,7 +18,9 @@ export function nextAnnex(property, ownedLevel) {
 export function estateValue(player, actions) {
   return Object.entries(player.ownedProperties).reduce((sum, [id, level]) => {
     const prop = actions[id];
-    return sum + prop.titlePrice + prop.annexes.slice(0, level).reduce((cost, annex) => cost + annex.price, 0);
+    if (!prop) return sum;
+    const built = prop.annexes.filter((a) => a.index <= level);
+    return sum + prop.titlePrice + built.reduce((cost, annex) => cost + annex.price, 0);
   }, 0);
 }
 
@@ -35,7 +37,7 @@ export function sellBackValue(initialPrice) {
 export function componentSaleValue(property, level, player) {
   const base = level ? property.annexes[level - 1].price : property.titlePrice;
   const paid = player?.paidPrices?.[property.id]?.[level];
-  return paid == null ? sellBackValue(base) : Math.round(Math.min(base, paid) * 0.8);
+  return paid == null ? sellBackValue(base) : Math.round(Math.min(base, paid) * GameRules.RESALE_RATIO_PERCENT / 100);
 }
 
 export function wholeSaleValue(property, level, player) {

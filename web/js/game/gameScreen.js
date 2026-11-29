@@ -496,14 +496,7 @@ export class GameScreen {
       highlightColor: current ? PAWN_BY_KEY[current.color].hex : '#ffd54f',
       drawKind: dialog?.type === 'DRAW' && !g.expansionBoard && myTurn && !current?.isBot ? dialog.kind.toLowerCase() : null,
       propertyTiles,
-      marketPrices: g.game.market && current ? this.catalog.board.map(tile => {
-        const prop = this.catalog.actions[tile.propertyId];
-        if (!prop) return null;
-        const owner = players.find(p => Object.hasOwn(p.ownedProperties, prop.id));
-        if (!owner) return current.rataInflatieJucator ? g.priceFor(prop, 0) : null;
-        const next = nextAnnex(prop, owner.ownedProperties[prop.id]);
-        return owner.id === current.id && next ? g.priceFor(prop, next.index) : null;
-      }) : null,
+      marketPrices: g.marketPrices(),
       stretch: this.stretch,
       tilt: this.tilt,
       zoomPreset: this.zoomPreset,
@@ -711,15 +704,16 @@ export class GameScreen {
     sound.unlock();
     sound.dice();
     this.die.startRolling();
-    const two = g.diceCount === 2 && !g.isGuest;   // online rămâne la un singur zar
+    const two = g.diceCount === 2;
     if (two) this.die2.startRolling();
     const values = Array.from({ length: two ? 2 : 1 }, () => rollDie());
     if (g.isGuest) {
       // oaspetele așteaptă zarul oficial de la gazdă: rostogolirea ține până sosește starea
-      g.roll(values[0]);
+      const nonce = g.rollNonce;
+      g.roll(values);
       this.scheduleRoll(() => {
-        if (this.die.busy && g.rollNonce === this.lastShownNonce) {
-          this.settleDice([g.lastDice[0] ?? values[0]]);
+        if (this.die.busy && g.rollNonce === nonce) {
+          this.settleDice(values.map((value, index) => g.lastDice[index] ?? value));
           this.pump();
         }
       }, 6000);
@@ -1033,6 +1027,7 @@ export class GameScreen {
   dialogKey(d) {
     const g = this.game;
     const parts = [d.type];
+    if (d.type === 'HOUSE_CHOICE' || d.type === 'HOUSE_RESULT') parts.push(d.playerId ?? '', d.percent ?? '');
     if (d.offer) parts.push(d.offer.propertyId, d.offer.option.type, d.offer.option.annex?.index ?? '', d.offer.playerId);
     if (d.due) parts.push(d.due.propertyId, d.due.amount, d.due.payerId);
     if (d.debt) parts.push(d.debt.debtorId, d.debt.amount, d.debt.creditorId ?? '', d.debt.reason);

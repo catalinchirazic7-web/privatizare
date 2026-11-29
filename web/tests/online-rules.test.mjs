@@ -50,3 +50,23 @@ test('oaspetele trimite câte o intenție ANNEX pentru fiecare anexă cumpărat�
   assert.deepEqual(sent.map((e) => e.t), [EV.ANNEX, EV.ANNEX]);
   assert.ok(sent.every((e) => e.tile === g.tileOf(p.id)));
 });
+
+test('Ofertele rapide clasice acceptă prima intenție ANNEX și continuă cu următorul nivel', () => {
+  const g = new Game(cat);
+  g.startGame(PLAYERS, null, null, 1, 'new', true);
+  const p = cat.actions.poli;
+  const tile = g.tileOf(p.id);
+  g.currentPlayer.ownedProperties[p.id] = 0;
+  g.currentPlayer.position = tile - 1;
+  g.roll(1);
+  const event = {t: EV.ANNEX, playerId: g.currentPlayer.id, tile};
+  assert.ok(applyEvent(g,event));
+  assert.ok(applyEvent(g,event));
+  assert.equal(g.currentPlayer.ownedProperties[p.id],2);
+});
+
+test('Mesajele SELL incomplete sau cu un index fracționar sunt ignorate', () => {
+  for (const fields of [{}, {prop:42}, {prop:'poli', ax:1.5}]) {
+    assert.equal(IntentCodec.decode(JSON.stringify({t:'sell',p:'p1',...fields})),null);
+  }
+});

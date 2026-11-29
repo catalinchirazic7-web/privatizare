@@ -172,7 +172,7 @@ export class OnlineController {
       this.listenInfo(c);
       this.emit();
     } catch (e) {
-      if (/deja folosit/.test(e.message) && attemptsLeft > 1) this.tryCreate(name, color, mode, attemptsLeft - 1);
+      if (/deja folosit/.test(e.message) && attemptsLeft > 1) return this.tryCreate(name, color, mode, attemptsLeft - 1);
       else this.fail(e);
     }
   }

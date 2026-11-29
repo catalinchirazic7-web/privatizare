@@ -34,7 +34,7 @@ export function applyEvent(vm, event, dieFor = (e) => e.value) {
     case EV.BUY: {
       const offer = vm.pendingOffer;
       if (!offer || vm.propertyAtTile(event.tile) !== offer.propertyId) return false;
-      if (event.count != null) return !!vm.game.market && vm.buyAnnexes(event.count);
+      if (event.count != null) return vm.buyAnnexes(event.count);
       if (current.money < (offer.option.type === 'TITLE' ? offer.option.price : offer.option.annex.price)) return false;
       vm.acceptOffer();
       return true;
@@ -47,6 +47,11 @@ export function applyEvent(vm, event, dieFor = (e) => e.value) {
     }
     case EV.ANNEX: {
       const propId = vm.propertyAtTile(event.tile);
+      if (dialog?.type === 'BUY' && dialog.offer.option.type === 'ANNEX' && dialog.offer.propertyId === propId) {
+        if (current.money < dialog.offer.option.annex.price) return false;
+        vm.acceptOffer();
+        return true;
+      }
       if (!propId || !vm.turnAwaitingEnd || dialog) return false;
       vm.buyNextAnnex(propId);
       return true;
@@ -73,7 +78,9 @@ export function applyEvent(vm, event, dieFor = (e) => e.value) {
       return false;
     }
     case EV.SELL: {
-      vm.settleDebt([{ propertyId: event.propertyId, annexIndex: event.annexIndex ?? null }]);
+      const annexIndex = event.annexIndex ?? null;
+      if (!vm.sellableFor(event.playerId).some(s => s.propertyId === event.propertyId && s.annexIndex === annexIndex)) return false;
+      vm.settleDebt([{ propertyId: event.propertyId, annexIndex }]);
       return true;
     }
     case EV.DRAW: {

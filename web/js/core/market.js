@@ -17,10 +17,11 @@ export function newMarket() {
 
 // Cimentul și metalurgia sunt compatibile în ambele sensuri.
 export function linksToPortfolio(player, actions, target) {
-  const branch = target.branch;
+  const branch = target?.branch;
+  if (!branch) return false;
   return Object.keys(player.ownedProperties).some(id => {
     const other = actions[id]?.branch;
-    return id !== target.id && branch && other && (branch === other ||
+    return id !== target.id && other && (branch === other ||
       (branch === 'construcții' && other === 'metalurgie') ||
       (branch === 'metalurgie' && other === 'construcții'));
   });
@@ -47,7 +48,8 @@ export function startAdjustment(tx, idx, recall, rng) {
   const actions = tx.engine.actions;
   const synergy = Object.keys(player.ownedProperties).some(id => linksToPortfolio(player, actions, actions[id]));
   const roll = rng();
-  const [, delta] = (synergy ? integrated : fragmented).find(([limit]) => roll < limit / 100);
+  const table = synergy ? integrated : fragmented;
+  const [, delta] = table.find(([limit]) => roll < limit / 100) ?? table[table.length - 1];
   const trigger = recall ? 'Rechemat urgent la START (2× consecutiv, fără bonus)' : 'Tură la START';
   changeRate(tx, idx, delta, `${trigger} · ${synergy ? 'Sinergie industrială' : 'Portofoliu neintegrat'}`);
 }

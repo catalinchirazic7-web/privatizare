@@ -36,10 +36,14 @@ export function loadImage(src) {
       const img = new Image();
       img.decoding = 'async';
       img.onload = () => {
+        pending.delete(src);
         loaded.set(src, img);
         resolve(img);
       };
-      img.onerror = () => resolve(null);
+      img.onerror = () => {
+        pending.delete(src);
+        resolve(null);
+      };
       img.src = src;
     }));
   }

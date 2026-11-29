@@ -80,9 +80,9 @@ export function lotoValue(card) {
 /** Valoarea pentru jucător a unui cartonaș TELEX, după efectele lui. */
 export function telexValue(card) {
   const r = telexResult(card.effects);
-  if (r.outcome === CardOutcome.GAIN) return r.amount ?? 0;
-  if (r.outcome === CardOutcome.LOSS) return -(r.amount ?? 0);
-  return 0;
+  const marketScore = card.effects.reduce((score, effect) => effect.type === 'market' ? score - effect.delta : score, 0);
+  const cashScore = r.outcome === CardOutcome.LOSS ? -(r.amount ?? 0) : (r.amount ?? 0);
+  return cashScore + marketScore;
 }
 
 export const CardOutcome = Object.freeze({ GAIN: 'GAIN', LOSS: 'LOSS', NEUTRAL: 'NEUTRAL' });
@@ -114,6 +114,10 @@ export function telexResult(effects) {
       case 'receive_from_each_player':
         gain += e.amount;
         anyGain = true;
+        break;
+      case 'market':
+        if (e.delta < 0) anyGain = true;
+        if (e.delta > 0) anyLoss = true;
         break;
       case 'move':
         if (e.steps > 0) anyGain = true;

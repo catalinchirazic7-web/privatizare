@@ -88,17 +88,18 @@ export function buildCatalog(boardJson, actionsJson, cardsJson, boardNewJson = n
     const replacements = new Map();
     for (const entry of nationalJson.properties) {
       const tile = board[entry.index];
-      replacements.set(tile.propertyId, entry);
+      if (tile?.propertyId) replacements.set(tile.propertyId, entry);
       board[entry.index] = { ...tile, propertyId: entry.id, name: entry.name };
       Object.assign(actions[entry.id], { national: true, textOnly: true, branch: entry.branch, history: entry.history, source: entry.source });
     }
     const telex = catalog.telex.map((card) => {
-      const pay = card.effects.find((effect) => replacements.has(effect.propertyId));
+      const pay = card.effects.find((effect) => effect.propertyId && replacements.has(effect.propertyId));
       if (!pay) return card;
       const entry = replacements.get(pay.propertyId);
       return { ...card, id: 'national_' + card.id,
+        targetCompanyId: card.targetCompanyId ? entry.id : card.targetCompanyId,
         text: `Achită ${pay.amount} ECU pentru serviciile oferite de ${entry.name}.`,
-        effects: card.effects.map((effect) => replacements.has(effect.propertyId)
+        effects: card.effects.map((effect) => effect.propertyId && replacements.has(effect.propertyId)
           ? { ...effect, propertyId: replacements.get(effect.propertyId).id } : effect) };
     });
     catalog.national = { board, actions, telex };

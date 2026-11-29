@@ -1,5 +1,7 @@
-import { test } from 'node:test';
+﻿import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { telexValue, telexResult, CardOutcome } from '../js/core/cards.js';
+import { botDecideBuy, botLiquidationSales, utilityScore } from '../js/core/botAI.js';
 import { Game } from '../js/game/game.js';
 import { buildCatalog, TILE } from '../js/core/model.js';
 import { linksToPortfolio, marketCards, startAdjustment } from '../js/core/market.js';
@@ -149,4 +151,96 @@ test('Achiziția rapidă a oaspetelui aplică aceeași rată tuturor anexelor ș
   assert.deepEqual(h.currentPlayer.paidPrices[id],{1:540,2:540});
   assert.equal(guest.game.currentPlayer.rataInflatieJucator,-12);
   assert.equal(guest.game.currentPlayer.ownedProperties[id],2);
+});
+
+test('Un titlu necunoscut și un tiraj exact 1 folosesc ultimul prag al distribuției', () => {
+  for (const [owned, expected] of [[{}, 4], [{national_1: 0, national_33: 0}, 1]]) {
+    const g = game();
+    g.currentPlayer.ownedProperties = { obsolete: 0, ...owned };
+    const tx = {players: g.game.players, market: g.game.market, engine: g.engine, events: []};
+    startAdjustment(tx, 0, false, () => 1);
+    assert.equal(g.currentPlayer.rataInflatieJucator, expected);
+  }
+});
+
+test('TELEX de piață are sens economic și scor pentru robot, fără plată în ECU', () => {
+  for (const card of marketCards) {
+    const delta = card.effects[0].delta;
+    assert.deepEqual(telexResult(card.effects), {
+      outcome: delta < 0 ? CardOutcome.GAIN : CardOutcome.LOSS, amount: null,
+    });
+    assert.equal(telexValue(card), -delta);
+  }
+});
+
+for (const [rate, cash, price, affordable] of [[10, 5000, 5500, false], [-10, 4500, 4500, true]]) {
+  test(`Oferta reală la rata ${rate}% decide dacă robotul poate cumpăra titlul`, () => {
+    const g = game();
+    const propertyId = 'national_1';
+    g.currentPlayer.position = g.tileOf(propertyId) - 1;
+    g.currentPlayer.money = cash;
+    g.currentPlayer.rataInflatieJucator = rate;
+    g.roll(1);
+    const { option } = g.offer;
+    const args = { state: g.game, botIdx: 0, board: g.catalog.board, actions: g.catalog.actions, propertyId, option };
+    assert.equal(option.price, price);
+    assert.equal(botDecideBuy(args), affordable);
+    assert.equal(utilityScore(args).hardReject, !affordable);
+    if (affordable) {
+      g.acceptOffer();
+      assert.equal(g.currentPlayer.money, cash - price);
+      assert.equal(g.currentPlayer.ownedProperties[propertyId], 0);
+    }
+  });
+}
+
+test('La randament egal, robotul vinde mai întâi titlul izolat doar cu piața activă', () => {
+  for (const enabled of [true, false]) {
+    const g = game('national', enabled);
+    // Sidex și Dacia au aceleași valori. Cimentul Fieni formează o sinergie doar cu Sidex.
+    g.currentPlayer.ownedProperties = { national_1: 0, national_2: 0, national_33: 0 };
+    g.currentPlayer.money = 0;
+    const sales = botLiquidationSales(g.currentPlayer, 100, g.catalog.actions, g.game, g.catalog.board);
+    assert.equal(sales[0].propertyId, enabled ? 'national_2' : 'national_1');
+  }
+});
+test('Prețurile de piață acoperă exclusiv titlurile libere, inclusiv la nivelul zero', () => {
+  const g = game();
+  const [own, opponent, free] = ['national_1','national_2','national_3'].map(id => g.tileOf(id));
+  g.currentPlayer.ownedProperties.national_1 = 0;
+  g.game.players[1].ownedProperties.national_2 = 2;
+  assert.equal(g.marketPrices(), null);
+  for (const rate of [-10, 10]) {
+    g.currentPlayer.rataInflatieJucator = rate;
+    const prices = g.marketPrices();
+    assert.equal(prices[own], null);
+    assert.equal(prices[opponent], null);
+    assert.equal(prices[free], 5000 * (100 + rate) / 100);
+  }
+});
+
+test('Din meniul general, oaspetele intră la masa nationalRapid fără piață și cumpără două anexe', async () => {
+  const db = new MemoryDb();
+  const host = new OnlineController(new MemoryBackend(db),game(),{newCode:()=>'WXYZ',boardLayout:'national'});
+  host.marketEnabled = false;
+  const guest = new OnlineController(new MemoryBackend(db),game('old'),{});
+  await host.createRoom('Ana','ROSU','nationalRapid');
+  await guest.joinRoom('WXYZ','Dan','ALBASTRU');
+  await host.startMatch();
+  const g = host.game;
+  assert.equal(guest.game.boardLayout, 'national');
+  assert.ok(!guest.game.game.market);
+  g.currentIndex = 1;
+  const id = 'national_33';
+  g.currentPlayer.ownedProperties[id] = 0;
+  g.currentPlayer.position = g.tileOf(id) - 1;
+  g.roll(1);
+  const cash = g.currentPlayer.money;
+  assert.ok(guest.game.buyAnnexes(2));
+  await new Promise(resolve => setImmediate(resolve));
+  for (const match of [guest.game, g]) {
+    assert.equal(match.currentPlayer.money, cash-1200);
+    assert.equal(match.currentPlayer.ownedProperties[id], 2);
+    assert.equal(match.pendingOffer, null);
+  }
 });

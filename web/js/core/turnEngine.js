@@ -503,7 +503,9 @@ class Ctx {
   }
 
   moveTo(idx, position) {
-    this.players[idx] = { ...this.players[idx], position };
+    const player = this.players[idx];
+    const houseSince = this.engine.board[position]?.type === TILE.CASA ? player.houseSince : -1;
+    this.players[idx] = { ...player, position, houseSince };
   }
 
   /** Un adversar a aterizat pe proprietatea [propertyId] (înainte de plata chiriei). */

@@ -12,6 +12,8 @@ import { FIREBASE_CONFIG, ONLINE_DATABASE_URL } from '../config.js';
 import { RoomException, RoomRole, RoomRules, RoomStage } from './protocol.js';
 import { roomAfterLeave, roomWithState } from './controller.js';
 
+let backend;
+
 export class FirebaseRoomBackend {
   constructor(db) {
     this.db = db;
@@ -19,8 +21,10 @@ export class FirebaseRoomBackend {
 
   /** Inițializează aplicația Firebase și baza de date din regiunea configurată. */
   static connect() {
+    if (backend) return backend;
     const app = initializeApp(FIREBASE_CONFIG, 'privatizare-web');
-    return new FirebaseRoomBackend(getDatabase(app, ONLINE_DATABASE_URL));
+    backend = new FirebaseRoomBackend(getDatabase(app, ONLINE_DATABASE_URL));
+    return backend;
   }
 
   room(code) {
@@ -122,7 +126,11 @@ export class FirebaseRoomBackend {
     const close = onChildAdded(intents, (snap) => {
       if (!listening) return;
       const json = snap.val();
-      if (typeof json === 'string') onIntent(json);
+      try {
+        if (typeof json === 'string') onIntent(json);
+      } catch (e) {
+        console.error('Intenție invalidă ignorată', e);
+      }
       // O scriere directă aici ar anula tranzacțiile locale de pe cameră.
       runTransaction(this.room(code), (cur) => {
         if (cur === null) return null;

@@ -12,7 +12,6 @@ import { OnlineController } from './online/controller.js';
 
 const $ = (id) => document.getElementById(id);
 const SCREENS = ['intro', 'home', 'setup', 'online', 'lobby', 'rules', 'game', 'outro'];
-const DECISION_DIALOGS = ['BUY', 'BANK_FEE', 'RENT', 'DEBT', 'LIQUIDATION_HANDOVER', 'HANDOVER'];
 
 const coverClips = ['media/coperta.mp4', 'media/coperta_lunga.mp4'];
 let coverIndex = 0;
@@ -38,6 +37,7 @@ const app = {
   setupView: null,
   onlineView: null,
   wakeLock: null,
+  openingTimer: null,
 
   /* ---------- ecrane ---------- */
 
@@ -125,7 +125,6 @@ const app = {
       return;
     }
     $('online-title').textContent = expansion === 'national' ? 'PRIVATIZAREA NAȚIONALĂ · JOC ONLINE' : expansion ? 'MAREA PRIVATIZARE · JOC ONLINE' : 'JOC ONLINE';
-    this.online.marketEnabled = localStorage.getItem('privatizare.personalMarket') !== 'off';
     this.onlineView.mode = expansion || 'classic';
     this.requestLandscape();
     this.show('online');
@@ -154,7 +153,6 @@ const app = {
     sound.unlock();
     this.requestLandscape();
     this.game.startGame(setup, money, time, diceCount, boardLayout, rapidMode, localStorage.getItem('privatizare.personalMarket') !== 'off');
-    this.gameScreen.setLayout(this.game.boardLayout);
     this.gameScreen.board.resetPawns();   // joc nou: pionii pornesc instant de la start
     this.enterGame(false, true);
   },
@@ -168,6 +166,7 @@ const app = {
   },
 
   enterGame(online, opening = false) {
+    this.gameScreen.setLayout(this.game.boardLayout);
     this.show('game');
     const gameScreen = $('scr-game');
     const skip = $('skip-opening');
@@ -178,9 +177,16 @@ const app = {
       gameScreen.classList.add('opening-game');
       this.gameScreen.board.openingAt = performance.now();
       skip.hidden = false;
-      const finish = () => { gameScreen.classList.remove('opening-game'); this.gameScreen.board.openingAt = null; skip.hidden = true; };
+      const finish = () => {
+        clearTimeout(this.openingTimer);
+        this.openingTimer = null;
+        gameScreen.classList.remove('opening-game');
+        this.gameScreen.board.openingAt = null;
+        skip.hidden = true;
+        skip.onclick = null;
+      };
       skip.onclick = finish;
-      setTimeout(finish, 2200);
+      this.openingTimer = setTimeout(finish, 2200);
     }
     this.gameScreen.start({ online: online ? this.online : null });
     try {
@@ -193,6 +199,12 @@ const app = {
   /** Ieșirea în meniu. fromHistory = apelat de butonul Înapoi (istoricul e deja refăcut). */
   exitGame(fromHistory = false) {
     if (this.screen !== 'game') return;
+    clearTimeout(this.openingTimer);
+    this.openingTimer = null;
+    this.gameScreen.board.openingAt = null;
+    $('scr-game').classList.remove('opening-game');
+    $('skip-opening').hidden = true;
+    $('skip-opening').onclick = null;
     this.gameScreen.stop();
     if (!fromHistory && history.state?.game) history.back();
     this.show('home');
@@ -247,6 +259,10 @@ const app = {
 
 async function boot() {
   window.addEventListener('error', (e) => app.toast(`Eroare: ${e.message}`));
+
+  window.addEventListener('unhandledrejection', ({ reason }) => {
+    app.toast(reason?.message || (typeof reason === 'string' && reason) || 'O operațiune a eșuat.');
+  });
 
   app.catalog = await loadCatalog('./data/');
   app.game = new Game(app.catalog, { botDie: (luck = 0) => rollBotDie(Math.random, luck) });
