@@ -870,7 +870,10 @@ export class Game {
       default:
         if (this.turnAwaitingEnd) {
           if (this.boardLayout === 'national') {
-            const action = botFiscalAction(this.game, p, this.rng);
+            if (p.money < 10000 && !p.stateBailoutDebt && this.loanQuote(10000)?.status === 'approved') {
+              this.borrow(10000);
+            }
+            const action = botFiscalAction(this.game, this.currentPlayer, this.rng);
             if (action) this.anaf(action.targetId);
           }
           this.endTurn();

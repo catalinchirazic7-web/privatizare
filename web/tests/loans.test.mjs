@@ -191,6 +191,21 @@ test('Credit maxim și reținerea din vânzarea voluntară a unui gaj', () => {
   assert.equal(g.debt.amount,500);
 });
 
+test('Robotul solicită creditul minim sub 10.000 ECU și respectă evaluarea Băncii', () => {
+  for (const [cash, collateral, expectedDebt] of [[9999,true,11750],[10000,true,0],[9999,false,0]]) {
+    const g = start();
+    if (collateral) secure(g);
+    const p = g.currentPlayer;
+    p.money = cash;
+    p.isBot = true;
+    g.turnAwaitingEnd = true;
+    g.botNextAction();
+    const bot = g.game.players.find(q => q.id === p.id);
+    assert.equal(bot.stateBailoutDebt, expectedDebt);
+    assert.equal(bot.money, cash + (expectedDebt ? 10000 : 0));
+  }
+});
+
 test('Robotul acoperă o datorie din creditul aprobat', () => {
   const g = start();
   secure(g);

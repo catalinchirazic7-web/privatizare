@@ -262,6 +262,13 @@ export class GameScreen {
     $('btn-game-exit').addEventListener('click', () => this.exitToMenu());
     $('btn-abandon').addEventListener('click', () => this.openAbandon());
     $('drawer').addEventListener('pointerdown', () => this.touchDrawer());
+    $('btn-bank-balance').addEventListener('click', () => {
+      const player = this.loanViewer();
+      if (!player?.stateBailoutDebt) return;
+      this.viewedId = player.id;
+      this.$('drawer').hidden = false;
+      this.render();
+    });
     $('btn-anaf').addEventListener('click', () => this.openAnaf());
     this.tableThemes = ['classic', 'wood', 'modern'];
     this.themeIndex = Math.max(0, this.tableThemes.indexOf(localStorage.getItem('privatizare.tableTheme') || 'classic'));
@@ -558,6 +565,13 @@ export class GameScreen {
       !g.isOver && !g.activeDialog && current.money < 10000 && !current.stateBailoutDebt;
     if (this.modalKey?.startsWith('bank:') && (!eligible || current.id !== this.bankDialogPlayer)) this.closeModal();
     if (this.modalKey !== 'abandon') this.renderDialog(dialog);
+    const loanViewer = this.loanViewer();
+    const balance = this.$('btn-bank-balance');
+    balance.hidden = !loanViewer?.stateBailoutDebt || g.isOver;
+    if (!balance.hidden) {
+      balance.textContent = `Bancă −${ecu(loanViewer.stateBailoutDebt)}`;
+      balance.disabled = !!dialog || !!this.modalKey;
+    }
     this.bankInvite.hidden = !eligible || this.pawnsBusy || !!this.modalKey || this.dismissedBankInvites.has(current.id);
     this.renderWinner();
     if (this.sheetProperty && !dialog && !g.winnerName) this.renderSheet(false);
@@ -631,7 +645,7 @@ export class GameScreen {
     if (sellMode || canBuyAnnexFor) this.renderPortfolio(viewed, detailed, canBuyAnnexFor, sellMode);
     else clear(this.$('portfolio'));
 
-    if (detailed && !viewed.isBot && !dialog && g.bankClient()?.id === viewed.id) {
+    if (!dialog && (viewed.stateBailoutDebt > 0 || (detailed && !viewed.isBot && g.bankClient()?.id === viewed.id))) {
       this.$('portfolio').append(this.loanPanel(viewed));
     }
 
@@ -1232,6 +1246,14 @@ export class GameScreen {
     ],actions:[el('button',{class:'btn ghost',text:'Închide',onclick:()=>{this.closeModal();this.render();}})]}));
   }
 
+  loanViewer() {
+    const g = this.game;
+    if (g.boardLayout !== 'national') return null;
+    if (g.isOnline) return g.game.players.find(p => p.id === g.myPlayerId);
+    const humans = g.game.players.filter(p => !p.isBot);
+    return humans.length === 1 ? humans[0] : g.currentPlayer;
+  }
+
   openBankInvite() {
     const g = this.game;
     const player = g.bankClient();
@@ -1258,7 +1280,7 @@ export class GameScreen {
     const g = this.game;
     if (player.stateBailoutDebt) return el('div', {},
       el('p', { text: `Credit: ${ecu(player.stateBailoutDebt)} · START ${player.bailoutStartCount}/${player.bailoutDeadlineStarts}${player.bailoutStartCount >= player.bailoutDeadlineStarts ? ' · Restanță' : ''}. Gaj: ${player.stateBailoutCollateral.map(id => g.catalog.actions[id].name).join(', ')}.` }),
-      el('button', { class: 'btn ghost small', text: 'Rambursează integral', disabled: player.money < player.stateBailoutDebt, onclick: () => g.prepay() }));
+      el('button', { class: 'btn ghost small', text: 'Rambursează integral', disabled: player.isBot || !this.myTurn || g.bankClient()?.id !== player.id || player.money < player.stateBailoutDebt, onclick: () => g.prepay() }));
     const slider = el('input', { type: 'range', min: 10000, max: 125000, step: 1000, value: this.loanSelection ?? 10000, 'aria-label': 'Suma solicitată în ECU' });
     const label = el('span');
     const feedback = el('p', { 'aria-live': 'polite' });
