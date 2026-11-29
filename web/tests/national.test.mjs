@@ -15,26 +15,26 @@ const seats = [{ name: 'Ana', colorKey: 'ROSU' }, { name: 'Dan', colorKey: 'ALBA
 test('33 de titluri naționale la pragurile aprobate și chiriile aprobate pe fiecare nivel și prețurile celor 100 de anexe', () => {
   const { actions, board } = catalog.national;
   const tiers = [
-    [3, 5000, 3000, [750, 2200, 4000, 6000, 8000]],
-    [3, 4500, 2700, [680, 2000, 3600, 5400, 7200]],
-    [4, 4000, 2400, [600, 1750, 3200, 4800, 6400]],
-    [4, 3500, 2100, [520, 1700, 3200, 5000]],
-    [5, 3000, 1800, [450, 1500, 2800, 4300]],
-    [5, 2500, 1500, [380, 1250, 2350, 3600]],
-    [5, 2000, 1200, [300, 1200, 2800]],
-    [4, 1000, 600, [180, 850, 2000]],
+    [3, 5000, [4000, 6000, 9000, 13000], [750, 2200, 4000, 6000, 8000]],
+    [3, 4500, [3600, 5400, 8100, 11700], [680, 2000, 3600, 5400, 7200]],
+    [4, 4000, [3200, 4800, 7200, 10400], [600, 1750, 3200, 4800, 6400]],
+    [4, 3500, [2800, 4200, 6300], [520, 1700, 3200, 5000]],
+    [5, 3000, [2400, 3600, 5400], [450, 1500, 2800, 4300]],
+    [5, 2500, [2000, 3000, 4500], [380, 1250, 2350, 3600]],
+    [5, 2000, [1600, 2800], [300, 1200, 2800]],
+    [4, 1000, [800, 1400], [180, 850, 2000]],
   ];
   assert.equal(board.filter(tile => actions[tile.propertyId]).length, 33);
   assert.equal(Object.values(actions).flatMap(prop => prop.annexes).length, 100);
   let id = 1;
-  for (const [count, title, cost, rents] of tiers) {
+  for (const [count, title, costs, rents] of tiers) {
     for (let i = 0; i < count; i++) {
       const prop = actions[`national_${id++}`];
       assert.equal(prop.titlePrice, title);
       assert.ok(prop.history);
       assert.equal(prop.annexes.length, rents.length - 1);
       assert.equal(nextAnnex(prop, 0), prop.annexes[0]);
-      assert.deepEqual(prop.annexes.map(a => a.price), Array(rents.length - 1).fill(cost));
+      assert.deepEqual(prop.annexes.map(a => a.price), costs);
       assert.deepEqual(rents.map((_, level) => calculateRent(prop, level)), rents);
     }
   }
@@ -67,7 +67,7 @@ test('titlu cumpărat de bot, anexă achitată și chirie actualizată după rel
   assert.equal(game.currentPlayer.ownedProperties.national_1, 0);
   game.buyNextAnnex('national_1');
   assert.equal(game.currentPlayer.ownedProperties.national_1, 1);
-  assert.equal(game.currentPlayer.money, 242000);
+  assert.equal(game.currentPlayer.money, 241000);
   const resumed = new Game(catalog);
   resumed.restore(SnapshotCodec.decode(SnapshotCodec.encode(game.snapshot())), null);
   assert.equal(resumed.boardLayout, 'national');

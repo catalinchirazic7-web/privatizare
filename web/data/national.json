@@ -8,22 +8,22 @@
         {
           "name": "Bateria de Cocserie",
           "profit": 1450,
-          "price": 3000
+          "price": 4000
         },
         {
           "name": "Oțelăria LD",
           "profit": 1800,
-          "price": 3000
+          "price": 6000
         },
         {
           "name": "Laminorul de Tablă Groasă",
           "profit": 2000,
-          "price": 3000
+          "price": 9000
         },
         {
           "name": "Furnalul Nr. 6",
           "profit": 2000,
-          "price": 3000
+          "price": 13000
         }
       ],
       "index": 28,
@@ -39,22 +39,22 @@
         {
           "name": "Secția Cutii de Viteze",
           "profit": 1450,
-          "price": 3000
+          "price": 4000
         },
         {
           "name": "Uzina de Motoare",
           "profit": 1800,
-          "price": 3000
+          "price": 6000
         },
         {
           "name": "Uzina de Presaj și Caroserii",
           "profit": 2000,
-          "price": 3000
+          "price": 9000
         },
         {
           "name": "Linia de Montaj Dacia 1310",
           "profit": 2000,
-          "price": 3000
+          "price": 13000
         }
       ],
       "index": 0,
@@ -71,22 +71,22 @@
         {
           "name": "Agenția de Schimb Valutar",
           "profit": 1450,
-          "price": 3000
+          "price": 4000
         },
         {
           "name": "Direcția Comerț Exterior",
           "profit": 1800,
-          "price": 3000
+          "price": 6000
         },
         {
           "name": "Direcția Credite Preferențiale",
           "profit": 2000,
-          "price": 3000
+          "price": 9000
         },
         {
           "name": "Tezaurul din Calea Victoriei",
           "profit": 2000,
-          "price": 3000
+          "price": 13000
         }
       ],
       "index": 16,
@@ -102,22 +102,22 @@
         {
           "name": "Barul de Noapte",
           "profit": 1320,
-          "price": 2700
+          "price": 3600
         },
         {
           "name": "Restaurantul Corso",
           "profit": 1600,
-          "price": 2700
+          "price": 5400
         },
         {
           "name": "Piscina de la Etajul 22",
           "profit": 1800,
-          "price": 2700
+          "price": 8100
         },
         {
           "name": "Apartamentul Prezidențial",
           "profit": 1800,
-          "price": 2700
+          "price": 11700
         }
       ],
       "index": 34,
@@ -133,22 +133,22 @@
         {
           "name": "Parcul de Rezervoare",
           "profit": 1320,
-          "price": 2700
+          "price": 3600
         },
         {
           "name": "Instalația de Distilare",
           "profit": 1600,
-          "price": 2700
+          "price": 5400
         },
         {
           "name": "Instalația de Cracare Catalitică",
           "profit": 1800,
-          "price": 2700
+          "price": 8100
         },
         {
           "name": "Terminalul Petrolier Maritim",
           "profit": 1800,
-          "price": 2700
+          "price": 11700
         }
       ],
       "index": 5,
@@ -165,22 +165,22 @@
         {
           "name": "Secția Anozi Copți",
           "profit": 1320,
-          "price": 2700
+          "price": 3600
         },
         {
           "name": "Turnătoria de Lingouri",
           "profit": 1600,
-          "price": 2700
+          "price": 5400
         },
         {
           "name": "Laminorul de Aluminiu",
           "profit": 1800,
-          "price": 2700
+          "price": 8100
         },
         {
           "name": "Hala de Electroliză",
           "profit": 1800,
-          "price": 2700
+          "price": 11700
         }
       ],
       "index": 19,
@@ -196,22 +196,22 @@
         {
           "name": "Fabrica de Nutrețuri",
           "profit": 1150,
-          "price": 2400
+          "price": 3200
         },
         {
           "name": "Ferma de Selecție",
           "profit": 1450,
-          "price": 2400
+          "price": 4800
         },
         {
           "name": "Abatorul și Mezelăria",
           "profit": 1600,
-          "price": 2400
+          "price": 7200
         },
         {
           "name": "Complexul Zootehnic Beregsău",
           "profit": 1600,
-          "price": 2400
+          "price": 10400
         }
       ],
       "index": 11,
@@ -227,22 +227,22 @@
         {
           "name": "Secția Sodă Caustică",
           "profit": 1150,
-          "price": 2400
+          "price": 3200
         },
         {
           "name": "Secția Polioli",
           "profit": 1450,
-          "price": 2400
+          "price": 4800
         },
         {
           "name": "Instalația PVC",
           "profit": 1600,
-          "price": 2400
+          "price": 7200
         },
         {
           "name": "Combinatul de Piroliză",
           "profit": 1600,
-          "price": 2400
+          "price": 10400
         }
       ],
       "index": 22,
@@ -258,22 +258,22 @@
         {
           "name": "Pârtia Lupului",
           "profit": 1150,
-          "price": 2400
+          "price": 3200
         },
         {
           "name": "Restaurantul Șura Dacilor",
           "profit": 1450,
-          "price": 2400
+          "price": 4800
         },
         {
           "name": "Telecabina Postăvaru",
           "profit": 1600,
-          "price": 2400
+          "price": 7200
         },
         {
           "name": "Complexul Hotelier Alpin",
           "profit": 1600,
-          "price": 2400
+          "price": 10400
         }
       ],
       "index": 30,
@@ -289,22 +289,22 @@
         {
           "name": "Atelierul de Confecții Navale",
           "profit": 1150,
-          "price": 2400
+          "price": 3200
         },
         {
           "name": "Cheiul de Armare",
           "profit": 1450,
-          "price": 2400
+          "price": 4800
         },
         {
           "name": "Macaralele Portic",
           "profit": 1600,
-          "price": 2400
+          "price": 7200
         },
         {
           "name": "Docul Uscat 150.000 TDW",
           "profit": 1600,
-          "price": 2400
+          "price": 10400
         }
       ],
       "index": 20,
@@ -320,17 +320,17 @@
         {
           "name": "Secția Poduri Rulante",
           "profit": 1180,
-          "price": 2100
+          "price": 2800
         },
         {
           "name": "Uzina de Utilaj Minier",
           "profit": 1500,
-          "price": 2100
+          "price": 4200
         },
         {
           "name": "Hala de Echipamente Grele",
           "profit": 1800,
-          "price": 2100
+          "price": 6300
         }
       ],
       "index": 3,
@@ -346,17 +346,17 @@
         {
           "name": "Uzina de Cocsochimie",
           "profit": 1180,
-          "price": 2100
+          "price": 2800
         },
         {
           "name": "Oțelăria Electrică",
           "profit": 1500,
-          "price": 2100
+          "price": 4200
         },
         {
           "name": "Laminorul Blooming",
           "profit": 1800,
-          "price": 2100
+          "price": 6300
         }
       ],
       "index": 32,
@@ -372,17 +372,17 @@
         {
           "name": "Secția Aparataj Electric",
           "profit": 1180,
-          "price": 2100
+          "price": 2800
         },
         {
           "name": "Fabrica de Transformatoare",
           "profit": 1500,
-          "price": 2100
+          "price": 4200
         },
         {
           "name": "Uzina de Locomotive Electrice",
           "profit": 1800,
-          "price": 2100
+          "price": 6300
         }
       ],
       "index": 23,
@@ -398,17 +398,17 @@
         {
           "name": "Raionul de Confecții",
           "profit": 1180,
-          "price": 2100
+          "price": 2800
         },
         {
           "name": "Raionul de Importuri",
           "profit": 1500,
-          "price": 2100
+          "price": 4200
         },
         {
           "name": "Galeriile Comerciale Centrale",
           "profit": 1800,
-          "price": 2100
+          "price": 6300
         }
       ],
       "index": 12,
@@ -424,17 +424,17 @@
         {
           "name": "Parcul de Cisterne",
           "profit": 1050,
-          "price": 1800
+          "price": 2400
         },
         {
           "name": "Instalația de Distilare",
           "profit": 1300,
-          "price": 1800
+          "price": 3600
         },
         {
           "name": "Platforma de Carburanți",
           "profit": 1500,
-          "price": 1800
+          "price": 5400
         }
       ],
       "index": 13,
@@ -450,17 +450,17 @@
         {
           "name": "Secția Acid Azotic",
           "profit": 1050,
-          "price": 1800
+          "price": 2400
         },
         {
           "name": "Instalația de Amoniac",
           "profit": 1300,
-          "price": 1800
+          "price": 3600
         },
         {
           "name": "Combinatul de Îngrășăminte",
           "profit": 1500,
-          "price": 1800
+          "price": 5400
         }
       ],
       "index": 6,
@@ -476,17 +476,17 @@
         {
           "name": "Turnătoria de Fontă",
           "profit": 1050,
-          "price": 1800
+          "price": 2400
         },
         {
           "name": "Secția de Transmisii",
           "profit": 1300,
-          "price": 1800
+          "price": 3600
         },
         {
           "name": "Linia de Montaj U-650",
           "profit": 1500,
-          "price": 1800
+          "price": 5400
         }
       ],
       "index": 24,
@@ -502,17 +502,17 @@
         {
           "name": "Turnătoria Grea",
           "profit": 1050,
-          "price": 1800
+          "price": 2400
         },
         {
           "name": "Secția Motoare Navale",
           "profit": 1300,
-          "price": 1800
+          "price": 3600
         },
         {
           "name": "Hala de Turbine Hidro",
           "profit": 1500,
-          "price": 1800
+          "price": 5400
         }
       ],
       "index": 35,
@@ -528,17 +528,17 @@
         {
           "name": "Atelierul de Sudură",
           "profit": 1050,
-          "price": 1800
+          "price": 2400
         },
         {
           "name": "Cala de Lansare Nave",
           "profit": 1300,
-          "price": 1800
+          "price": 3600
         },
         {
           "name": "Docul de Reparații",
           "profit": 1500,
-          "price": 1800
+          "price": 5400
         }
       ],
       "index": 2,
@@ -554,17 +554,17 @@
         {
           "name": "Oțelăria Martin",
           "profit": 870,
-          "price": 1500
+          "price": 2000
         },
         {
           "name": "Forja de Osii și Bandaje",
           "profit": 1100,
-          "price": 1500
+          "price": 3000
         },
         {
           "name": "Laminorul de Șine",
           "profit": 1250,
-          "price": 1500
+          "price": 4500
         }
       ],
       "index": 25,
@@ -580,17 +580,17 @@
         {
           "name": "Secția Caroserii",
           "profit": 870,
-          "price": 1500
+          "price": 2000
         },
         {
           "name": "Secția Șasiuri 4x4",
           "profit": 1100,
-          "price": 1500
+          "price": 3000
         },
         {
           "name": "Linia de Export ARO 244",
           "profit": 1250,
-          "price": 1500
+          "price": 4500
         }
       ],
       "index": 18,
@@ -606,17 +606,17 @@
         {
           "name": "Izvorul Termomineral Apollo",
           "profit": 870,
-          "price": 1500
+          "price": 2000
         },
         {
           "name": "Băile Termale Neptun",
           "profit": 1100,
-          "price": 1500
+          "price": 3000
         },
         {
           "name": "Complexul Hotelier Roman",
           "profit": 1250,
-          "price": 1500
+          "price": 4500
         }
       ],
       "index": 36,
@@ -632,17 +632,17 @@
         {
           "name": "Secția Boghiuri",
           "profit": 870,
-          "price": 1500
+          "price": 2000
         },
         {
           "name": "Secția Vagoane Marfă",
           "profit": 1100,
-          "price": 1500
+          "price": 3000
         },
         {
           "name": "Linia de Vagoane Călători",
           "profit": 1250,
-          "price": 1500
+          "price": 4500
         }
       ],
       "index": 4,
@@ -658,17 +658,17 @@
         {
           "name": "Secția de Solvenți",
           "profit": 870,
-          "price": 1500
+          "price": 2000
         },
         {
           "name": "Instalația de Plastifianți",
           "profit": 1100,
-          "price": 1500
+          "price": 3000
         },
         {
           "name": "Instalația de Polietilenă",
           "profit": 1250,
-          "price": 1500
+          "price": 4500
         }
       ],
       "index": 1,
@@ -684,12 +684,12 @@
         {
           "name": "Secția de Vopsitorie",
           "profit": 900,
-          "price": 1200
+          "price": 1600
         },
         {
           "name": "Linia de Montaj Oltcit Club",
           "profit": 1600,
-          "price": 1200
+          "price": 2800
         }
       ],
       "index": 7,
@@ -705,12 +705,12 @@
         {
           "name": "Secția Compresoare",
           "profit": 900,
-          "price": 1200
+          "price": 1600
         },
         {
           "name": "Linia de Frigidere",
           "profit": 1600,
-          "price": 1200
+          "price": 2800
         }
       ],
       "index": 21,
@@ -726,12 +726,12 @@
         {
           "name": "Secția Troleibuze",
           "profit": 900,
-          "price": 1200
+          "price": 1600
         },
         {
           "name": "Linia de Autobuze Urbane",
           "profit": 1600,
-          "price": 1200
+          "price": 2800
         }
       ],
       "index": 15,
@@ -747,12 +747,12 @@
         {
           "name": "Galeria de Confecții",
           "profit": 900,
-          "price": 1200
+          "price": 1600
         },
         {
           "name": "Hala Comercială Obor",
           "profit": 1600,
-          "price": 1200
+          "price": 2800
         }
       ],
       "index": 27,
@@ -768,12 +768,12 @@
         {
           "name": "Secția Bomboane și Nuga",
           "profit": 900,
-          "price": 1200
+          "price": 1600
         },
         {
           "name": "Linia de Ciocolată",
           "profit": 1600,
-          "price": 1200
+          "price": 2800
         }
       ],
       "index": 26,
@@ -789,12 +789,12 @@
         {
           "name": "Secția Bobinaj",
           "profit": 670,
-          "price": 600
+          "price": 800
         },
         {
           "name": "Linia de Motoare Electrice",
           "profit": 1150,
-          "price": 600
+          "price": 1400
         }
       ],
       "index": 31,
@@ -810,12 +810,12 @@
         {
           "name": "Raionul de Mercerie și Modă",
           "profit": 670,
-          "price": 600
+          "price": 800
         },
         {
           "name": "Galeria de Electrocasnice",
           "profit": 1150,
-          "price": 600
+          "price": 1400
         }
       ],
       "index": 8,
@@ -831,12 +831,12 @@
         {
           "name": "Laminorul de Sârmă",
           "profit": 670,
-          "price": 600
+          "price": 800
         },
         {
           "name": "Trăgătoria de Cabluri de Oțel",
           "profit": 1150,
-          "price": 600
+          "price": 1400
         }
       ],
       "index": 9,
@@ -852,12 +852,12 @@
         {
           "name": "Cariera de Calcar",
           "profit": 670,
-          "price": 600
+          "price": 800
         },
         {
           "name": "Cuptorul Rotativ de Clinker",
           "profit": 1150,
-          "price": 600
+          "price": 1400
         }
       ],
       "index": 33,
