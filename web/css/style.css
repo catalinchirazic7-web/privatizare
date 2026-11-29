@@ -431,6 +431,11 @@ input { -webkit-user-select: text; user-select: text; }
 .factory-card-row { display: flex; align-items: baseline; gap: 1cqw; text-align: left; font-size: 3.15cqw; }
 .factory-card-row i { flex: 1; border-bottom: 1px dotted currentColor; }
 .factory-card-row span:last-child { white-space: nowrap; }
+.national-card-table { margin-top: 2cqw; width: 97%; border-collapse: collapse; font-size: 2.85cqw; text-align: left; }
+.national-card-table th, .national-card-table td { padding: .55cqw .45cqw; }
+.national-card-table thead { border-bottom: 1px solid currentColor; }
+.national-card-table td, .national-card-table th[scope=col]:nth-child(n+2) { white-space: nowrap; text-align: right; }
+.national-card-table tbody tr + tr { border-top: 1px dotted #927b64; }
 .national-emblem {
   display: inline-block; width: 1.5em; aspect-ratio: 1; vertical-align: middle;
   background: url('../assets/embleme-nationale.svg') no-repeat; background-size: 3300% 100%;

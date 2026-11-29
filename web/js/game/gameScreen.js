@@ -34,6 +34,21 @@ function storyFor(prop) {
   return prop?.national ? [null, prop.history, prop.source] : PROPERTY_STORIES[prop?.id];
 }
 
+function nationalCardTable(prop, annex) {
+  const tableRow = (label, price, level) => el('tr', null,
+    el('th', { scope: 'row', text: label }),
+    el('td', { text: price == null ? 'Nestabilit' : ecu(price) }),
+    el('td', { text: ecu(calculateRent(prop, level)) }));
+  const rows = annex ? [tableRow(annex.name, annex.price, annex.index)] : [
+    tableRow('Titlu de proprietate', prop.titlePrice, 0),
+    ...prop.annexes.map(a => tableRow(a.name, a.price, a.index)),
+  ];
+  return el('table', { class: 'national-card-table' },
+    el('thead', null, el('tr', null, ...['Proprietate', 'Cost achiziție', 'Chirie totală'].map(
+      text => el('th', { scope: 'col', text })))),
+    el('tbody', null, ...rows));
+}
+
 function factoryCard(prop, annex) {
   const [x, y, width, height, description] = FACTORY_LABELS[prop.id] ?? [];
   const row = (label, value) => el('div', { class: 'factory-card-row' },
@@ -51,12 +66,12 @@ function factoryCard(prop, annex) {
     el('div', { class: 'factory-card-print' },
       el('strong', { text: prop.name }),
       el('span', { text: description ?? (annex ? `Anexa ${annex.index} din ${prop.annexes.length}` : `${prop.annexes.length} anexe`) }),
-      el('div', { class: 'factory-card-values' }, ...(annex ? [
-        row(annex.name, annex.price), prop.national ? row('Chirie totală', calculateRent(prop, annex.index)) : row('Profit după acțiune', annex.profit),
+      prop.national ? nationalCardTable(prop, annex) : el('div', { class: 'factory-card-values' }, ...(annex ? [
+        row(annex.name, annex.price), row('Profit după acțiune', annex.profit),
       ] : [
         row('Valoarea acțiunii', prop.titlePrice),
         ...prop.annexes.map((a) => row(a.name, a.price)),
-        row(prop.national ? 'Chirie de bază' : 'Taxă după acțiune', prop.titleTax),
+        row('Taxă după acțiune', prop.titleTax),
       ])),
     ));
 }
@@ -582,7 +597,7 @@ export class GameScreen {
           const owned2 = annex.index <= level;
           const label = annex.name ? `Anexa ${annex.index} · ${annex.name}` : `Anexa ${annex.index}`;
           box.append(el('div', { class: 'annex-line' },
-            prop.national ? `${label} · preț nestabilit · chirie totală ${ecu(calculateRent(prop, annex.index))}` : owned2 ? `${label}: profit +${fmt(annex.profit)} ECU (deținută)` : `${label}: de cumpărat (${fmt(annex.price)} ECU)`));
+            prop.national ? `${label} · cost ${ecu(annex.price)} · chirie totală ${ecu(calculateRent(prop, annex.index))}` : owned2 ? `${label}: profit +${fmt(annex.profit)} ECU (deținută)` : `${label}: de cumpărat (${fmt(annex.price)} ECU)`));
         }
         if (canBuyAnnexFor === propId) {
           const next = nextAnnex(prop, level);
@@ -1340,7 +1355,7 @@ export class GameScreen {
     for (let i = 0; i < pages; i++) dots.append(el('i', { class: i === this.sheetPage ? 'on' : '' }));
     const info = modal.querySelector('#sheet-info');
     info.textContent = prop.national
-      ? (annex ? `Anexa ${annex.index} · Preț nestabilit · Chirie totală ${ecu(calculateRent(prop, annex.index))}` : `${ecu(prop.titlePrice)} · Chirie de bază ${ecu(prop.titleTax)} · ${owner ? owner.name : 'De vânzare'}`)
+      ? (annex ? `Anexa ${annex.index} · Cost ${ecu(annex.price)} · Chirie totală ${ecu(calculateRent(prop, annex.index))}` : `${ecu(prop.titlePrice)} · Chirie de bază ${ecu(prop.titleTax)} · ${owner ? owner.name : 'De vânzare'}`)
       : !annex
       ? `Titlu de proprietate · cost ${fmt(prop.titlePrice)} ECU · taxă ${fmt(prop.titleTax)} ECU` +
         (owner ? ` · proprietar: ${owner.name}` : ' · De vânzare')
