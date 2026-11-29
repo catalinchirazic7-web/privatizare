@@ -31,13 +31,15 @@ test('33 de titluri naționale la pragurile aprobate și chiriile aprobate pe fi
   assert.equal(Object.values(actions).flatMap(prop => prop.annexes).length, 100);
   for (const prop of Object.values(actions)) {
     assert.ok(prop.history);
-    assert.equal(calculateRent(prop, 0), rents[prop.titlePrice][0]);
+    assert.ok(Number.isInteger(prop.premiumPercent) && prop.premiumPercent >= 15 && prop.premiumPercent <= 30);
+    const adjusted = value => Math.round(value * (100 + prop.premiumPercent) / 100);
+    assert.equal(calculateRent(prop, 0), adjusted(rents[prop.titlePrice][0]));
     assert.equal(prop.annexes.length + 1, rents[prop.titlePrice].length);
     assert.equal(nextAnnex(prop, 0), prop.annexes[0]);
     for (const annex of prop.annexes) {
       assert.ok(annex.name);
-      assert.equal(annex.price, prop.titlePrice * [130, 150, 180, 210][annex.index - 1] / 100);
-      assert.equal(calculateRent(prop, annex.index), rents[prop.titlePrice][annex.index]);
+      assert.equal(annex.price, adjusted(prop.titlePrice * [130, 150, 180, 210][annex.index - 1] / 100));
+      assert.equal(calculateRent(prop, annex.index), adjusted(rents[prop.titlePrice][annex.index]));
     }
   }
 });
@@ -55,7 +57,7 @@ test('plafon, titlu cumpărat de bot, anexă achitată și chirie actualizată d
   assert.equal(game.currentPlayer.ownedProperties.national_1, 0);
   game.buyNextAnnex('national_1');
   assert.equal(game.currentPlayer.ownedProperties.national_1, 1);
-  assert.equal(game.currentPlayer.money, 172400);
+  assert.equal(game.currentPlayer.money, 167720);
   const resumed = new Game(catalog);
   resumed.restore(SnapshotCodec.decode(SnapshotCodec.encode(game.snapshot())), null);
   assert.equal(resumed.boardLayout, 'national');
@@ -65,9 +67,9 @@ test('plafon, titlu cumpărat de bot, anexă achitată și chirie actualizată d
   const before = resumed.currentPlayer.money;
   const ownerBefore = resumed.game.players[0].money;
   resumed.roll(1);
-  assert.equal(resumed.lastRent.amount, 4750);
-  assert.equal(resumed.currentPlayer.money, before - 4750);
-  assert.equal(resumed.game.players[0].money, ownerBefore + 4750);
+  assert.equal(resumed.lastRent.amount, 6175);
+  assert.equal(resumed.currentPlayer.money, before - 6175);
+  assert.equal(resumed.game.players[0].money, ownerBefore + 6175);
 });
 
 for (const [mode, dice, rapid] of [['national', 1, false], ['nationalRapid', 1, true], ['nationalDice2', 2, false]]) {

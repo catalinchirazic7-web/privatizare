@@ -66,6 +66,7 @@ function factoryCard(prop, annex) {
     el('div', { class: 'factory-card-print' },
       el('strong', { text: prop.name }),
       el('span', { text: description ?? (annex ? `Anexa ${annex.index} din ${prop.annexes.length}` : `${prop.annexes.length} anexe`) }),
+      prop.premiumPercent ? el('small', { text: `Cost anexe și chirii: +${prop.premiumPercent}%` }) : null,
       prop.national ? nationalCardTable(prop, annex) : el('div', { class: 'factory-card-values' }, ...(annex ? [
         row(annex.name, annex.price), row('Profit după acțiune', annex.profit),
       ] : [

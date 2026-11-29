@@ -90,7 +90,7 @@ export function buildCatalog(boardJson, actionsJson, cardsJson, boardNewJson = n
       const tile = board[entry.index];
       replacements.set(tile.propertyId, entry);
       board[entry.index] = { ...tile, propertyId: entry.id, name: entry.name };
-      Object.assign(actions[entry.id], { national: true, textOnly: true, history: entry.history, source: entry.source });
+      Object.assign(actions[entry.id], { national: true, textOnly: true, premiumPercent: entry.premiumPercent, history: entry.history, source: entry.source });
     }
     const telex = catalog.telex.map((card) => {
       const pay = card.effects.find((effect) => replacements.has(effect.propertyId));
