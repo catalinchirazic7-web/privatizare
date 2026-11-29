@@ -292,9 +292,12 @@ export class OnlineMenuView {
     }
     const modes = $('online-mode');
     clear(modes);
-    for (const [key, m] of Object.entries(ROOM_MODES)) {
-      if (ctl?.boardLayout === 'national' && m.layout !== 'national') continue;
-      if (ctl?.boardLayout === 'marea' && m.layout === 'national') continue;
+    const visibleModes = Object.entries(ROOM_MODES).filter(([, mode]) => {
+      if (ctl?.boardLayout === 'national') return mode.layout === 'national';
+      return ctl?.boardLayout !== 'marea' || mode.layout !== 'national';
+    });
+    if (!visibleModes.some(([key]) => key === this.mode)) this.mode = visibleModes[0][0];
+    for (const [key, m] of visibleModes) {
       modes.append(el('button', {
         class: `btn chip ${key === this.mode ? 'chip-on' : ''}`, type: 'button', text: m.label,
         onclick: () => { this.mode = key; this.render(); },

@@ -503,21 +503,26 @@ export class GameScreen {
 
     // --- bani: după tabla de mai sus, care știe dacă pionul e încă în drum ---
     const shown = this.syncShownMoney(players);
+    const urgentNotices = [];
     const bypass = g.game.bypassNotice;
     if (bypass && bypass.serial > this.bypassSerial) {
       this.bypassSerial = bypass.serial;
-      this.marketQueue.unshift(bypass);
-      if (!this.marketTimer) this.showMarketNotice();
+      urgentNotices.unshift(bypass);
     }
     const decree = g.game.activeEmergencyDecree;
-    if (decree && decree.id !== this.lastDecree) this.marketQueue.unshift({paper:true,text:`Ediție specială · ${decree.title}. ${decree.description}`});
+    if (decree && decree.id !== this.lastDecree) urgentNotices.unshift({paper:true,text:`Ediție specială · ${decree.title}. ${decree.description}`});
     this.lastDecree = decree?.id;
     const notice = g.game.fiscalNotice;
     if (notice && notice.serial > this.fiscalSerial) {
       this.fiscalSerial = notice.serial;
-      this.marketQueue.unshift(notice);
+      urgentNotices.unshift(notice);
     }
-    if (!this.marketTimer && this.marketQueue.length) this.showMarketNotice();
+    if (urgentNotices.length) {
+      this.marketQueue.unshift(...urgentNotices);
+      clearTimeout(this.marketTimer);
+      this.marketTimer = null;
+      this.showMarketNotice();
+    }
     this.renderMarket(g.game.market);
     const money = this.$('hud-money');
     clear(money);
@@ -947,9 +952,10 @@ export class GameScreen {
     this.render();
   }
 
-  /** Atingerile în sertar țin sertarul deschis. Se închide singur după 4 secunde de inactivitate. */
+  /** În modul național, jucătorul închide manual sertarul după operațiunile bancare. */
   touchDrawer() {
     clearTimeout(this.drawerTimer);
+    if (this.game.boardLayout === 'national') return;
     this.drawerTimer = setTimeout(() => {
       this.$('drawer').hidden = true;
       this.render();
@@ -981,6 +987,7 @@ export class GameScreen {
   dialogKey(d) {
     const g = this.game;
     const parts = [d.type];
+    if (d.type === 'FORECLOSURE') parts.push(d.propertyId ?? '', d.debtorId ?? '');
     if (d.type === 'HOUSE_CHOICE' || d.type === 'HOUSE_RESULT') parts.push(d.playerId ?? '', d.percent ?? '');
     if (d.offer) parts.push(d.offer.propertyId, d.offer.option.type, d.offer.option.annex?.index ?? '', d.offer.playerId);
     if (d.due) parts.push(d.due.propertyId, d.due.amount, d.due.payerId);
@@ -1002,8 +1009,9 @@ export class GameScreen {
       case 'FORECLOSURE': {
         const debtor = g.game.players.find(p => p.id === d.debtorId);
         const level = debtor.ownedProperties[d.propertyId];
+        const annexes = level === 0 ? 'fără anexe' : level === 1 ? 'cu 1 anexă' : `cu ${level} anexe`;
         return this.dialogBox({ title: 'Executare silită',
-          body: [el('p', { text: `Banca oferă ${g.catalog.actions[d.propertyId].name} cu ${level} anexe din portofoliul lui ${debtor.name}, pentru ${ecu(d.price)}.` })],
+          body: [el('p', { text: `Banca oferă ${g.catalog.actions[d.propertyId].name} ${annexes} din portofoliul lui ${debtor.name}, pentru ${ecu(d.price)}.` })],
           actions: [btn('Cumpără', 'primary', () => g.decideForeclosure(true), g.currentPlayer.money < d.price), btn('Refuză', 'ghost', () => g.decideForeclosure(false))] });
       }
       case 'BUY': {
@@ -1382,7 +1390,7 @@ export class GameScreen {
     const level = owner?.ownedProperties[id] ?? 0;
     const current = g.currentPlayer;
     const dialog = this.visibleDialog();
-    const canBuy = !dialog && g.turnAwaitingEnd && this.myTurn && current?.id === owner?.id && owner && nextAnnex(prop, level) !== null;
+    const canBuy = !active(g.game, 'construction_freeze') && !dialog && g.turnAwaitingEnd && this.myTurn && current?.id === owner?.id && owner && nextAnnex(prop, level) !== null;
     const next = canBuy ? nextAnnex(prop, level) : null;
     const pages = prop.annexes.length + 1;
     this.sheetPage = Math.min(Math.max(0, this.sheetPage), pages - 1);
@@ -1433,7 +1441,7 @@ export class GameScreen {
     const sheetCost = owner && sheetLevel <= level ? (owner.paidPrices?.[id]?.[sheetLevel] ?? base)
       : !owner || owner.id === current?.id ? g.priceFor(prop, sheetLevel) : base;
     info.textContent = prop.national
-      ? (annex ? `Anexa ${annex.index} · Cost ${ecu(sheetCost)} · Chirie totală ${ecu(effectiveRent(g.game,prop, annex.index))}` : `${ecu(sheetCost)} · Chirie de bază ${ecu(prop.titleTax)} · ${owner ? owner.name : 'De vânzare'}`)
+      ? (annex ? `Anexa ${annex.index} · Cost ${ecu(sheetCost)} · Chirie totală ${ecu(effectiveRent(g.game,prop, annex.index))}` : `${ecu(sheetCost)} · Chirie de bază ${ecu(effectiveRent(g.game, prop, 0))} · ${owner ? owner.name : 'De vânzare'}`)
       : !annex
       ? `Titlu de proprietate · cost ${fmt(prop.titlePrice)} ECU · taxă ${fmt(prop.titleTax)} ECU` +
         (owner ? ` · proprietar: ${owner.name}` : ' · De vânzare')
