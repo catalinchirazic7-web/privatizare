@@ -96,6 +96,7 @@ const PLAYER_CARD_SHOW_MS = 8000;
 const CARD_SHOW_MS = 2200;   // cât stă pe ecran cartonașul tras de un robot (apăsat = se închide imediat)
 const SKIP_SHOW_MS = 1600;   // cât stă vizibil bannerul „staționează” al unui robot, ca să-l vezi
 const END_DELAY_MS = 600;
+const DEVELOPED_PROPERTY_DELAY_MS = 100;
 const END_DELAY_SKIP_MS = 2200;
 const ROLL_ANIM_MS = 488;   // zarul: cu 25% mai rapid (650 × 0,75)
 const REROLL_WINDOW_MS = 2000;   // în modul ușor: cât stă zarul la dispoziția omului ca să-l rearunce
@@ -1613,6 +1614,9 @@ export class GameScreen {
   pump() {
     if (!this.active) return;
     const g = this.game;
+    const p = g.currentPlayer;
+    const landedId = p && g.turnAwaitingEnd && !g.activeDialog && !g.skipBanner ? g.landedPropertyId(p.id) : null;
+    const fullyDeveloped = landedId != null && p.ownedProperties[landedId] === g.catalog.actions[landedId]?.annexes.length;
     const needsAction = g.hasBotAction || g.autoDrawReady;
     const botKey = `${g.version}|${this.pawnsBusy}|${this.die.busy}|${needsAction}`;
     if (botKey !== this.botKey) {
@@ -1622,7 +1626,7 @@ export class GameScreen {
       if (needsAction && !this.pawnsBusy && !this.die.busy) {
         const delay = ['CARD', 'HOUSE_RESULT'].includes(g.activeDialog?.type) ? CARD_SHOW_MS
           : g.skipBanner && g.currentPlayer?.isBot ? SKIP_SHOW_MS
-          : BOT_DELAY_MS;
+          : fullyDeveloped ? DEVELOPED_PROPERTY_DELAY_MS : BOT_DELAY_MS;
         this.botTimer = setTimeout(() => {
           this.botTimer = null;
           if (this.pawnsBusy || this.die.busy || this.rollHold) return;
@@ -1640,7 +1644,6 @@ export class GameScreen {
       }
     }
 
-    const p = g.currentPlayer;
     const bankDrawer = () => g.boardLayout === 'national' && (this.drawerOpen || this.modalKey === 'anaf');
     const endCond = !bankDrawer() && !this.pawnsBusy && g.turnAwaitingEnd && !g.activeDialog && !g.winnerName && !!p && !p.isBot
       && (!g.isOnline || p.id === g.myPlayerId);
@@ -1656,7 +1659,7 @@ export class GameScreen {
           const again = !bankDrawer() && !this.pawnsBusy && g.turnAwaitingEnd && !g.activeDialog && !g.winnerName && !!q && !q.isBot
             && (!g.isOnline || q.id === g.myPlayerId);
           if (again) g.endTurn();
-        }, g.skipBanner ? END_DELAY_SKIP_MS : END_DELAY_MS);
+        }, g.skipBanner ? END_DELAY_SKIP_MS : fullyDeveloped ? DEVELOPED_PROPERTY_DELAY_MS : END_DELAY_MS);
       }
     }
   }
