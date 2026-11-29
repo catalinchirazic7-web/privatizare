@@ -535,7 +535,7 @@ export class BoardView {
     const prop = this.catalog.actions[tile.propertyId];
     if (!prop) return;
     const owner = this.model.players.find((p) => Object.prototype.hasOwnProperty.call(p.ownedProperties, prop.id));
-    const text = prop.national ? prop.name + ' · Chirie nestabilită' : owner
+    const text = owner
       ? `Chirie actuală: ${calculateRent(prop, owner.ownedProperties[prop.id]).toLocaleString('ro-RO')} ECU`
       : 'Proprietate liberă · fără chirie';
     const point = this.toScreen(pos[0], pos[1]);

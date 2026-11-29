@@ -52,11 +52,11 @@ function factoryCard(prop, annex) {
       el('strong', { text: prop.name }),
       el('span', { text: description ?? (annex ? `Anexa ${annex.index} din ${prop.annexes.length}` : `${prop.annexes.length} anexe`) }),
       el('div', { class: 'factory-card-values' }, ...(annex ? [
-        row(annex.name, annex.price), ...(prop.national ? [] : [row('Profit după acțiune', annex.profit)]),
+        row(annex.name, annex.price), prop.national ? row('Chirie totală', calculateRent(prop, annex.index)) : row('Profit după acțiune', annex.profit),
       ] : [
         row('Valoarea acțiunii', prop.titlePrice),
         ...prop.annexes.map((a) => row(a.name, a.price)),
-        ...(prop.national ? [] : [row('Taxă după acțiune', prop.titleTax)]),
+        row(prop.national ? 'Chirie de bază' : 'Taxă după acțiune', prop.titleTax),
       ])),
     ));
 }
@@ -582,7 +582,7 @@ export class GameScreen {
           const owned2 = annex.index <= level;
           const label = annex.name ? `Anexa ${annex.index} · ${annex.name}` : `Anexa ${annex.index}`;
           box.append(el('div', { class: 'annex-line' },
-            prop.national ? `${label} · preț nestabilit` : owned2 ? `${label}: profit +${fmt(annex.profit)} ECU (deținută)` : `${label}: de cumpărat (${fmt(annex.price)} ECU)`));
+            prop.national ? `${label} · preț nestabilit · chirie totală ${ecu(calculateRent(prop, annex.index))}` : owned2 ? `${label}: profit +${fmt(annex.profit)} ECU (deținută)` : `${label}: de cumpărat (${fmt(annex.price)} ECU)`));
         }
         if (canBuyAnnexFor === propId) {
           const next = nextAnnex(prop, level);
@@ -844,7 +844,7 @@ export class GameScreen {
     const level = owner && prop ? owner.ownedProperties[tile.propertyId] : 0;
     let info;
     if (prop) {
-      if (prop.national) info = owner ? `Proprietar: ${owner.name} · Chirie nestabilită` : `Titlu de proprietate · ${ecu(prop.titlePrice)}`;
+      if (prop.national) info = owner ? `Proprietar: ${owner.name} · Chirie ${ecu(calculateRent(prop, level))}` : `Titlu de proprietate · ${ecu(prop.titlePrice)}`;
       else if (!owner) info = `Titlu de proprietate · cost ${fmt(prop.titlePrice)} ECU · taxă ${fmt(prop.titleTax)} ECU`;
       else if (owner.id === g.myPlayerId) info = `Ai acțiunea ${prop.name}${level ? ` (${level} anexe)` : ''}`;
       else info = `Proprietar: ${owner.name} · chirie ${fmt(calculateRent(prop, level))} ECU`;
@@ -1007,7 +1007,7 @@ export class GameScreen {
             el('div', { class: 'purchase-summary' },
               el('p', { text: `Bani disponibili: ${fmt(buyer.money)} ECU` }),
               el('p', { text: `După această achiziție: ${canAfford ? fmt(buyer.money - price) + ' ECU' : 'fonduri insuficiente'}` }),
-              prop.national ? el('p', { text: 'Chirie nestabilită' }) : el('p', { text: `Chirie după cumpărare: ${fmt(calculateRent(prop, isTitle ? 0 : d.offer.option.annex.index))} ECU` }),
+              el('p', { text: `Chirie după cumpărare: ${fmt(calculateRent(prop, isTitle ? 0 : d.offer.option.annex.index))} ECU` }),
             ),
             isTitle && !prop.national ? el('p', { class: 'muted', text: `Atenție: dacă nu cumperi, achiți Băncii taxa de ${fmt(prop.titleTax)} ECU.` }) : null,
             !canAfford ? el('p', { class: 'error', text: 'Fonduri insuficiente pentru cumpărare.' }) : null,
@@ -1034,7 +1034,7 @@ export class GameScreen {
         const level = d.owner.ownedProperties[d.property.id] ?? 0;
         const lines = [
           el('p', { text: `Proprietar: ${d.owner.name}. Trebuie să achiți chiria de ${fmt(d.rentAmount)} ECU.` }),
-          el('p', { class: 'muted', text: `Taxă titlu: ${fmt(d.property.titleTax)} ECU` }),
+          el('p', { class: 'muted', text: `${d.property.national ? 'Chirie de bază' : 'Taxă titlu'}: ${fmt(d.property.titleTax)} ECU` }),
           ...d.property.annexes.filter((a) => a.index <= level).map((a) => el('p', { class: 'muted', text: `Anexa ${a.index}: +${fmt(a.profit)} ECU` })),
         ];
         const v = propertyVisual(d.property.id, d.property.name);
@@ -1340,7 +1340,7 @@ export class GameScreen {
     for (let i = 0; i < pages; i++) dots.append(el('i', { class: i === this.sheetPage ? 'on' : '' }));
     const info = modal.querySelector('#sheet-info');
     info.textContent = prop.national
-      ? (annex ? `Anexa ${annex.index} · Preț și chirie nestabilite` : `${ecu(prop.titlePrice)} · Chirie nestabilită · ${owner ? owner.name : 'De vânzare'}`)
+      ? (annex ? `Anexa ${annex.index} · Preț nestabilit · Chirie totală ${ecu(calculateRent(prop, annex.index))}` : `${ecu(prop.titlePrice)} · Chirie de bază ${ecu(prop.titleTax)} · ${owner ? owner.name : 'De vânzare'}`)
       : !annex
       ? `Titlu de proprietate · cost ${fmt(prop.titlePrice)} ECU · taxă ${fmt(prop.titleTax)} ECU` +
         (owner ? ` · proprietar: ${owner.name}` : ' · De vânzare')

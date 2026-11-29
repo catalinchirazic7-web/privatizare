@@ -343,7 +343,6 @@ export class TurnEngine {
     } else {
       const level = owner.ownedProperties[propertyId];
       ctx.recordVisit(propertyId, buyer.id);
-      if (prop.national) return;
       ctx.rentDue = {
         payerId: buyer.id,
         ownerId: owner.id,

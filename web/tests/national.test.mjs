@@ -12,8 +12,18 @@ const catalog = buildCatalog(...['board', 'actions', 'cards', 'board_new', 'mare
   .map(name => readData(name + '.json')));
 const seats = [{ name: 'Ana', colorKey: 'ROSU' }, { name: 'Dan', colorKey: 'ALBASTRU' }];
 
-test('33 de titluri naționale la pragurile aprobate și 100 de anexe fără preț sau chirie', () => {
+test('33 de titluri naționale la pragurile aprobate și chiriile aprobate pe fiecare nivel și 100 de anexe fără preț', () => {
   const { actions, board } = catalog.national;
+  const rents = {
+    5000: [800, 2250, 4500],
+    6000: [1000, 2750, 5750],
+    7000: [1200, 3000, 4750, 7000],
+    8000: [1400, 3250, 5500, 8500],
+    9000: [1600, 3750, 6250, 10000],
+    10000: [1800, 4000, 6500, 9000, 12000],
+    11000: [2100, 4250, 7000, 10000, 14000],
+    12000: [2400, 4750, 7500, 11000, 15600],
+  };
   const prices = [[12000, 3], [11000, 3], [10000, 4], [9000, 4], [8000, 5], [7000, 5], [6000, 5], [5000, 4]]
     .flatMap(([price, count]) => Array(count).fill(price));
   assert.deepEqual(Object.values(actions).map(prop => prop.titlePrice), prices);
@@ -21,18 +31,18 @@ test('33 de titluri naționale la pragurile aprobate și 100 de anexe fără pre
   assert.equal(Object.values(actions).flatMap(prop => prop.annexes).length, 100);
   for (const prop of Object.values(actions)) {
     assert.ok(prop.history);
-    assert.equal(prop.titleTax, undefined);
+    assert.equal(calculateRent(prop, 0), rents[prop.titlePrice][0]);
+    assert.equal(prop.annexes.length + 1, rents[prop.titlePrice].length);
     assert.equal(nextAnnex(prop, 0), null);
     for (const annex of prop.annexes) {
       assert.ok(annex.name);
       assert.equal(annex.price, undefined);
-      assert.equal(annex.profit, undefined);
-      assert.equal(calculateRent(prop, annex.index), 0);
+      assert.equal(calculateRent(prop, annex.index), rents[prop.titlePrice][annex.index]);
     }
   }
 });
 
-test('plafon, titlu cumpărat de bot, vizită fără chirie și reluare fără anexe gratuite', () => {
+test('plafon, titlu cumpărat de bot, vizită cu plata chiriei de bază și reluare fără anexe gratuite', () => {
   const game = new Game(catalog);
   game.startGame(seats, 350000, null, 1, 'national', true);
   const buyer = game.currentPlayer;
@@ -52,9 +62,11 @@ test('plafon, titlu cumpărat de bot, vizită fără chirie și reluare fără a
   if (resumed.handoverTo) resumed.acknowledgeHandover();
   resumed.currentPlayer.position = 27;
   const before = resumed.currentPlayer.money;
+  const ownerBefore = resumed.game.players[0].money;
   resumed.roll(1);
-  assert.equal(resumed.rentDue, null);
-  assert.equal(resumed.currentPlayer.money, before);
+  assert.equal(resumed.lastRent.amount, 2400);
+  assert.equal(resumed.currentPlayer.money, before - 2400);
+  assert.equal(resumed.game.players[0].money, ownerBefore + 2400);
 });
 
 for (const [mode, dice, rapid] of [['national', 1, false], ['nationalRapid', 1, true], ['nationalDice2', 2, false]]) {
