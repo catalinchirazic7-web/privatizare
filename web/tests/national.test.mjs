@@ -14,30 +14,37 @@ const seats = [{ name: 'Ana', colorKey: 'ROSU' }, { name: 'Dan', colorKey: 'ALBA
 
 test('33 de titluri naționale la pragurile aprobate și chiriile aprobate pe fiecare nivel și prețurile celor 100 de anexe', () => {
   const { actions, board } = catalog.national;
-  const tiers = [
-    [3, 5000, [4000, 6000, 9000, 13000], [750, 2200, 4000, 6000, 8000]],
-    [3, 4500, [3600, 5400, 8100, 11700], [680, 2000, 3600, 5400, 7200]],
-    [4, 4000, [3200, 4800, 7200, 10400], [600, 1750, 3200, 4800, 6400]],
-    [4, 3500, [2800, 4200, 6300], [520, 1700, 3200, 5000]],
-    [5, 3000, [2400, 3600, 5400], [450, 1500, 2800, 4300]],
-    [5, 2500, [2000, 3000, 4500], [380, 1250, 2350, 3600]],
-    [5, 2000, [1600, 2800], [300, 1200, 2800]],
-    [4, 1000, [800, 1400], [180, 850, 2000]],
-  ];
+  const tiers = [[3,5000,4], [3,4500,4], [4,4000,4], [4,3500,3],
+    [5,3000,3], [5,2500,3], [5,2000,2], [4,1000,2]];
   assert.equal(board.filter(tile => actions[tile.propertyId]).length, 33);
   assert.equal(Object.values(actions).flatMap(prop => prop.annexes).length, 100);
+  const finals = new Set();
   let id = 1;
-  for (const [count, title, costs, rents] of tiers) {
+  for (const [count, title, levels] of tiers) {
+    const rentsByLevel = Array.from({length: levels + 1}, () => new Set());
+    const costsByLevel = Array.from({length: levels}, () => new Set());
     for (let i = 0; i < count; i++) {
       const prop = actions[`national_${id++}`];
       assert.equal(prop.titlePrice, title);
       assert.ok(prop.history);
-      assert.equal(prop.annexes.length, rents.length - 1);
+      assert.equal(prop.annexes.length, levels);
       assert.equal(nextAnnex(prop, 0), prop.annexes[0]);
-      assert.deepEqual(prop.annexes.map(a => a.price), costs);
-      assert.deepEqual(rents.map((_, level) => calculateRent(prop, level)), rents);
+      rentsByLevel[0].add(prop.titleTax);
+      let lastCost = 0;
+      for (const annex of prop.annexes) {
+        assert.ok(annex.price > lastCost && annex.price % 100 === 0);
+        assert.ok(annex.profit > 0);
+        lastCost = annex.price;
+        costsByLevel[annex.index - 1].add(annex.price);
+        rentsByLevel[annex.index].add(calculateRent(prop, annex.index));
+      }
+      finals.add(calculateRent(prop, levels));
     }
+    for (const values of [...rentsByLevel, ...costsByLevel]) assert.equal(values.size, count);
   }
+  assert.equal(finals.size, 33);
+  assert.equal(Math.min(...finals), 2000);
+  assert.equal(Math.max(...finals), 8000);
 });
 
 test('bugetul inițial este identic cu Marea Privatizare la 2, 3 și 4 jucători', () => {

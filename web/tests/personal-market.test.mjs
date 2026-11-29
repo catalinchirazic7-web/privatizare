@@ -197,10 +197,13 @@ for (const [rate, cash, price, affordable] of [[10, 5000, 5500, false], [-10, 45
 test('La randament egal, robotul vinde mai întâi titlul izolat doar cu piața activă', () => {
   for (const enabled of [true, false]) {
     const g = game('national', enabled);
-    // Sidex și Dacia au aceleași valori. Cimentul Fieni formează o sinergie doar cu Sidex.
+    // Izolăm criteriul de departajare folosind două titluri cu randament egal.
+    const actions = { ...g.catalog.actions };
+    actions.national_2 = { ...actions.national_2, titleTax: actions.national_1.titleTax };
+    actions.national_33 = { ...actions.national_33, titleTax: 300 };
     g.currentPlayer.ownedProperties = { national_1: 0, national_2: 0, national_33: 0 };
     g.currentPlayer.money = 0;
-    const sales = botLiquidationSales(g.currentPlayer, 100, g.catalog.actions, g.game, g.catalog.board);
+    const sales = botLiquidationSales(g.currentPlayer, 100, actions, g.game, g.catalog.board);
     assert.equal(sales[0].propertyId, enabled ? 'national_2' : 'national_1');
   }
 });
