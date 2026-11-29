@@ -63,7 +63,7 @@
         <span class="brand">Privatizare</span>
         <span class="spacer"></span>
         <button id="btn-about" class="btn ghost small" type="button">Despre</button>
-        <span class="version">v1.10 web</span>
+        <span class="version">v1.11 web</span>
       </header>
       <div class="home-layout">
         <div class="home-logo">
@@ -178,7 +178,10 @@
 
     <!-- GAME -->
     <section id="scr-game" class="screen" data-screen="game">
-      <button id="btn-abandon" class="btn danger small abandon-button" type="button">Abandon</button>
+      <div class="board-controls">
+        <button id="btn-abandon" class="btn danger small" type="button">Abandon</button>
+        <button id="btn-property-animations" class="btn small" type="button">Stop animații</button>
+      </div>
       <div id="board-wrap" class="board-wrap">
         <canvas id="board" aria-label="Tabla de joc Privatizare"></canvas>
         <button id="skip-opening" class="btn ghost small skip-opening" type="button" hidden>Sari peste animație</button>

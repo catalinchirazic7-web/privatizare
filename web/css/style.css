@@ -201,7 +201,9 @@ input { -webkit-user-select: text; user-select: text; }
 
 /* ---------- joc: tabla ---------- */
 #scr-game { background: radial-gradient(ellipse at center, #2b5a35 0%, #173a22 70%, #0f2817 100%); }
-.abandon-button {
+.board-controls {
+  display: flex;
+  gap: 6px;
   position: absolute;
   left: max(12px, env(safe-area-inset-left));
   bottom: max(12px, env(safe-area-inset-bottom));

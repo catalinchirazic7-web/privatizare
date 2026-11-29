@@ -206,6 +206,22 @@ export class GameScreen {
       localStorage.setItem('privatizare.tableTheme', this.tableThemes[this.themeIndex]);
       this.applyTableTheme();
     });
+    const animationButton = $('btn-property-animations');
+    const preference = 'privatizare.propertyAnimations';
+    this.propertyAnimations = localStorage.getItem(preference) !== 'off';
+    const updateAnimationButton = () => {
+      animationButton.textContent = this.propertyAnimations ? 'Stop animații' : 'Pornește animațiile';
+    };
+    updateAnimationButton();
+    animationButton.addEventListener('click', () => {
+      this.propertyAnimations = !this.propertyAnimations;
+      localStorage.setItem(preference, this.propertyAnimations ? 'on' : 'off');
+      updateAnimationButton();
+      if (!this.propertyAnimations) {
+        if ($('landing-card').dataset.property) this.hideLanding();
+        $('scr-game').querySelectorAll('.arrival-effect, .purchase-stamp').forEach((node) => node.remove());
+      }
+    });
     this.effectsEnabled = localStorage.getItem('privatizare.effects') !== 'off';
     const effectsButton = $('toggle-effects');
     const updateEffects = () => { effectsButton.textContent = `Efecte: ${this.effectsEnabled ? 'pornite' : 'oprite'}`; };
@@ -427,6 +443,7 @@ export class GameScreen {
 
     // --- drawer ---
     this.renderDrawer(viewed, me, current, dialog);
+    this.$('btn-property-animations').hidden = g.isOver || this.modalKey === 'abandon';
     this.$('btn-abandon').hidden = g.isOver || this.modalKey === 'abandon';
     if (this.modalKey !== 'abandon') this.renderDialog(dialog);
     this.renderWinner();
@@ -722,7 +739,7 @@ export class GameScreen {
     if (!p) return;
     this.landedTile = p.position >= 0 ? p.position : this.rechematTile();
     const tile = this.catalog.board[p.position];
-    if (!tile || p.position < 0) {
+    if (!tile || p.position < 0 || (tile.type === TILE.PROPERTY && !this.propertyAnimations)) {
       this.hideLanding();
       return;
     }
@@ -814,7 +831,7 @@ export class GameScreen {
   }
 
   showPurchaseStamp() {
-    if (!this.effectsEnabled) return;
+    if (!this.propertyAnimations || !this.effectsEnabled) return;
     const stamp = el('div', { class: 'purchase-stamp', 'aria-hidden': 'true', text: 'PRIVATIZAT' });
     this.$('scr-game').append(stamp);
     setTimeout(() => stamp.remove(), 1100);
@@ -833,7 +850,7 @@ export class GameScreen {
     const before = this.previousBotProperties;
     const after = this.botProperties();
     this.previousBotProperties = after;
-    if (!before) return;
+    if (!before || !this.propertyAnimations) return;
     for (const p of this.game.game?.players ?? []) {
       if (!p.isBot) continue;
       for (const [id, level] of Object.entries(p.ownedProperties ?? {})) {
@@ -935,7 +952,7 @@ export class GameScreen {
           fallbackIcon: v.icon,
           accent: v.accent,
           body: [
-            this.propertyInfo(prop),
+            this.propertyAnimations ? this.propertyInfo(prop) : null,
             el('p', { text: `Cost achiziție: ${fmt(price)} ECU` }),
             remaining.length > 1 ? el('div', { class: 'rapid-cards' }, ...remaining.map((annex, idx) => { const count = idx + 1; const cost = remaining.slice(0, count).reduce((sum, item) => sum + item.price, 0); return el('div', { class: 'rapid-card' }, el('strong', { text: `${count} ${count === 1 ? 'anexă' : 'anexe'}` }), el('span', { text: `${fmt(cost)} ECU` }), el('span', { text: `Rămân: ${buyer.money >= cost ? fmt(buyer.money - cost) + ' ECU' : 'fonduri insuficiente'}` }), el('span', { text: `Chirie: ${fmt(calculateRent(prop, annex.index))} ECU` })); })) : null,
             remaining.length > 1 ? el('p', { class: 'rapid-offer', text: `Mod rapid: ${remaining.length} anexe rămase, în total ${fmt(allPrice)} ECU.` }) : null,
@@ -1025,7 +1042,7 @@ export class GameScreen {
     if (!story) return null;
     return el('section', { class: 'purchase-story' },
       el('div', { class: 'purchase-story-heading' },
-        this.propertyAnimation(prop.id, story, 'landing-motion'),
+        this.propertyAnimations ? this.propertyAnimation(prop.id, story, 'landing-motion') : null,
         el('strong', { text: 'Despre această acțiune' }),
       ),
       el('p', { text: story[1] }),
@@ -1515,6 +1532,7 @@ export class GameScreen {
         el('button', { class: 'btn danger', type: 'button', text: 'Abandon', onclick: confirm }),
       ),
     ));
+    this.$('btn-property-animations').hidden = true;
     this.$('btn-abandon').hidden = true;
   }
 }
