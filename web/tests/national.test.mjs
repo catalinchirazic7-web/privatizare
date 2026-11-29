@@ -24,16 +24,6 @@ test('33 de titluri naționale la pragurile aprobate și chiriile aprobate pe fi
     11000: [2100, 4250, 7000, 10000, 14000],
     12000: [2400, 4750, 7500, 11000, 15600],
   };
-  const annexCosts = {
-    5000: [1800, 2400],
-    6000: [3000, 3600],
-    7000: [3600, 4800, 6600],
-    8000: [3840, 6120, 8100],
-    9000: [4800, 7200, 14400],
-    10000: [4800, 8400, 14400, 18000],
-    11000: [7200, 9600, 14400, 18000],
-    12000: [9600, 16800, 21000, 26250],
-  };
   const prices = [[12000, 3], [11000, 3], [10000, 4], [9000, 4], [8000, 5], [7000, 5], [6000, 5], [5000, 4]]
     .flatMap(([price, count]) => Array(count).fill(price));
   assert.deepEqual(Object.values(actions).map(prop => prop.titlePrice), prices);
@@ -43,10 +33,10 @@ test('33 de titluri naționale la pragurile aprobate și chiriile aprobate pe fi
     assert.ok(prop.history);
     assert.equal(calculateRent(prop, 0), rents[prop.titlePrice][0]);
     assert.equal(prop.annexes.length + 1, rents[prop.titlePrice].length);
-    assert.deepEqual(prop.annexes.map(a => a.price), annexCosts[prop.titlePrice]);
     assert.equal(nextAnnex(prop, 0), prop.annexes[0]);
     for (const annex of prop.annexes) {
       assert.ok(annex.name);
+      assert.equal(annex.price, prop.titlePrice * [130, 150, 180, 210][annex.index - 1] / 100);
       assert.equal(calculateRent(prop, annex.index), rents[prop.titlePrice][annex.index]);
     }
   }
@@ -65,7 +55,7 @@ test('plafon, titlu cumpărat de bot, anexă achitată și chirie actualizată d
   assert.equal(game.currentPlayer.ownedProperties.national_1, 0);
   game.buyNextAnnex('national_1');
   assert.equal(game.currentPlayer.ownedProperties.national_1, 1);
-  assert.equal(game.currentPlayer.money, 178400);
+  assert.equal(game.currentPlayer.money, 172400);
   const resumed = new Game(catalog);
   resumed.restore(SnapshotCodec.decode(SnapshotCodec.encode(game.snapshot())), null);
   assert.equal(resumed.boardLayout, 'national');
