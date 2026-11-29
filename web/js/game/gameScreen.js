@@ -346,6 +346,7 @@ export class GameScreen {
     this.shownMoney = new Map(this.prevMoney);
     this.marketSerial = this.game.game?.market?.serial ?? 0;
     this.marketQueue = [];
+    this.visibleMarketNotice = null;
     this.fiscalSerial = this.game.game?.fiscalNotice?.serial ?? 0;
     this.lastDecree = null;
     this.bypassSerial = this.game.game?.bypassNotice?.serial ?? 0;
@@ -523,18 +524,26 @@ export class GameScreen {
       urgentNotices.unshift(bypass);
     }
     const decree = g.game.activeEmergencyDecree;
-    if (decree && decree.id !== this.lastDecree) urgentNotices.unshift({paper:true,text:`Ediție specială · ${decree.title}. ${decree.description}`});
+
+    const previousDecree = this.lastDecree;
     this.lastDecree = decree?.id;
     const notice = g.game.fiscalNotice;
     if (notice && notice.serial > this.fiscalSerial) {
       this.fiscalSerial = notice.serial;
       urgentNotices.unshift(notice);
     }
+    if (decree && decree.id !== previousDecree) {
+      urgentNotices.unshift({kind:'decree', title:decree.title, text:decree.description});
+    }
     if (urgentNotices.length) {
+      const currentKind = this.visibleMarketNotice?.kind;
+      const interrupt = currentKind !== 'decree' && (currentKind !== 'rate' || urgentNotices[0].kind === 'decree');
+      if (interrupt && currentKind === 'rate') this.marketQueue.unshift(this.visibleMarketNotice);
       this.marketQueue.unshift(...urgentNotices);
-      clearTimeout(this.marketTimer);
-      this.marketTimer = null;
-      this.showMarketNotice();
+      if (interrupt) {
+        clearTimeout(this.marketTimer);
+        this.showMarketNotice();
+      }
     }
     this.renderMarket(g.game.market);
     const money = this.$('hud-money');
@@ -584,7 +593,7 @@ export class GameScreen {
   renderMarket(market) {
     if (!market || market.serial <= this.marketSerial) return;
     if (localStorage.getItem('privatizare.marketBanner') !== 'off') {
-      this.marketQueue.push(...market.notices.filter(n => n.serial > this.marketSerial));
+      this.marketQueue.push(...market.notices.filter(n => n.serial > this.marketSerial).map(n => ({...n, kind:'rate'})));
     }
     this.marketSerial = market.serial;
     if (!this.marketTimer) this.showMarketNotice();
@@ -593,12 +602,22 @@ export class GameScreen {
   showMarketNotice() {
     const banner = this.$('market-banner');
     const notice = this.marketQueue.shift();
+    this.visibleMarketNotice = notice;
     banner.hidden = !notice;
     this.marketTimer = null;
     if (!notice) return;
-    banner.classList.toggle('newspaper', !!notice.paper);
-    banner.textContent = notice.text;
-    this.marketTimer = setTimeout(() => this.showMarketNotice(), 5000);
+    const decree = notice.kind === 'decree';
+    banner.classList.toggle('decree', decree);
+    banner.classList.toggle('rate', notice.kind === 'rate');
+    if (decree) {
+      banner.replaceChildren(el('article', {},
+        el('small', {text:'Monitorul Oficial · Ediție specială'}),
+        el('h2', {text:notice.title}), el('p', {text:notice.text})));
+    } else {
+      banner.textContent = notice.text;
+    }
+    const duration = decree ? 15000 : notice.kind === 'rate' ? 12000 : 5000;
+    this.marketTimer = setTimeout(() => this.showMarketNotice(), duration);
   }
 
   renderDrawer(viewed, me, current, dialog) {
