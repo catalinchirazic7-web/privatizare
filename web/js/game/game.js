@@ -8,7 +8,7 @@ import { GameRules, distributeStartingMoney } from '../core/rules.js';
 import { TurnEngine, debtEquals, newJackpot } from '../core/turnEngine.js';
 import { TILE } from '../core/model.js';
 import { estateValue, estateTax, netWorth, rankPlayers, nextAnnex } from '../core/actions.js';
-import { botFiscalAction, botLoanAmount, botLiquidationSales, ANNEX_KEEP, safetyBuffer } from '../core/botAI.js';
+import { botFiscalAction, botLoanAmount, botLiquidationSales, botPrepayAmount, ANNEX_KEEP, safetyBuffer } from '../core/botAI.js';
 import { catalinDecideBuy, catalinDice } from '../core/catalinAI.js';
 import { rollBotDie, isLowRoll } from '../core/dice.js';
 import { EV } from '../online/protocol.js';
@@ -86,12 +86,14 @@ export class Game {
 
   enterOnlineHost(myId) {
     this.myPlayerId = myId;
+    this.lastSetup = null;   // revanșa e doar locală
     this.intentSender = null;
     this.emit();
   }
 
   enterOnlineGuest(myId, sender) {
     this.myPlayerId = myId;
+    this.lastSetup = null;
     this.intentSender = sender;
     this.emit();
   }
@@ -386,6 +388,7 @@ export class Game {
 
   /** Reia o partidă salvată. leftMs = timpul rămas, null = fără limită. */
   restore(s, leftMs) {
+    this.lastSetup = null;   // setările inițiale ale unei partide reluate nu sunt salvate
     this.applySnapshot(s);
     this.deadlineMs = leftMs == null ? null : Date.now() + leftMs;
   }
@@ -401,6 +404,8 @@ export class Game {
    */
   startGame(setup, moneyPerPlayer = null, timeLimitMinutes = null, diceCount = 1, boardLayout = 'old', rapidMode = false, marketEnabled = true) {
     if (diceCount !== 1 && diceCount !== 2) throw new Error('Un zar sau două');
+    // pentru „Revanșă”: aceiași jucători, culori și opțiuni
+    this.lastSetup = { setup: setup.map((s) => ({ ...s })), moneyPerPlayer, timeLimitMinutes, diceCount, boardLayout, rapidMode, marketEnabled };
     this.diceCount = diceCount;
     this.rapidMode = !!rapidMode;
     this.selectBoard(boardLayout, marketEnabled);
@@ -874,6 +879,10 @@ export class Game {
           if (this.boardLayout === 'national') {
             if (p.money < 10000 && !p.stateBailoutDebt && this.loanQuote(10000)?.status === 'approved') {
               this.borrow(10000);
+            } else if (p.stateBailoutDebt) {
+              // rambursează din surplus, ca să nu ajungă la executare silită cu bani în cont
+              const amount = botPrepayAmount(p, this.annexReserve(this.currentIndex));
+              if (amount) this.prepay(amount, p.stateBailoutDebt);
             }
             const action = botFiscalAction(this.game, this.currentPlayer, this.rng);
             if (action) this.anaf(action.targetId);

@@ -4,7 +4,7 @@
 // - videourile și Firebase nu se cache-uiesc (sunt mari sau sunt live).
 // La o schimbare de cod, mărește VERSION.
 
-const VERSION = 'privatizare-web-v1.15-jurnal-in-bara';
+const VERSION = 'privatizare-web-v1.17-valul2-ux';
 
 const SHELL = [
   './',
@@ -24,6 +24,7 @@ const SHELL = [
   './js/core/dice.js',
   './js/core/model.js',
   './js/core/market.js',
+  './js/core/matchSummary.js',
   './js/core/rules.js',
   './js/core/turnEngine.js',
   './js/game/board.js',
@@ -43,7 +44,7 @@ const SHELL = [
   './assets/tabla-nationala.webp',
   './assets/embleme-nationale.svg',
   './assets/sigla-nationala.svg',
-  './assets/tabla-marea-privatizare.png',
+  './assets/tabla-marea-privatizare.webp',
   './carti/act_continental_t.webp',
   './carti/act_continental_a1.webp',
   './data/actions.json',
@@ -85,8 +86,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req, { cache: 'no-cache' })
         .then((res) => {
-          const copy = res.clone();
-          caches.open(VERSION).then((c) => c.put('./index.html', copy));
+          if (res.ok) {   // o pagină 404/500 nu înlocuiește copia offline bună
+            const copy = res.clone();
+            caches.open(VERSION).then((c) => c.put('./index.html', copy));
+          }
           return res;
         })
         .catch(() => caches.match('./index.html')),

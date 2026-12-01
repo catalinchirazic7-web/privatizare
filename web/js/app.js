@@ -158,10 +158,13 @@ const app = {
   },
 
   continueGame() {
-    const saved = storage.loadGame();
-    if (!saved) return;
+    const result = storage.restoreGame(this.game);
+    if (result !== 'ok') {
+      if (result === 'corrupt') this.toast('Partida salvată era deteriorată și a fost ștearsă. Poți începe o partidă nouă.');
+      menus.refreshHome();
+      return;
+    }
     this.requestLandscape();
-    this.game.restore(saved.snapshot, saved.leftMs);
     this.enterGame(false);
   },
 
@@ -271,6 +274,11 @@ async function boot() {
     catalog: app.game.catalog,
     game: app.game,
     onExit: () => app.exitGame(),
+    onRematch: (s) => {
+      app.game.startGame(s.setup, s.moneyPerPlayer, s.timeLimitMinutes, s.diceCount, s.boardLayout, s.rapidMode, s.marketEnabled);
+      app.gameScreen.board.resetPawns();
+      app.enterGame(false, true);
+    },
   });
 
   app.setupView = new menus.SetupView(app);

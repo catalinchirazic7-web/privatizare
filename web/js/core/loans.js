@@ -27,10 +27,11 @@ export function evaluateLoanRequest(state, player, requestedAmount, actions) {
   const cash = rivals.reduce((sum, p) => sum + p.money, 0) / (rivals.length || 1);
   const factor = 0.5 + 0.5 * Math.min(1, Math.max(0, cash) / 50000);
   const score = Math.min(cap, cap * 0.5 + average * 20) * factor;
-  const approvedMax = 1000 * Math.floor(Math.max(0, Math.min(125000, score, state.bankMoney * 1000 / (1000 + loanCosts(1000,state).fees))) / 1000);
+  // Banca Centrală nu e limitată de soldul ei (START și BANCĂ îl pot duce sub zero în partidele lungi).
+  const approvedMax = 1000 * Math.floor(Math.max(0, Math.min(125000, score)) / 1000);
   if (player.stateBailoutDebt || approvedMax < 10000) {
     return { approvedMax: 0, status: 'denied', reason: player.stateBailoutDebt ? 'Ai deja un credit activ.' :
-      'Garanțiile, încasările și lichiditățile disponibile nu acoperă creditul minim de 10.000 ECU.' };
+      'Garanțiile și încasările nu acoperă creditul minim de 10.000 ECU.' };
   }
   if (!Number.isInteger(requestedAmount) || requestedAmount % 1000 || requestedAmount < 10000 || requestedAmount > 125000)
     return { approvedMax, status: 'denied', reason: 'Alege între 10.000 și 125.000 ECU, în pași de 1.000.' };

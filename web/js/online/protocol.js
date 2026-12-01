@@ -67,7 +67,7 @@ export const RoomRules = {
   },
   toMap(info) {
     const players = {};
-    for (const p of info.players) players[p.id] = { name: p.name, color: p.color, role: p.role };
+    for (const p of info.players) players[p.id] = { name: p.name, color: p.color, role: p.role, ...(p.uid && { uid: p.uid }) };
     return { stage: info.stage, hostId: info.hostId, players, mode: info.mode ?? 'classic' };
   },
   /** Citește info din valoarea returnată de baza de date. Null dacă lipsește sau e stricată. */
@@ -80,7 +80,8 @@ export const RoomRules = {
       for (const [id, pm] of Object.entries(raw.players)) {
         if (!pm || typeof pm !== 'object') continue;
         if (typeof pm.name !== 'string' || !PAWN_BY_KEY[pm.color] || !Object.values(RoomRole).includes(pm.role)) continue;
-        players.push({ id, name: pm.name, color: pm.color, role: pm.role });
+        // uid: utilizatorul Firebase (anonim) care a ocupat locul; gazda verifică intențiile după el
+        players.push({ id, name: pm.name, color: pm.color, role: pm.role, ...(typeof pm.uid === 'string' && { uid: pm.uid }) });
       }
     }
     players.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -163,6 +164,9 @@ export const IntentCodec = {
 
 /* ---------- Starea oficială (gazda -> oaspeți) ---------- */
 
+// 1: fără „sv” (salvări locale și mesaje vechi). 2: sv și cheile intențiilor aplicate (ik).
+export const SNAPSHOT_VERSION = 2;
+
 export const SnapshotCodec = {
   MAX_HISTORY: 20,
 
@@ -170,6 +174,7 @@ export const SnapshotCodec = {
     const offer = (o) => (o ? { pl: o.playerId, pr: o.propertyId, ax: o.annexIndex ?? null } : null);
     const debt = (d) => ({ de: d.debtorId, am: d.amount, cr: d.creditorId ?? null, re: d.reason, ...(d.propertyId && { pr: d.propertyId }) });
     return JSON.stringify({
+      sv: SNAPSHOT_VERSION,
       turn: s.state.turn,
       bank: s.state.bankMoney,
       ...(s.boardLayout === 'national' && {nextDecreeStartTarget:s.state.nextDecreeStartTarget,
@@ -183,6 +188,7 @@ export const SnapshotCodec = {
       ...(s.state.market && { market: s.state.market }),
       history: s.state.history.slice(-this.MAX_HISTORY),
       st: s.state.stats ?? {},
+      ...(s.appliedIntents?.length && { ik: [...s.appliedIntents] }),
       players: s.state.players.map(encodePlayer),
       cur: s.currentIndex,
       dice: s.lastDice,
@@ -205,6 +211,12 @@ export const SnapshotCodec = {
         ? { k: s.card.kind, t: s.card.text, o: s.card.outcome, a: s.card.amount ?? null, d: s.card.destination ?? null, i: s.card.cardId ?? null }
         : null,
     });
+  },
+
+  /** Versiunea de schemă a unui snapshot codat (1 pentru cele vechi, fără „sv”). */
+  versionOf(json) {
+    const sv = JSON.parse(json).sv;
+    return Number.isInteger(sv) && sv > 0 ? sv : 1;
   },
 
   decode(json) {
@@ -231,6 +243,8 @@ export const SnapshotCodec = {
           collected: stats.collected ?? stats.c ?? 0,
         }])),
       },
+      schemaVersion: Number.isInteger(o.sv) && o.sv > 0 ? o.sv : 1,
+      appliedIntents: Array.isArray(o.ik) ? o.ik.filter((k) => typeof k === 'string') : [],
       currentIndex: o.cur,
       lastDice: [...o.dice],
       diceCount: o.dc === 2 ? 2 : 1,

@@ -1,4 +1,4 @@
-// Sunete sintetizate (Web Audio), fără fișiere: zar, pas, monede, cartonaș, alertă.
+// Sunete sintetizate (Web Audio), fără fișiere: zar, pas, monede, cartonaș, alertă, ANAF, OUG, executare, credit, jackpot.
 // AudioContext se pornește după prima atingere (cerința browserelor, inclusiv iOS).
 
 const KEY = 'privatizare.sunet';
@@ -79,7 +79,40 @@ export const sound = {
   alert() {
     tone(180, 0.22, 'sawtooth', 0.09, 140);
   },
+  /** Flagrant sau amendă ANAF: două tonuri de sirenă scurtă, apoi ștampila. */
+  anaf() {
+    seq([[0, 880, 0.16, 'triangle', 0.06, 700], [170, 880, 0.16, 'triangle', 0.06, 700]]);
+    setTimeout(() => noise(0.09, 0.22, 700, 'lowpass'), 360);
+  },
+  /** Ediție specială (OUG): acord grav, apoi un clopoțel. */
+  decree() {
+    for (const f of [196, 247, 294]) tone(f, 0.9, 'sine', 0.045);
+    setTimeout(() => tone(784, 0.5, 'sine', 0.04), 260);
+  },
+  /** Executare silită: două lovituri seci de ciocan. */
+  foreclose() {
+    for (const at of [0, 190]) {
+      setTimeout(() => {
+        noise(0.06, 0.28, 600, 'lowpass');
+        tone(120, 0.12, 'sine', 0.18, 60);
+      }, at);
+    }
+  },
+  /** Credit stins: arpegiu ascendent luminos. */
+  loanPaid() {
+    seq([[0, 523, 0.12, 'triangle', 0.07], [90, 659, 0.12, 'triangle', 0.07], [180, 784, 0.12, 'triangle', 0.07], [270, 1046, 0.3, 'triangle', 0.07]]);
+  },
+  /** Fondul de Rezervă al Statului: fanfară scurtă. */
+  jackpot() {
+    seq([[0, 523, 0.1, 'square', 0.05], [110, 523, 0.1, 'square', 0.05], [220, 659, 0.1, 'square', 0.05], [330, 784, 0.42, 'square', 0.05]]);
+    setTimeout(() => tone(1046, 0.42, 'triangle', 0.05), 330);
+  },
 };
+
+/** Note la momente date: [ms, frecvență, durată, formă, volum, frecvență finală?]. */
+function seq(notes) {
+  for (const [at, ...args] of notes) setTimeout(() => tone(...args), at);
+}
 
 function tone(freq, dur, type, vol, endFreq = null) {
   const c = context();

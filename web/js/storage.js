@@ -23,6 +23,25 @@ export const storage = {
       return null;
     }
   },
+  /** Reia partida salvată în [game]: 'ok', 'none' sau 'corrupt' (salvarea stricată e ștearsă). */
+  restoreGame(game) {
+    let raw;
+    try {
+      raw = localStorage.getItem(GAME_KEY);
+    } catch {
+      return 'none';
+    }
+    if (!raw) return 'none';
+    try {
+      const saved = this.loadGame();
+      if (!saved) throw new Error('salvare nelizibilă');
+      game.restore(saved.snapshot, saved.leftMs);
+      return 'ok';
+    } catch {
+      this.clearGame();
+      return 'corrupt';
+    }
+  },
   clearGame() {
     try {
       localStorage.removeItem(GAME_KEY);

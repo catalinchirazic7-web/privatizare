@@ -50,11 +50,13 @@ test('Scoring: maximum 20 de chirii brute, garanții, lichidități și contraof
   assert.ok(g.loanQuote(125000).approvedMax > base);
   g.game.players[1].money = 0;
   assert.ok(g.loanQuote(125000).approvedMax < base);
-  g.game.bankMoney = 10750;
-  assert.deepEqual(g.loanQuote(11000), {status:'counter', approvedMax:10000});
-  assert.equal(g.borrow(11000), false);
+  const limited = g.loanQuote(125000).approvedMax;
+  g.game.bankMoney = -50000;   // START și BANCĂ au golit Banca: creditul nu mai e blocat
+  assert.equal(g.loanQuote(125000).approvedMax, limited);
+  const pool = g.game.jackpotPool;
   assert.equal(g.borrow(10000), true);
-  assert.equal(g.game.bankMoney, 0);
+  assert.equal(g.game.bankMoney, -60750);
+  assert.equal(g.game.jackpotPool, pool + 750);
 });
 
 test('Credit online, cost 17,5%, gaj după vizite, rambursare integrală și reluare', () => {

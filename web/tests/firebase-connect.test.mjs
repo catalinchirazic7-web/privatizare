@@ -6,11 +6,12 @@ import { OnlineController } from '../js/online/controller.js';
 test('Controlerele celor trei table reutilizează o singură conexiune Firebase', async () => {
   // Înlocuim doar modulele CDN. A doua inițializare simulată reproduce duplicate-app.
   const app = "let created=false; export function initializeApp(){if(created)throw Error('duplicate-app');created=true;return {}}";
-  const db = "export function getDatabase(){return {}}; export let ref,get,push,onValue,onChildAdded,runTransaction";
+  const db = "export function getDatabase(){return {}}; export let ref,get,push,set,remove,onValue,onChildAdded,onDisconnect,runTransaction";
+  const auth = "export function getAuth(){return {}}; export let signInAnonymously";
   const hooks = registerHooks({
     resolve(specifier, context, next) {
       if (!specifier.startsWith('https://cdn.jsdelivr.net/npm/')) return next(specifier, context);
-      const source = specifier.includes('@firebase/app@') ? app : db;
+      const source = specifier.includes('@firebase/app@') ? app : specifier.includes('@firebase/auth@') ? auth : db;
       return {url:'data:text/javascript,' + encodeURIComponent(source), shortCircuit:true};
     },
   });

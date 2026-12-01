@@ -17,6 +17,7 @@ import { CardOutcome } from '../core/cards.js';
 import { estateTax } from '../core/actions.js';
 import { signed } from '../core/market.js';
 import { FACTORY_MOTIONS, PROPERTY_STORIES } from './propertyStories.js';
+import { shareText, summarizeMatch } from '../core/matchSummary.js';
 
 // Centrele emblemelor de pe tablă, în coordonate normalizate la lățimea de 1280.
 const FACTORY_LABELS = {
@@ -92,6 +93,12 @@ const DIE_PIPS = {
 const DIE_POS = { fx: 0.63, fy: 0.34 };   // zarul stă în zona liberă din centrul tablei
 const DIE2_DX = 0.075;                     // al doilea zar (mod cu două zaruri), lângă primul
 const BOT_DELAY_MS = 600;
+const ANNEX_TAP_MS = 600;
+
+/** Temele mesei, în ordinea butonului „Masă”, cu numele afișat. */
+export const TABLE_THEMES = Object.freeze({
+  classic: 'Clasic', wood: 'Lemn închis', modern: 'Modern', office: 'Birou de Stat', neon97: 'Neon ’97',
+});   // al doilea tap mai rapid de atât pe un buton de anexă e ignorat
 const PLAYER_CARD_SHOW_MS = 8000;
 const CARD_SHOW_MS = 2200;   // cât stă pe ecran cartonașul tras de un robot (apăsat = se închide imediat)
 const SKIP_SHOW_MS = 1600;   // cât stă vizibil bannerul „staționează” al unui robot, ca să-l vezi
@@ -178,6 +185,7 @@ export class GameScreen {
     this.game = o.game;
     this.online = o.online;
     this.onExit = o.onExit;
+    this.onRematch = o.onRematch ?? null;   // (lastSetup) => pornește aceeași partidă locală
 
     this.$ = (id) => document.getElementById(id);
     this.modalRoot = this.$('modal-root');
@@ -276,7 +284,7 @@ export class GameScreen {
       this.render();
     });
     $('btn-anaf').addEventListener('click', () => this.openAnaf());
-    this.tableThemes = ['classic', 'wood', 'modern'];
+    this.tableThemes = Object.keys(TABLE_THEMES);
     this.themeIndex = Math.max(0, this.tableThemes.indexOf(localStorage.getItem('privatizare.tableTheme') || 'classic'));
     this.applyTableTheme();
     $('table-theme').addEventListener('click', () => {
@@ -296,7 +304,7 @@ export class GameScreen {
       localStorage.setItem(preference, this.propertyAnimations ? 'on' : 'off');
       updateAnimationButton();
       if (!this.propertyAnimations) {
-        $('scr-game').querySelectorAll('.arrival-effect, .purchase-stamp').forEach((node) => node.remove());
+        $('scr-game').querySelectorAll('.arrival-effect, .purchase-stamp, .annex-pulse').forEach((node) => node.remove());
       }
     });
     this.effectsEnabled = localStorage.getItem('privatizare.effects') !== 'off';
@@ -314,7 +322,7 @@ export class GameScreen {
   applyTableTheme() {
     const theme = this.tableThemes[this.themeIndex];
     this.$('board-wrap').dataset.theme = theme;
-    this.$('table-theme').textContent = `Masă: ${{ classic: 'Clasic', wood: 'Lemn închis', modern: 'Modern' }[theme]}`;
+    this.$('table-theme').textContent = `Masă: ${TABLE_THEMES[theme]}`;
   }
 
   showJournal() {
@@ -357,6 +365,7 @@ export class GameScreen {
     this.lastDecree = null;
     this.bypassSerial = this.game.game?.bypassNotice?.serial ?? 0;
     this.lastRentN = this.game.lastRent?.n ?? 0;
+    this.moments = null;   // prima randare doar reține starea: reluarea nu repetă ștampilele
     this.unsubs.push(this.game.onChange(() => this.render()));
     if (online) this.unsubs.push(online.onChange(() => this.render()));
     this.clockTimer = setInterval(() => this.tickClock(), 1000);
@@ -365,6 +374,11 @@ export class GameScreen {
 
   stop() {
     this.active = false;
+    for (const [timer, node] of this.fx ?? []) {
+      clearTimeout(timer);
+      node.remove();
+    }
+    this.fx?.clear();
     for (const u of this.unsubs) u();
     this.unsubs = [];
     clearTimeout(this.marketTimer);
@@ -538,10 +552,16 @@ export class GameScreen {
     if (notice && notice.serial > this.fiscalSerial) {
       this.fiscalSerial = notice.serial;
       urgentNotices.unshift({...notice, kind:'fiscal'});
+      if (notice.text?.startsWith('Flagrant ANAF!')) {
+        sound.anaf();
+        this.showStamp('FLAGRANT ANAF', 'anaf');
+      } else if (notice.text?.includes('Amendă de 15.000')) sound.anaf();
     }
     if (decree && decree.id !== previousDecree) {
       urgentNotices.unshift({kind:'decree', title:decree.title, text:decree.description});
+      sound.decree();
     }
+    this.detectMoments(g);
     if (urgentNotices.length) {
       const currentKind = this.visibleMarketNotice?.kind;
       const interrupt = currentKind !== 'decree' && (currentKind !== 'rate' || urgentNotices[0].kind === 'decree');
@@ -616,9 +636,13 @@ export class GameScreen {
     const onBoard = ['decree', 'rate', 'fiscal'].includes(notice?.kind);
     banner.hidden = !notice || onBoard;
     this.deckNotice.hidden = !onBoard;
+    this.board.wake();   // caseta de sub teanc se poziționează la cadrul următor
     this.marketTimer = null;
     if (!notice) return;
     const decree = notice.kind === 'decree';
+    // „Ediție specială”: clasa se pune din nou, ca animația de apariție să ruleze la fiecare OUG
+    this.deckNotice.classList.remove('decree');
+    if (decree) void this.deckNotice.offsetWidth;
     this.deckNotice.classList.toggle('decree', decree);
     if (decree) {
       this.deckNotice.replaceChildren(el('article', {},
@@ -724,7 +748,7 @@ export class GameScreen {
             box.append(el('div', { class: 'annex-line' }, el('button', {
               class: 'btn yellow small', type: 'button',
               text: `EXTINDE / CUMPĂRĂ ANEXA ${next.index} — ${fmt(g.priceFor(prop, next.index))} ECU`,
-              onclick: () => this.game.buyNextAnnex(propId),
+              onclick: () => this.buyAnnexTap(propId),
             })));
           }
         }
@@ -970,10 +994,76 @@ export class GameScreen {
   }
 
   showPurchaseStamp() {
+    this.showStamp('PRIVATIZAT');
+  }
+
+  /** Efect temporar; se șterge la expirare sau la stop(). */
+  addFx(node, ms, parent = this.$('scr-game')) {
+    this.fx ??= new Map();
+    parent.append(node);
+    const timer = setTimeout(() => {
+      node.remove();
+      this.fx.delete(timer);
+    }, ms);
+    this.fx.set(timer, node);
+    return node;
+  }
+
+  /** Ștampilă pe ecran (PRIVATIZAT, FLAGRANT ANAF, EXECUTAT SILIT, CREDIT STINS, JACKPOT STAT). */
+  showStamp(text, kind = '') {
     if (!this.propertyAnimations || !this.effectsEnabled) return;
-    const stamp = el('div', { class: 'purchase-stamp', 'aria-hidden': 'true', text: 'PRIVATIZAT' });
-    this.$('scr-game').append(stamp);
-    setTimeout(() => stamp.remove(), 1100);
+    const stamp = el('div', { class: `purchase-stamp ${kind ? `stamp-${kind}` : ''}`, 'aria-hidden': 'true', text });
+    this.addFx(stamp, kind ? 1350 : 1100);
+  }
+
+  /** „+1 ANEXĂ” deasupra căsuței proprietății. */
+  pulseAnnex(propertyId, added) {
+    if (!this.propertyAnimations || !this.effectsEnabled) return;
+    const index = this.catalog.board.findIndex((t) => t.type === TILE.PROPERTY && t.propertyId === propertyId);
+    const position = this.catalog.positions[index];
+    if (!position) return;
+    const pos = this.board.toScreen(position[0], position[1]);
+    const badge = el('span', { class: 'annex-pulse', 'aria-hidden': 'true', text: `+${added} ${added === 1 ? 'ANEXĂ' : 'ANEXE'}` });
+    badge.style.left = `${pos.x}px`;
+    badge.style.top = `${pos.y}px`;
+    this.addFx(badge, 1300, this.$('board-wrap'));
+  }
+
+  /** Momente-cheie din diferența față de randarea anterioară: anexă, credit stins, executare, jackpot. */
+  detectMoments(g) {
+    const now = {
+      players: new Map(g.game.players.map((p) => [p.id, p])),
+      foreclosure: g.game.foreclosure ?? null,
+      jackpotPool: g.game.jackpotPool ?? 0,
+      bankDrawsCount: g.game.bankDrawsCount ?? null,
+    };
+    const before = this.moments;
+    this.moments = now;
+    if (!before) return;
+    const fc = before.foreclosure;
+    const executed = fc && !now.foreclosure && now.players.get(fc.buyerId)?.ownedProperties?.[fc.propertyId] != null
+      && now.players.get(fc.debtorId)?.ownedProperties?.[fc.propertyId] == null;
+    if (executed) {
+      sound.foreclose();
+      this.showStamp('EXECUTAT SILIT', 'foreclose');
+    }
+    for (const [id, p] of now.players) {
+      const old = before.players.get(id);
+      if (!old) continue;
+      // executarea care stinge creditul are deja ștampila ei
+      if (old.stateBailoutDebt > 0 && p.stateBailoutDebt === 0 && !(executed && id === fc.debtorId)) {
+        sound.loanPaid();
+        this.showStamp('CREDIT STINS', 'loan');
+      }
+      for (const [propertyId, level] of Object.entries(p.ownedProperties ?? {})) {
+        const prev = old.ownedProperties?.[propertyId];
+        if (prev != null && level > prev) this.pulseAnnex(propertyId, level - prev);
+      }
+    }
+    if (before.jackpotPool > 0 && now.jackpotPool === 0 && now.bankDrawsCount === 0) {
+      sound.jackpot();
+      this.showStamp('JACKPOT STAT', 'jackpot');
+    }
   }
 
   botProperties() {
@@ -1426,9 +1516,51 @@ export class GameScreen {
         ...g.game.players.map((p) => el('p', { text: `${p.name}: ${fmt(p.money)} ECU lichid + ${fmt(holdingsValue(p, this.catalog.actions))} ECU acțiuni (valoare de răscumpărare)` })),
         (() => { const top = Object.entries(g.game.stats ?? {}).filter(([id]) => this.catalog.actions[id]).sort((a,b) => b[1].collected - a[1].collected)[0]; return top && top[1].collected > 0 ? el('p', { text: `Cea mai profitabilă proprietate: ${this.catalog.actions[top[0]]?.name ?? top[0]} · ${fmt(top[1].collected)} ECU încasați` }) : null; })(),
       ),
-      el('div', { class: 'actions' }, el('button', { class: 'btn primary', type: 'button', text: 'Meniu', onclick: () => this.exitToMenu() })),
+      this.matchDossier(),
+      el('div', { class: 'actions' },
+        el('button', { class: 'btn ghost', type: 'button', text: 'Copiază rezultatul', onclick: () => this.copyResult() }),
+        this.canRematch ? el('button', { class: 'btn yellow', type: 'button', text: 'Revanșă', onclick: () => this.rematch() }) : null,
+        el('button', { class: 'btn primary', type: 'button', text: 'Meniu', onclick: () => this.exitToMenu() })),
     );
     this.openModal('winner', node);
+  }
+
+  matchSummary() {
+    const g = this.game;
+    return summarizeMatch({
+      players: g.game.players, history: g.game.history, stats: g.game.stats, actions: this.catalog.actions,
+      jackpotPool: g.game.jackpotPool, winnerName: g.winnerName, boardLayout: g.boardLayout,
+    });
+  }
+
+  /** „Dosarul Partidei”: titluri satirice și cifrele meciului. */
+  matchDossier() {
+    const s = this.matchSummary();
+    return el('div', { class: 'match-dossier' },
+      el('h4', { text: 'Dosarul Partidei' }),
+      el('ul', { class: 'dossier-titles' }, ...s.titles.map((t) => el('li', {}, el('strong', { text: t.name }), ` — ${t.title}`))),
+      s.national ? el('p', { class: 'muted', text: `Impozite pe chirii: ${fmt(s.taxes)} ECU · Fondul Statului: ${fmt(s.jackpotPool ?? 0)} ECU` }) : null,
+      s.national ? el('p', { class: 'muted', text: `OUG-uri emise: ${s.decrees} · Flagrante ANAF: ${s.flagrants}` }) : null,
+    );
+  }
+
+  copyResult() {
+    const text = shareText(this.matchSummary());
+    const done = () => this.toast('Rezultat copiat!');
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, () => this.toast('Nu s-a putut copia rezultatul.'));
+    else this.toast('Copierea nu este disponibilă în acest browser.');
+  }
+
+  /** Revanșa e doar pentru partidele locale pornite în această sesiune (setările lor sunt cunoscute). */
+  get canRematch() {
+    return !!this.game.lastSetup && !this.game.isOnline && !this.online && !!this.onRematch;
+  }
+
+  rematch() {
+    const setup = this.game.lastSetup;
+    if (!this.canRematch) return;
+    this.stop();
+    this.onRematch(setup);
   }
 
   /** Clipul de victorie se redă pe tot ecranul; apoi apare fereastra cu câștigătorul. */
@@ -1481,6 +1613,15 @@ export class GameScreen {
 
   /* ---------- fișa acțiunii ---------- */
 
+  /** La dublu-tap, butonul „anexa n+1” apare sub deget după prima cumpărare: îl ignorăm. */
+  buyAnnexTap(propertyId) {
+    const now = performance.now();
+    if (now - (this.lastAnnexTap ?? -Infinity) < ANNEX_TAP_MS) return false;
+    this.lastAnnexTap = now;
+    this.game.buyNextAnnex(propertyId);
+    return true;
+  }
+
   openSheet(propertyId) {
     const g = this.game;
     if (!this.catalog.actions[propertyId]) return;
@@ -1514,7 +1655,7 @@ export class GameScreen {
       const dots = el('div', { class: 'dots' });
       const prev = el('button', { class: 'btn ghost small', type: 'button', text: '‹', onclick: () => this.turnSheet(-1) });
       const nextBtn = el('button', { class: 'btn ghost small', type: 'button', text: '›', onclick: () => this.turnSheet(1) });
-      const buy = el('button', { class: 'btn yellow', type: 'button', id: 'sheet-buy', onclick: () => this.game.buyNextAnnex(id) });
+      const buy = el('button', { class: 'btn yellow', type: 'button', id: 'sheet-buy', onclick: () => this.buyAnnexTap(id) });
       const info = el('p', { class: 'muted', id: 'sheet-info' });
       const node = el('div', { class: 'modal wide', role: 'dialog', 'aria-modal': 'true' },
         el('h3', null,

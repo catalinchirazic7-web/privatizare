@@ -95,17 +95,35 @@ export class BoardView {
       loto: null,
       telex: null,
     };
-    loadImage('img/deck_back_loto.webp').then((img) => (this.deckImgs.loto = img));
-    loadImage('img/deck_back_telex.webp').then((img) => (this.deckImgs.telex = img));
+    loadImage('img/deck_back_loto.webp').then((img) => { this.deckImgs.loto = img; this.wake(); });
+    loadImage('img/deck_back_telex.webp').then((img) => { this.deckImgs.telex = img; this.wake(); });
     this.bindPointers();
     this.resize();
     this.loop = this.loop.bind(this);
-    requestAnimationFrame(this.loop);
+    this.frame = null;
+    this.awakeUntil = 0;
+    this.wake();
     window.addEventListener('resize', () => this.resize());
+    // ecranul ascuns → vizibil (sau sertarul) schimbă mărimea canvas-ului fără resize pe fereastră
+    if (globalThis.ResizeObserver) new ResizeObserver(() => this.wake()).observe(canvas);
   }
 
   destroy() {
     this.running = false;
+  }
+
+  /** Repornește desenarea (oprită când nimic nu se mișcă) și o ține vie cel puțin [ms]. */
+  wake(ms = 0) {
+    this.awakeUntil = Math.max(this.awakeUntil ?? 0, performance.now() + ms);
+    if (this.running && this.frame == null && this.loop) this.frame = requestAnimationFrame(this.loop);
+  }
+
+  /** Cât timp e nevoie de cadre noi: pioni în mers, pulsuri, gesturi, zar. */
+  needsFrames() {
+    if (!this.canvas.clientWidth) return false;   // ecranul de joc nu e afișat
+    return performance.now() < this.awakeUntil || this.pointers.size > 0 || this.dieBusy()
+      || this.model.landedTile != null || this.model.drawKind != null
+      || [...this.anims.values()].some((a) => a.moving || a.recallFlight != null);
   }
 
   /** Fotografia tablei din catalogul curent (veche sau nouă). */
@@ -113,6 +131,7 @@ export class BoardView {
     const src = this.catalog.boardImage;
     loadImage(src).then((img) => {
       if (this.catalog.boardImage === src) this.boardImg = img;
+      this.wake();
     });
   }
 
@@ -121,6 +140,7 @@ export class BoardView {
     if (this.catalog.layout === name) return;
     applyLayout(this.catalog, name);
     this.boardImg = null;
+    this.wake();
     this.loadBoardImage();
     this.resize();   // raportul tablei s-a schimbat
   }
@@ -134,6 +154,7 @@ export class BoardView {
   setModel(m) {
     const stretchChanged = 'stretch' in m && m.stretch !== this.model.stretch;
     Object.assign(this.model, m);
+    this.wake();
     if (stretchChanged) this.resize();
     const seen = new Set();
     for (const p of this.model.players) {
@@ -159,6 +180,7 @@ export class BoardView {
   /* ---------- geometrie ---------- */
 
   resize() {
+    this.wake();
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     const cssW = this.canvas.clientWidth || 1;
     const cssH = this.canvas.clientHeight || 1;
@@ -242,6 +264,9 @@ export class BoardView {
 
   bindPointers() {
     const c = this.canvas;
+    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointerleave', 'pointercancel', 'wheel']) {
+      c.addEventListener(type, () => this.wake(250), { passive: true });
+    }
     c.addEventListener('pointerdown', (e) => {
       c.setPointerCapture?.(e.pointerId);
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() });
@@ -334,7 +359,7 @@ export class BoardView {
       if (this.catalog.board[best]?.type === TILE.PROPERTY && this.hoverTile !== best) {
         this.hoverTile = best;
         clearTimeout(this.rentTimer);
-        this.rentTimer = setTimeout(() => { this.hoverTile = null; }, 5000);
+        this.rentTimer = setTimeout(() => { this.hoverTile = null; this.wake(); }, 5000);
       } else if (this.catalog.board[best]?.type === TILE.PROPERTY) {
         // Un al doilea click deschide fișa completă a acțiunii.
         this.hoverTile = null;
@@ -434,6 +459,7 @@ export class BoardView {
   setMoving(a, flag) {
     if (a.moving === flag) return;
     a.moving = flag;
+    if (flag) this.wake();
     const any = [...this.anims.values()].some((x) => x.moving);
     if (this.lastBusy !== any) {
       this.lastBusy = any;
@@ -444,10 +470,11 @@ export class BoardView {
   /* ---------- desenare ---------- */
 
   loop() {
+    this.frame = null;
     if (!this.running) return;
     this.draw();
     this.onFrame(this);
-    requestAnimationFrame(this.loop);
+    if (this.needsFrames()) this.wake();
   }
 
   draw() {

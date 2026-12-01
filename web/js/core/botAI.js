@@ -238,6 +238,13 @@ export function botFiscalAction(state, player, rng = Math.random) {
   return null;
 }
 
+/** Cât rambursează anticipat un robot: tot ce depășește rezerva, minimum 1.000 (sau restul creditului). */
+export function botPrepayAmount(player, reserve) {
+  const debt = player.stateBailoutDebt ?? 0;
+  const amount = Math.min(debt, Math.floor(player.money - reserve));
+  return amount > 0 && (amount === debt || amount >= 1000) ? amount : 0;
+}
+
 export function botLoanAmount(shortfall, approvedMax) {
   const amount = Math.max(10000, Math.ceil(shortfall / 1000) * 1000);
   return shortfall > 0 && amount <= approvedMax ? amount : 0;

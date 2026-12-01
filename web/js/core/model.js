@@ -38,7 +38,7 @@ export const TILE = Object.freeze({
 export const BOARD_LAYOUTS = Object.freeze({
   old: { image: 'img/tabla_privatizare.webp', aspect: 1600 / 1131 },
   new: { image: 'img/tabla_noua.webp', aspect: 1600 / 1073 },
-  marea: { image: 'assets/tabla-marea-privatizare.png' },
+  marea: { image: 'assets/tabla-marea-privatizare.webp' },
 });
 
 export async function loadCatalog(baseUrl = './data/') {

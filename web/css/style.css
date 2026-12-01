@@ -207,7 +207,7 @@ input { -webkit-user-select: text; user-select: text; }
   position: absolute;
   left: max(12px, env(safe-area-inset-left));
   bottom: max(12px, env(safe-area-inset-bottom));
-  z-index: 51;
+  z-index: 15;   /* peste efectele tablei (12–14), sub dialoguri (.modal-root 50) */
 }
 #deck-messages {
   position: absolute; transform: translateX(-50%); z-index: 3;
@@ -548,6 +548,17 @@ input { -webkit-user-select: text; user-select: text; }
 .board-wrap[data-theme="classic"] { background: #173a22; }
 .board-wrap[data-theme="wood"] { background: repeating-linear-gradient(3deg, #382018 0, #4a291b 12px, #573120 14px, #392018 30px); }
 .board-wrap[data-theme="modern"] { background: radial-gradient(ellipse at center, #333a42, #15191f 75%); }
+/* Birou de Stat: mahon, sugativă de piele verde sub tablă, filet auriu */
+.board-wrap[data-theme="office"] {
+  background: radial-gradient(ellipse at center, #1d4a3b 0%, #153a2e 50%, transparent 51%),
+    repeating-linear-gradient(92deg, #3e160f 0, #4d1d14 16px, #57231a 18px, #431a12 34px);
+  box-shadow: inset 0 0 0 3px #b8913a66, inset 0 0 90px #000b;
+}
+/* Neon ’97: obsidian, contur cyan discret, strălucire verde-bursier */
+.board-wrap[data-theme="neon97"] {
+  background: radial-gradient(ellipse at center, #182126 0%, #0c1013 70%);
+  box-shadow: inset 0 0 0 1px #00d9ff40, inset 0 0 120px #00ff9c14;
+}
 .purchase-story, .purchase-summary { background: #f3e6c8; color: #362b24; border: 1px solid #aa8b61; border-radius: 8px; padding: 10px 13px; }
 .purchase-story-heading, .purchase-story a { color: #704523; }
 .purchase-summary { margin: 10px 0; }
@@ -582,7 +593,38 @@ input { -webkit-user-select: text; user-select: text; }
 .rapid-card { display: flex; flex-direction: column; min-width: 130px; flex: 1; gap: 3px; padding: 8px; border-radius: 8px; border: 1px solid #d9bf8d; background: #fbf0d8; color: #3a2c21; font-size: .84rem; }
 .purchase-stamp { position: fixed; z-index: 60; top: 30%; left: 50%; transform: translate(-50%, -50%) rotate(-12deg); padding: 10px 20px; border: 4px solid #bd3838; border-radius: 8px; color: #d34242; background: #fff8e7ee; font-size: clamp(24px, 5vw, 46px); font-weight: 900; pointer-events: none; animation: stamp-pop 1.1s ease-out both; }
 @keyframes stamp-pop { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(-12deg) scale(1.6); } 20%, 75% { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(1); } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .purchase-stamp { animation: none; } }
+/* ștampile tematice (aceeași mișcare ca PRIVATIZAT) */
+.purchase-stamp.stamp-anaf { border-color: #9f1028; color: #b3122e; animation-duration: 1.35s; }
+.purchase-stamp.stamp-foreclose { border-color: #d9481c; color: #d24a18; animation-duration: 1.35s; }
+.purchase-stamp.stamp-loan { border-color: #12855f; color: #0f8a62; animation-duration: 1.35s; }
+.purchase-stamp.stamp-jackpot { border-color: #c99a19; color: #a87b05; background: #fff6d6f2; box-shadow: 0 0 26px #ffd76a88; animation-duration: 1.35s; }
+/* +1 ANEXĂ deasupra căsuței */
+.annex-pulse {
+  position: absolute; z-index: 13; pointer-events: none; transform: translate(-50%, -120%);
+  padding: 2px 8px; border-radius: 999px; background: #ffd54f; color: #2b1d05; font-weight: 900;
+  font-size: clamp(11px, 1.6vw, 16px); white-space: nowrap; box-shadow: 0 0 0 0 #ffd54fcc;
+  animation: annex-pulse 1.3s ease-out forwards;
+}
+@keyframes annex-pulse {
+  0% { opacity: 0; transform: translate(-50%, -80%) scale(.7); box-shadow: 0 0 0 0 #ffd54fcc; }
+  20% { opacity: 1; transform: translate(-50%, -120%) scale(1.08); }
+  45% { box-shadow: 0 0 0 12px #ffd54f00; }
+  80% { opacity: 1; transform: translate(-50%, -150%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -170%) scale(1); }
+}
+/* OUG: Ediție specială, ca o foaie de ziar oficial */
+#deck-notice.decree { position: relative; padding-top: 1.35em; box-shadow: 0 0 0 1px #654233, 0 6px 18px #0007; animation: decree-in .5s cubic-bezier(.2, .9, .3, 1.2) both; }
+#deck-notice.decree::before {
+  content: 'EDIȚIE SPECIALĂ'; position: absolute; top: .3em; left: 0; right: 0; text-align: center;
+  font-size: .62em; font-weight: 900; letter-spacing: .25em; color: #8b1a1a; border-bottom: 1px solid #65423366; padding-bottom: .15em; margin: 0 .6em;
+}
+@keyframes decree-in { from { opacity: 0; transform: translateY(-14px) scale(.92); } to { opacity: 1; transform: none; } }
+/* Dosarul Partidei */
+.match-dossier { margin-top: 10px; padding: 10px 12px; border: 2px dashed #9b7b4a; border-radius: 8px; background: #f7efdc14; }
+.match-dossier h4 { margin: 0 0 6px; letter-spacing: .08em; text-transform: uppercase; }
+.dossier-titles { margin: 0 0 6px; padding-left: 1.1em; }
+.dossier-titles li { margin: 2px 0; }
+@media (prefers-reduced-motion: reduce) { .purchase-stamp, .annex-pulse, #deck-notice.decree { animation: none; } }
 
 .arrival-effect { position: absolute; z-index: 12; pointer-events: none; font-size: clamp(25px, 4vw, 54px); animation: arrival-flight 1.5s ease-out forwards; }
 @keyframes arrival-flight { 0% { opacity: 0; transform: translate(-90%, -20%) scale(.45) rotate(-10deg); } 25% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(25%, -100%) scale(1.15) rotate(8deg); } }
@@ -647,7 +689,7 @@ input { -webkit-user-select: text; user-select: text; }
 /* butonul de sunet e fix în colțul stânga-sus: bara de sus pornește mai la dreapta */
 .subbar { padding-left: 66px; }
 #market-banner {
-  position: fixed; z-index: 55; top: calc(env(safe-area-inset-top) + 3rem); right: max(.5rem, env(safe-area-inset-right)); width: min(25rem, 45vw);
+  position: fixed; z-index: 45; top: calc(env(safe-area-inset-top) + 3rem); right: max(.5rem, env(safe-area-inset-right)); width: min(25rem, 45vw);
   padding: .55rem .75rem; pointer-events: none; border-radius: .6rem;
   background: #28241af5; border: 1px solid #e4bf69; color: #fff6df; font-size: .86rem;
 }

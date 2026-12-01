@@ -3,7 +3,7 @@
 //  - Gazda rulează motorul: primește intențiile, le aplică, apoi publică starea oficială.
 //  - Oaspetele trimite doar intenții și afișează starea primită.
 
-import { ROOM_MODES, RoomCode, RoomException, RoomRole, RoomRules, RoomStage, IntentCodec, SnapshotCodec } from './protocol.js';
+import { ROOM_MODES, RoomCode, RoomException, RoomRole, RoomRules, RoomStage, IntentCodec, SnapshotCodec, SNAPSHOT_VERSION } from './protocol.js';
 import { applyEvent } from './events.js';
 import { rollDie } from '../core/dice.js';
 
@@ -41,6 +41,16 @@ export function roomAfterLeave(room, playerId, finalState) {
   }
 }
 
+/** Gazda a dispărut din presence (pagină închisă, rețea pierdută): locul ei devine robot, ca la ieșire. */
+export function roomAfterHostLost(room, hostId) {
+  if (room === null) return null;
+  if (room.info?.hostId !== hostId || room.presence?.[hostId]) return undefined;
+  return roomAfterLeave(room, hostId, null);
+}
+
+// Câte chei de intenții aplicate păstrăm în stare (o predare de gazdă poate relivra intențiile recente).
+const APPLIED_INTENTS_KEPT = 64;
+
 export function roomWithState(room, hostId, json, startingPlayers) {
   if (room === null) return null;
   const info = RoomRules.fromMap(room.info);
@@ -58,8 +68,12 @@ export class OnlineController {
    * @param {object} backend  FirebaseRoomBackend sau un backend în memorie (teste)
    * @param {import('../game/game.js').Game} game
    */
-  constructor(backend, game, { hostDie = () => rollDie(), newCode = () => RoomCode.generate(), boardLayout = 'old' } = {}) {
+  constructor(backend, game, { hostDie = () => rollDie(), newCode = () => RoomCode.generate(), boardLayout = 'old', hostGraceMs = 15000 } = {}) {
     this.backend = backend;
+    this.hostGraceMs = hostGraceMs;   // cât așteaptă oaspeții revenirea gazdei deconectate
+    this.appliedIntents = [];
+    this.hostTimer = null;
+    this.hostTimerFor = null;
     this.game = game;
     this.hostDie = hostDie;
     this.newCode = newCode;
@@ -82,6 +96,12 @@ export class OnlineController {
     this.starting = false;
     this.leaving = false;
     this.listeners = new Set();
+    // Închiderea paginii: oaspeții află imediat, fără să aștepte onDisconnect de pe server.
+    const gone = () => {
+      if (this.isInRoom && !this.leaving) this.backend.markAbsent?.(this.roomKey(this.code), this.me.id);
+    };
+    globalThis.addEventListener?.('pagehide', gone);
+    globalThis.addEventListener?.('beforeunload', gone);
   }
 
   onChange(fn) {
@@ -222,7 +242,8 @@ export class OnlineController {
     this.game.startGame(setup, null, null, mode.dice, mode.layout, mode.rapid, this.marketEnabled ?? true);
     this.game.enterOnlineHost(this.me.id);
     this.starting = true;
-    this.lastPublished = SnapshotCodec.encode(this.game.snapshot());
+    this.appliedIntents = [];
+    this.lastPublished = this.encodeState(this.game.snapshot());
     const id = this.me.id;
     return this.backend.publishState(this.roomKey(c), this.lastPublished, id, room.players).then((committed) => {
       if (!committed) throw new RoomException('Camera s-a schimbat. Încearcă din nou.');
@@ -241,7 +262,7 @@ export class OnlineController {
     if (!c || !this.isHost || !this.inGame || this.leaving) return;
     const snap = this.game.snapshot();
     if (!snap) return;
-    const json = SnapshotCodec.encode(snap);
+    const json = this.encodeState(snap);
     if (json === this.lastPublished) return;
     this.lastPublished = json;
     this.backend.publishState(this.roomKey(c), json, this.me.id).catch((e) => {
@@ -250,24 +271,77 @@ export class OnlineController {
     });
   }
 
-  onIntent(json) {
+  /** Starea publicată: snapshot-ul jocului plus cheile intențiilor deja aplicate (pentru gazda următoare). */
+  encodeState(snap) {
+    return SnapshotCodec.encode({ ...snap, appliedIntents: this.appliedIntents });
+  }
+
+  /**
+   * Gazda aplică o intenție doar dacă expeditorul (uid-ul contului anonim) ocupă locul pentru care acționează
+   * și doar o dată pe cheie, chiar dacă baza de date o relivrează după o predare de gazdă.
+   */
+  onIntent(json, key = null, uid = null) {
+    if (!this.isHost || this.leaving) return false;
+    if (key !== null) {
+      if (this.appliedIntents.includes(key)) return false;
+      // reținută înainte de aplicare: publicarea declanșată de aplicare o include
+      this.appliedIntents = [...this.appliedIntents, key].slice(-APPLIED_INTENTS_KEPT);
+    }
     const event = IntentCodec.decode(json);
-    if (!event || !this.isHost || this.leaving) return;
-    if (!this.info?.players.some((p) => p.id === event.playerId && p.role === RoomRole.GUEST)) return;
-    applyEvent(this.game, event, () => this.hostDie());
+    if (!event) return false;
+    const seat = this.info?.players.find((p) => p.id === event.playerId && p.role === RoomRole.GUEST);
+    if (!seat?.uid || seat.uid !== uid) {
+      console.warn(`Intenție respinsă: ${uid ?? 'expeditor necunoscut'} nu ocupă locul ${event.playerId}`);
+      return false;
+    }
+    return applyEvent(this.game, event, () => this.hostDie());
+  }
+
+  /** Oaspete: dacă gazda lipsește din presence mai mult de hostGraceMs, încearcă să preia camera. */
+  watchHost(room, seat, presence) {
+    const hostId = room?.hostId;
+    const lost = !!seat && seat.role === RoomRole.GUEST && !!presence && hostId !== seat.id && !presence[hostId];
+    if (!lost) {
+      clearTimeout(this.hostTimer);
+      this.hostTimer = null;
+      this.hostTimerFor = null;
+      return;
+    }
+    if (this.hostTimer && this.hostTimerFor === hostId) return;
+    clearTimeout(this.hostTimer);
+    this.hostTimerFor = hostId;
+    const c = this.code;
+    this.hostTimer = setTimeout(() => {
+      this.hostTimer = null;
+      this.hostTimerFor = null;
+      if (this.code !== c || this.leaving) return;
+      this.backend.takeOverHost(this.roomKey(c), hostId).catch((e) => console.error('Preluarea gazdei a eșuat', e));
+    }, this.hostGraceMs);
+    this.hostTimer.unref?.();
   }
 
   listenInfo(c) {
     let infoKey;
     let appliedState;
+    const presence = this.backend.trackPresence?.(this.roomKey(c), this.me.id);
+    if (presence) this.closers.push(presence);
     this.closers.push(
-      this.backend.listenInfo(this.roomKey(c), (room, json) => {
+      this.backend.listenInfo(this.roomKey(c), (room, json, online) => {
         if (this.code !== c || this.leaving) return;
         const nextInfoKey = JSON.stringify(room);
         const changed = infoKey !== nextInfoKey;
         infoKey = nextInfoKey;
         this.info = room;
         const seat = room?.players.find((p) => p.id === this.me.id);
+        this.watchHost(room, seat, online);
+        if (seat?.role === RoomRole.BOT && this.inGame && this.me.role !== RoomRole.BOT) {
+          // am lipsit prea mult (deconectare): locul a fost dat unui robot, deci nu mai jucăm pe el
+          this.leave().finally(() => {
+            this.error = 'Conexiunea s-a pierdut prea mult timp: locul tău a fost preluat de un robot.';
+            this.emit();
+          });
+          return;
+        }
         if (!seat || seat.role === RoomRole.BOT) {
           if (changed) this.emit();
           return;
@@ -282,7 +356,12 @@ export class OnlineController {
           if (!this.inGame || !this.isHost) {
             if (typeof json !== 'string') return;
             // Gazda nouă încarcă starea din aceeași citire ca schimbarea de rol.
-            if (!this.starting && !this.applyState(json)) return;
+            if (!this.starting) {
+              if (this.refuseNewerState(json)) return;
+              const snap = this.applyState(json);
+              if (!snap) return;
+              this.appliedIntents = snap.appliedIntents ?? [];
+            }
             this.me = seat;
             this.inGame = true;
             this.starting = false;
@@ -290,7 +369,7 @@ export class OnlineController {
             this.game.enterOnlineHost(seat.id);
             this.unsubGame = this.game.onChange(() => this.publishNow());
             this.publishNow();
-            this.unsubIntents = this.backend.listenIntents(this.roomKey(c), (intent) => this.onIntent(intent), seat.id);
+            this.unsubIntents = this.backend.listenIntents(this.roomKey(c), (intent, key, uid) => this.onIntent(intent, key, uid), seat.id);
             this.emit();
           } else if (changed) {
             this.syncBots();
@@ -313,14 +392,35 @@ export class OnlineController {
     );
   }
 
+  /** Snapshot-ul aplicat, sau null dacă e stricat. */
   applyState(json) {
     try {
-      this.game.applySnapshot(SnapshotCodec.decode(json));
-      return true;
+      const snap = SnapshotCodec.decode(json);
+      this.game.applySnapshot(snap);
+      return snap;
     } catch (e) {
       console.error('Stare invalidă de la gazdă', e);
-      return false;
+      return null;
     }
+  }
+
+  /**
+   * Un client mai vechi decât starea nu devine gazdă: ar republica-o fără câmpurile pe care nu le cunoaște.
+   * Cedează locul (devine robot), iar camera trece la următorul jucător.
+   */
+  refuseNewerState(json) {
+    let version;
+    try {
+      version = SnapshotCodec.versionOf(json);
+    } catch {
+      return false;   // starea stricată e tratată de applyState
+    }
+    if (version <= SNAPSHOT_VERSION) return false;
+    this.leave().finally(() => {
+      this.error = 'Partida folosește o versiune mai nouă a jocului. Reîncarcă pagina ca să joci online.';
+      this.emit();
+    });
+    return true;
   }
 
   syncBots() {
@@ -338,6 +438,9 @@ export class OnlineController {
 
     this.unsubIntents?.();
     this.unsubIntents = null;
+    clearTimeout(this.hostTimer);
+    this.hostTimer = null;
+    this.hostTimerFor = null;
     this.closers.forEach((close) => {
       try {
         if (typeof close === 'function') close();

@@ -5,15 +5,24 @@ import { BoardView } from '../js/game/board.js';
 import { buildCatalog } from '../js/core/model.js';
 import { readData } from './helpers.mjs';
 
-test('traseul, START și pachetele sunt aliniate la PNG-ul decupat', () => {
+// Dimensiunile unui WebP (VP8 cu pierderi, VP8L sau VP8X).
+function webpSize(buf) {
+  assert.equal(buf.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(buf.toString('ascii', 8, 12), 'WEBP');
+  const chunk = buf.toString('ascii', 12, 16);
+  if (chunk === 'VP8 ') return { width: buf.readUInt16LE(26) & 0x3fff, height: buf.readUInt16LE(28) & 0x3fff };
+  if (chunk === 'VP8L') { const b = buf.readUInt32LE(21); return { width: (b & 0x3fff) + 1, height: ((b >> 14) & 0x3fff) + 1 }; }
+  if (chunk === 'VP8X') return { width: buf.readUIntLE(24, 3) + 1, height: buf.readUIntLE(27, 3) + 1 };
+  throw new Error(`WebP necunoscut: ${chunk}`);
+}
+
+test('traseul, START și pachetele sunt aliniate la tabla decupată (WebP, aceleași dimensiuni ca PNG-ul)', () => {
   const data = readData('marea.json');
   const catalog = buildCatalog(readData('board.json'), readData('actions.json'),
     readData('cards.json'), readData('board_new.json'), data);
   const { aspect, image, positions, decks, startMarker } = catalog.layouts.marea;
-  assert.equal(image, 'assets/tabla-marea-privatizare.png');
-  const png = fs.readFileSync(new URL('../' + image, import.meta.url));
-  assert.equal(png.toString('ascii', 1, 4), 'PNG');
-  const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
+  assert.equal(image, 'assets/tabla-marea-privatizare.webp');
+  const { width, height } = webpSize(fs.readFileSync(new URL('../' + image, import.meta.url)));
   assert.equal(width, 3840);
   assert.deepEqual(data.coordinateSpace, { width, height });
   assert.equal(aspect, width / height);
