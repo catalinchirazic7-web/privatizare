@@ -6,7 +6,7 @@ import { el, clear } from './dom.js';
 import { storage } from '../storage.js';
 import { sound } from '../audio.js';
 import { PAWN_COLORS, PAWN_BY_KEY } from '../core/model.js';
-import { STARTING_MONEY_STEP, maxCustomStartingMoney } from '../core/rules.js';
+import { STARTING_MONEY_STEP, distributeStartingMoney, maxCustomStartingMoney } from '../core/rules.js';
 import { ROOM_MODES, RoomRole } from '../online/protocol.js';
 import { CONNECT_TIMEOUT_MS } from '../config.js';
 
@@ -30,6 +30,9 @@ function cycleSeat(seat) {
 /* ---------- Ecranul principal ---------- */
 
 export function initHome(app) {
+  document.getElementById('app').addEventListener('click', event => {
+    if (event.target.closest('.pregame .chip, .pregame .swatch, .seat-head button')) sound.step();
+  }, true);
   $('btn-new').addEventListener('click', () => app.openSetup(1));
   $('btn-national').addEventListener('click', () => openExpansion(app, 'national'));
   $('btn-marea').addEventListener('click', () => openExpansion(app, 'marea'));
@@ -97,7 +100,7 @@ function openAbout(app) {
     el('p', { text: 'Joc de societate românesc, pentru tineret și adulți. Se joacă în 2–4 persoane.' }),
     el('p', { html: '<strong>Proiect independent realizat de Chirazic Catalin</strong>' }),
     el('p', { class: 'muted', text: 'Contact: catalinchirazic7@gmail.com' }),
-    el('p', { class: 'muted', text: 'Versiune 1.15 (web)' }),
+    el('p', { class: 'muted', text: document.querySelector('.version').textContent }),
     el('div', { class: 'actions' }, el('button', { class: 'btn primary', type: 'button', text: 'Închide', onclick: closeModal })),
   ));
 }
@@ -149,7 +152,7 @@ export class SetupView {
     clear(count);
     for (const n of SEAT_COUNT_OPTIONS) {
       count.append(el('button', {
-        class: `btn chip ${n === this.count ? 'chip-on' : ''}`, type: 'button', text: String(n),
+        'aria-pressed': String(Boolean(n === this.count)), class: `btn chip ${n === this.count ? 'chip-on' : ''}`, type: 'button', text: String(n),
         onclick: () => { this.count = n; this.render(); },
       }));
     }
@@ -158,8 +161,8 @@ export class SetupView {
     clear(dice);
     for (const n of this.expansion ? [this.dice] : [1, 2]) {
       dice.append(el('button', {
-        class: `btn chip ${n === this.dice ? 'chip-on' : ''}`, type: 'button', text: n === 1 ? '1 zar' : '2 zaruri',
-        disabled: this.expansion || undefined,
+        'aria-pressed': String(Boolean(n === this.dice)), class: `btn chip ${n === this.dice ? 'chip-on' : ''}`, type: 'button', text: n === 1 ? '1 zar' : '2 zaruri',
+        disabled: this.expansion || undefined, title: this.expansion ? 'Fixat de modul de joc ales' : undefined,
         onclick: () => { this.dice = n; this.render(); },
       }));
     }
@@ -169,8 +172,8 @@ export class SetupView {
     const layouts = this.expansion ? [[this.expansion, ROOM_MODES[this.expansion].label]] : [['old', 'Tablă veche'], ['new', 'Tablă nouă']];
     for (const [key, label] of layouts) {
       board.append(el('button', {
-        class: `btn chip ${this.expansion || key === this.layout ? 'chip-on' : ''}`, type: 'button', text: label,
-        disabled: this.expansion || undefined,
+        'aria-pressed': String(Boolean(this.expansion || key === this.layout)), class: `btn chip ${this.expansion || key === this.layout ? 'chip-on' : ''}`, type: 'button', text: label,
+        disabled: this.expansion || undefined, title: this.expansion ? 'Fixat de modul de joc ales' : undefined,
         onclick: () => { this.layout = key; this.render(); },
       }));
     }
@@ -179,7 +182,7 @@ export class SetupView {
     clear(time);
     for (const t of TIME_OPTIONS) {
       time.append(el('button', {
-        class: `btn chip ${t === this.time ? 'chip-on' : ''}`, type: 'button', text: t == null ? 'Fără limită' : `${t} min`,
+        'aria-pressed': String(Boolean(t === this.time)), class: `btn chip ${t === this.time ? 'chip-on' : ''}`, type: 'button', text: t == null ? 'Fără limită' : `${t} min`,
         onclick: () => { this.time = t; this.render(); },
       }));
     }
@@ -187,10 +190,11 @@ export class SetupView {
     const money = $('setup-money');
     clear(money);
     const options = [null];
-    for (let v = STARTING_MONEY_STEP; v <= cap; v += STARTING_MONEY_STEP) options.push(v);
+    for (let v = STARTING_MONEY_STEP; v <= maxCustomStartingMoney(2); v += STARTING_MONEY_STEP) options.push(v);
     for (const v of options) {
       money.append(el('button', {
-        class: `btn chip ${v === this.money ? 'chip-on' : ''}`, type: 'button', text: v == null ? 'Maxim' : `${v / 1000}k`,
+        'aria-pressed': String(Boolean(v === this.money)), class: `btn chip ${v === this.money ? 'chip-on' : ''}`, type: 'button', text: v == null ? 'Maxim' : `${v / 1000}k`,
+        disabled: v > cap, title: v > cap ? 'Depășește bugetul pentru numărul ales de jucători' : undefined,
         onclick: () => { this.money = v; this.render(); },
       }));
     }
@@ -198,11 +202,11 @@ export class SetupView {
     const seats = $('setup-seats');
     clear(seats);
     this.active().forEach((seat, i) => {
-      seats.append(el('div', { class: 'seat' },
+      const card = el('div', { class: 'seat' },
         el('div', { class: 'seat-head' },
           el('strong', { text: `Locul ${i + 1}` }),
           el('button', {
-            class: 'btn ghost small', type: 'button', text: seatLabel(seat),
+            class: 'btn ghost small role-badge', 'data-bot': String(seat.isBot), type: 'button', text: seatLabel(seat),
             onclick: () => { cycleSeat(seat); this.render(); },
           }),
         ),
@@ -215,7 +219,8 @@ export class SetupView {
         el('p', { class: 'hint', text: 'Pion' }),
         el('div', { class: 'swatches' }, PAWN_COLORS.map((c) => el('button', {
           class: 'swatch', type: 'button', role: 'radio', 'aria-checked': String(seat.colorKey === c.key), 'aria-label': c.name,
-          title: c.name,
+          'data-owner': this.active().findIndex((s,j) => j !== i && s.colorKey === c.key) + 1 || undefined,
+          title: this.active().some((s,j) => j !== i && s.colorKey === c.key) ? c.name + ' · Schimbă pionii între locuri' : c.name,
           onclick: () => {
             // dacă pionul e al altui loc, schimbăm între ele
             const other = this.seats.find((s, j) => j !== i && s.colorKey === c.key);
@@ -224,8 +229,14 @@ export class SetupView {
             this.render();
           },
         }, el('img', { src: c.img, alt: '' })))),
-      ));
+      );
+      card.style.setProperty('--pawn', PAWN_BY_KEY[seat.colorKey].hex);
+      seats.append(card);
     });
+    const layoutLabel = layouts.find(([key]) => key === (this.expansion || this.layout))[1];
+    const budget = distributeStartingMoney(this.count, this.money).playerMoney.toLocaleString('ro-RO');
+    $('setup-summary').textContent = [layoutLabel, ...(this.rapidMode ? ['Mod rapid'] : []), this.count + ' jucători',
+      this.dice === 1 ? '1 zar' : '2 zaruri', this.time ? this.time + ' min' : 'Fără limită', budget + ' ECU / jucător'].join(' · ');
     this.updateStart();
   }
 
@@ -299,7 +310,7 @@ export class OnlineMenuView {
     if (!visibleModes.some(([key]) => key === this.mode)) this.mode = visibleModes[0][0];
     for (const [key, m] of visibleModes) {
       modes.append(el('button', {
-        class: `btn chip ${key === this.mode ? 'chip-on' : ''}`, type: 'button', text: m.label,
+        'aria-pressed': String(Boolean(key === this.mode)), class: `btn chip ${key === this.mode ? 'chip-on' : ''}`, type: 'button', text: m.label,
         onclick: () => { this.mode = key; this.render(); },
       }));
     }

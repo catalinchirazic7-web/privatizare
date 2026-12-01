@@ -4,13 +4,14 @@
 // - videourile și Firebase nu se cache-uiesc (sunt mari sau sunt live).
 // La o schimbare de cod, mărește VERSION.
 
-const VERSION = 'privatizare-web-v1.18-fix-board-frame';
+const VERSION = 'privatizare-web-v1.19-meniuri';
 
 const SHELL = [
   './',
   './index.html',
   './manifest.json',
   './css/style.css',
+  './css/menus.css',
   './js/app.js',
   './js/config.js',
   './js/audio.js',

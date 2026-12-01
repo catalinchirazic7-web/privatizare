@@ -39,6 +39,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/menus.css">
 </head>
 <body>
   <button id="sound-fab" class="sound-fab" type="button" aria-label="Sunet"></button>
@@ -49,6 +50,12 @@
   </div>
 
   <main id="app">
+
+    <div class="home-logo" id="menu-film" aria-hidden="true" hidden>
+          <video id="home-cover" class="home-cover" muted playsinline preload="metadata" poster="img/logo_privatizare.webp" aria-label="Coperta animată a jocului Privatizare">
+            <source src="media/coperta.mp4" type="video/mp4">
+          </video>
+        </div>
 
     <!-- INTRO -->
     <section id="scr-intro" class="screen" data-screen="intro">
@@ -63,14 +70,9 @@
         <span class="brand">Privatizare</span>
         <span class="spacer"></span>
         <button id="btn-about" class="btn ghost small" type="button">Despre</button>
-        <span class="version">v1.18-fix-board-frame web</span>
+        <span class="version">v1.19 web</span>
       </header>
       <div class="home-layout">
-        <div class="home-logo">
-          <video id="home-cover" class="home-cover" muted playsinline preload="metadata" poster="img/logo_privatizare.webp" aria-label="Coperta animată a jocului Privatizare">
-            <source src="media/coperta.mp4" type="video/mp4">
-          </video>
-        </div>
         <nav class="home-menu">
           <button id="btn-resume" class="btn primary wide" type="button" hidden>Continuă jocul</button>
           <button id="btn-new" class="btn primary wide" type="button">Joc nou</button>
@@ -86,7 +88,7 @@
     </section>
 
     <!-- SETUP -->
-    <section id="scr-setup" class="screen" data-screen="setup">
+    <section id="scr-setup" class="screen pregame" data-screen="setup">
       <header class="subbar">
         <button class="btn ghost small" type="button" data-back="home">← Înapoi</button>
         <h2>Configurare partidă</h2>
@@ -115,12 +117,13 @@
           </div>
         </div>
         <div id="setup-seats" class="seats"></div>
-        <button id="btn-start-game" class="btn primary wide big" type="button">Începe jocul</button>
+        <footer class="setup-footer"><p id="setup-summary" aria-live="polite"></p>
+        <button id="btn-start-game" class="btn primary wide big" type="button">Începe jocul</button></footer>
       </div>
     </section>
 
     <!-- ONLINE MENU -->
-    <section id="scr-online" class="screen" data-screen="online">
+    <section id="scr-online" class="screen pregame" data-screen="online">
       <header class="subbar">
         <button class="btn ghost small" type="button" data-back="home">← Înapoi</button>
         <h2 id="online-title">JOC ONLINE</h2>
@@ -151,7 +154,7 @@
     </section>
 
     <!-- LOBBY -->
-    <section id="scr-lobby" class="screen" data-screen="lobby">
+    <section id="scr-lobby" class="screen pregame" data-screen="lobby">
       <div class="lobby scroll">
         <p id="lobby-mode" class="label" hidden>MAREA PRIVATIZARE</p>
         <p class="label">Cod cameră</p>

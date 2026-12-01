@@ -13,6 +13,8 @@ import { OnlineController } from './online/controller.js';
 const $ = (id) => document.getElementById(id);
 const SCREENS = ['intro', 'home', 'setup', 'online', 'lobby', 'rules', 'game', 'outro'];
 
+const coverScreens = new Set(['home', 'setup', 'online', 'lobby']);
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const coverClips = ['media/coperta.mp4', 'media/coperta_lunga.mp4'];
 let coverIndex = 0;
 function nextCover() {
@@ -22,7 +24,7 @@ function nextCover() {
   if (title) title.hidden = coverIndex !== 0;
   cover.src = coverClips[coverIndex];
   cover.load();
-  if (app.screen === 'home') cover.play().catch(() => {});
+  if (coverScreens.has(app.screen) && !reducedMotion.matches) cover.play().catch(() => {});
 }
 $('home-cover').addEventListener('ended', nextCover);
 
@@ -42,7 +44,10 @@ const app = {
   /* ---------- ecrane ---------- */
 
   show(name) {
-    if (this.screen === 'home' && name !== 'home') $('home-cover').pause();
+    const cover = $('home-cover');
+    $('menu-film').hidden = !coverScreens.has(name);
+    if (coverScreens.has(name) && !reducedMotion.matches) cover.play().catch(() => {});
+    else cover.pause();
     if (this.screen === 'intro' && name !== 'intro') $('intro-video').pause();
     if (this.screen === 'outro' && name !== 'outro') $('outro-video').pause();
     for (const s of SCREENS) $(`scr-${s}`).classList.toggle('active', s === name);
@@ -51,9 +56,6 @@ const app = {
     if (name === 'home') {
       $('toggle-cover')?.remove(); // elimină butonul din paginile mai vechi aflate în cache
       menus.refreshHome();
-      const cover = $('home-cover');
-      cover.muted = true;
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) cover.play().catch(() => {});
     }
     if (name === 'setup') this.setupView.render();
     if (name === 'online') this.onlineView.enter();
@@ -246,7 +248,7 @@ const app = {
   updateRotateHint() {
     const portraitNarrow = window.matchMedia('(orientation: portrait) and (max-width: 900px)').matches;
     const videoScreen = this.screen === 'intro' || this.screen === 'outro';
-    $('rotate-hint').hidden = !portraitNarrow || videoScreen;
+    $('rotate-hint').hidden = !portraitNarrow || videoScreen || coverScreens.has(this.screen);
   },
 
   toast(text) {
