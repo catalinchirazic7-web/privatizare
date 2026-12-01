@@ -4,7 +4,7 @@
 // - videourile și Firebase nu se cache-uiesc (sunt mari sau sunt live).
 // La o schimbare de cod, mărește VERSION.
 
-const VERSION = 'privatizare-web-v1.17-valul2-ux';
+const VERSION = 'privatizare-web-v1.18-fix-board-frame';
 
 const SHELL = [
   './',

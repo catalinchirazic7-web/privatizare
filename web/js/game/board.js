@@ -97,11 +97,12 @@ export class BoardView {
     };
     loadImage('img/deck_back_loto.webp').then((img) => { this.deckImgs.loto = img; this.wake(); });
     loadImage('img/deck_back_telex.webp').then((img) => { this.deckImgs.telex = img; this.wake(); });
-    this.bindPointers();
-    this.resize();
+    // înainte de orice wake(): resize() de mai jos poate programa un cadru, iar cadrul trebuie să aibă `this` legat
     this.loop = this.loop.bind(this);
     this.frame = null;
     this.awakeUntil = 0;
+    this.bindPointers();
+    this.resize();
     this.wake();
     window.addEventListener('resize', () => this.resize());
     // ecranul ascuns → vizibil (sau sertarul) schimbă mărimea canvas-ului fără resize pe fereastră
