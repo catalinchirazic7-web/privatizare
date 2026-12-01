@@ -26,6 +26,11 @@ jobs:
     steps:
       - name: Descarcă repo-ul
         uses: actions/checkout@v7
+      - name: Verifică versiunea afișată în meniu
+        run: |
+          release=$(sed -nE "s/^const VERSION = 'privatizare-web-(v[0-9]+[.][0-9]+).*';$/\1/p" web/service-worker.js)
+          test -n "$release"
+          grep -Eq "class=\"version\">${release//./\.}([- ]|<)" web/index.html
       - name: Încarcă folderul web/ ca artefact
         uses: actions/upload-pages-artifact@v3
         with:
