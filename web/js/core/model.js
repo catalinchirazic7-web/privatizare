@@ -30,13 +30,8 @@ export const TILE = Object.freeze({
   RECHEMAT: 'RECHEMAT',
 });
 
-/**
- * Încarcă cele trei fișiere JSON și le transformă în structuri folosite de motor.
- * @returns {Promise<{board, positions, decks, startMarker, actions, loto, telex, cardArt}>}
- */
 /** Fotografiile disponibile și proporțiile lor. */
 export const BOARD_LAYOUTS = Object.freeze({
-  old: { image: 'img/tabla_privatizare.webp', aspect: 1600 / 1131 },
   new: { image: 'img/tabla_noua.webp', aspect: 1600 / 1073 },
   marea: { image: 'assets/tabla-marea-privatizare.webp' },
 });
@@ -64,8 +59,7 @@ export function buildCatalog(boardJson, actionsJson, cardsJson, boardNewJson = n
     telex,
     cardArt: cardArtMap(loto, telex),
     layouts: {
-      old: layoutOf(boardJson, 'old'),
-      new: boardNewJson ? layoutOf(boardNewJson, 'new') : layoutOf(boardJson, 'old'),
+      new: layoutOf(boardNewJson ?? boardJson),
     },
   };
   if (mareaJson) {
@@ -105,7 +99,7 @@ export function buildCatalog(boardJson, actionsJson, cardsJson, boardNewJson = n
     catalog.national = { board, actions, telex };
     catalog.layouts.national = { ...catalog.layouts.marea, image: 'assets/tabla-nationala.webp' };
   }
-  applyLayout(catalog, 'old');
+  applyLayout(catalog, 'new');
   return catalog;
 }
 
@@ -125,18 +119,23 @@ function mareaLayout(json) {
   };
 }
 
-function layoutOf(json, name) {
+function layoutOf(json) {
   return {
     positions: parsePositions(json.spaces),
     decks: parseDecks(json.decks ?? {}),
-    startMarker: json._meta?.start ? [json._meta.start.x, json._meta.start.y] : [0.125, 0.908],
-    ...BOARD_LAYOUTS[name],
+    startMarker: json._meta?.start ? [json._meta.start.x, json._meta.start.y] : [0.137, 0.884],
+    ...BOARD_LAYOUTS.new,
   };
 }
 
-/** Pune în catalog pozițiile și fotografia unei table ('old' sau 'new'). */
+/** Partidele clasice, inclusiv cele salvate cu vechiul scan, folosesc tabla corectată. */
+export function boardLayoutFor(name) {
+  return name === 'marea' || name === 'national' ? name : 'new';
+}
+
 export function applyLayout(catalog, name) {
-  const L = catalog.layouts[name] ? name : 'old';
+  const requested = boardLayoutFor(name);
+  const L = catalog.layouts[requested] ? requested : 'new';
   const layout = catalog.layouts[L];
   catalog.layout = L;
   catalog.positions = layout.positions;

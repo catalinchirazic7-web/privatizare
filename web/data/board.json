@@ -1,14 +1,9 @@
 {
   "_meta": {
-    "note": "Pozitii citite vizual din imaginea tablei. START este doar sageata de plecare, nu casuta de aterizare: prima casuta a traseului este CONTINENTAL (index 0).",
+    "note": "START este doar săgeata de plecare. Prima căsuță este CONTINENTAL (index 0).",
     "spaceCount": 37,
     "propertyCount": 27,
-    "direction": "arrow",
-    "coordinates": "x,y = fractii [0,1] din latimea/inaltimea imaginii tablei (rotita 90 grade, pe lat); origine stanga-sus",
-    "start": {
-      "x": 0.125,
-      "y": 0.908
-    }
+    "direction": "arrow"
   },
   "spaces": [
     {
@@ -17,9 +12,7 @@
       "name": "CONTINENTAL S.A.",
       "price": 5000,
       "propertyId": "continental",
-      "side": "stanga",
-      "x": 0.2175,
-      "y": 0.9006
+      "side": "stanga"
     },
     {
       "index": 1,
@@ -27,9 +20,7 @@
       "name": "LOTO",
       "price": null,
       "propertyId": null,
-      "side": "stanga",
-      "x": 0.2969,
-      "y": 0.9188
+      "side": "stanga"
     },
     {
       "index": 2,
@@ -37,9 +28,7 @@
       "name": "S.C. DURA",
       "price": 2500,
       "propertyId": "dura",
-      "side": "stanga",
-      "x": 0.3803,
-      "y": 0.9222
+      "side": "stanga"
     },
     {
       "index": 3,
@@ -47,9 +36,7 @@
       "name": "ATELIERE CFR S.C.",
       "price": 2000,
       "propertyId": "atelier_cfr",
-      "side": "stanga",
-      "x": 0.441,
-      "y": 0.9254
+      "side": "stanga"
     },
     {
       "index": 4,
@@ -57,9 +44,7 @@
       "name": "TELEFOANE S.C.",
       "price": 3000,
       "propertyId": "telefoane",
-      "side": "stanga",
-      "x": 0.5016,
-      "y": 0.929
+      "side": "stanga"
     },
     {
       "index": 5,
@@ -67,9 +52,7 @@
       "name": "S.C. HELICON",
       "price": 3750,
       "propertyId": "helicon",
-      "side": "stanga",
-      "x": 0.5647,
-      "y": 0.9307
+      "side": "stanga"
     },
     {
       "index": 6,
@@ -77,9 +60,7 @@
       "name": "LAHOVARY S.C.",
       "price": 3000,
       "propertyId": "lahovary",
-      "side": "stanga",
-      "x": 0.6281,
-      "y": 0.931
+      "side": "stanga"
     },
     {
       "index": 7,
@@ -87,9 +68,7 @@
       "name": "TELEX",
       "price": null,
       "propertyId": null,
-      "side": "stanga",
-      "x": 0.6931,
-      "y": 0.9288
+      "side": "stanga"
     },
     {
       "index": 8,
@@ -97,9 +76,7 @@
       "name": "S.C. UNIRII",
       "price": 1000,
       "propertyId": "unirii",
-      "side": "stanga",
-      "x": 0.759,
-      "y": 0.9287
+      "side": "stanga"
     },
     {
       "index": 9,
@@ -107,9 +84,7 @@
       "name": "TIMISOREANA S.A.",
       "price": 2000,
       "propertyId": "timisoreana",
-      "side": "stanga",
-      "x": 0.8254,
-      "y": 0.9256
+      "side": "stanga"
     },
     {
       "index": 10,
@@ -117,9 +92,7 @@
       "name": "SALA CONSFATUIRI",
       "price": null,
       "propertyId": null,
-      "side": "stanga_jos",
-      "x": 0.9114,
-      "y": 0.9
+      "side": "stanga_jos"
     },
     {
       "index": 11,
@@ -127,9 +100,7 @@
       "name": "AMBASADOR S.A.",
       "price": 3000,
       "propertyId": "ambasador",
-      "side": "jos",
-      "x": 0.9303,
-      "y": 0.7747
+      "side": "jos"
     },
     {
       "index": 12,
@@ -137,9 +108,7 @@
       "name": "S.C. TABEREI",
       "price": 3100,
       "propertyId": "taberei",
-      "side": "jos",
-      "x": 0.9308,
-      "y": 0.6835
+      "side": "jos"
     },
     {
       "index": 13,
@@ -147,9 +116,7 @@
       "name": "S.C. LIPSCANI",
       "price": 3100,
       "propertyId": "lipscani",
-      "side": "jos",
-      "x": 0.9327,
-      "y": 0.591
+      "side": "jos"
     },
     {
       "index": 14,
@@ -157,9 +124,7 @@
       "name": "BANCA",
       "price": null,
       "propertyId": null,
-      "side": "jos",
-      "x": 0.9342,
-      "y": 0.47
+      "side": "jos"
     },
     {
       "index": 15,
@@ -167,9 +132,7 @@
       "name": "S.C. MARIA",
       "price": 2500,
       "propertyId": "maria",
-      "side": "jos",
-      "x": 0.9339,
-      "y": 0.3506
+      "side": "jos"
     },
     {
       "index": 16,
@@ -177,9 +140,7 @@
       "name": "PIATA VICTORIEI S.A.",
       "price": 4000,
       "propertyId": "piata_victoriei",
-      "side": "jos",
-      "x": 0.93,
-      "y": 0.2604
+      "side": "jos"
     },
     {
       "index": 17,
@@ -187,9 +148,7 @@
       "name": "RECHEMAT URGENT (la START)",
       "price": null,
       "propertyId": null,
-      "side": "dreapta_jos",
-      "x": 0.9261,
-      "y": 0.1299
+      "side": "dreapta_jos"
     },
     {
       "index": 18,
@@ -197,9 +156,7 @@
       "name": "ELECTROMOTOR S.C.",
       "price": 1000,
       "propertyId": "electromotor",
-      "side": "dreapta",
-      "x": 0.8415,
-      "y": 0.1027
+      "side": "dreapta"
     },
     {
       "index": 19,
@@ -207,9 +164,7 @@
       "name": "PIATA ROMANA S.C.",
       "price": 4000,
       "propertyId": "piata_romana",
-      "side": "dreapta",
-      "x": 0.7737,
-      "y": 0.104
+      "side": "dreapta"
     },
     {
       "index": 20,
@@ -217,9 +172,7 @@
       "name": "LOTO",
       "price": null,
       "propertyId": null,
-      "side": "dreapta",
-      "x": 0.6896,
-      "y": 0.1027
+      "side": "dreapta"
     },
     {
       "index": 21,
@@ -227,9 +180,7 @@
       "name": "GUBAN S.R.L.",
       "price": 1000,
       "propertyId": "guban",
-      "side": "dreapta",
-      "x": 0.6049,
-      "y": 0.1031
+      "side": "dreapta"
     },
     {
       "index": 22,
@@ -237,9 +188,7 @@
       "name": "METALO-TIM S.R.L.",
       "price": 4000,
       "propertyId": "metalo_tim",
-      "side": "dreapta",
-      "x": 0.5389,
-      "y": 0.1039
+      "side": "dreapta"
     },
     {
       "index": 23,
@@ -247,9 +196,7 @@
       "name": "CELULOZA S.R.L.",
       "price": 4000,
       "propertyId": "celuloza",
-      "side": "dreapta",
-      "x": 0.476,
-      "y": 0.1021
+      "side": "dreapta"
     },
     {
       "index": 24,
@@ -257,9 +204,7 @@
       "name": "PRICHINDEL S.R.L.",
       "price": 3000,
       "propertyId": "prichindel",
-      "side": "dreapta",
-      "x": 0.4135,
-      "y": 0.1033
+      "side": "dreapta"
     },
     {
       "index": 25,
@@ -267,9 +212,7 @@
       "name": "TELEX",
       "price": null,
       "propertyId": null,
-      "side": "dreapta",
-      "x": 0.349,
-      "y": 0.1027
+      "side": "dreapta"
     },
     {
       "index": 26,
@@ -277,9 +220,7 @@
       "name": "LA PADUREA VERDE S.R.L.",
       "price": 1000,
       "propertyId": "padurea_verde",
-      "side": "dreapta",
-      "x": 0.2856,
-      "y": 0.1039
+      "side": "dreapta"
     },
     {
       "index": 27,
@@ -287,9 +228,7 @@
       "name": "MEMORII S.R.L.",
       "price": 2000,
       "propertyId": "memorii",
-      "side": "dreapta",
-      "x": 0.2201,
-      "y": 0.1055
+      "side": "dreapta"
     },
     {
       "index": 28,
@@ -297,9 +236,7 @@
       "name": "CALEA SAGULUI S.A.",
       "price": 3500,
       "propertyId": "calea_sagului",
-      "side": "dreapta",
-      "x": 0.155,
-      "y": 0.1047
+      "side": "dreapta"
     },
     {
       "index": 29,
@@ -307,9 +244,7 @@
       "name": "CASA DE ODIHNA",
       "price": null,
       "propertyId": null,
-      "side": "dreapta_sus",
-      "x": 0.0738,
-      "y": 0.1311
+      "side": "dreapta_sus"
     },
     {
       "index": 30,
@@ -317,9 +252,7 @@
       "name": "CIRCUMVALATIUNII S.A.",
       "price": 4000,
       "propertyId": "circumvalatiunii",
-      "side": "sus",
-      "x": 0.056,
-      "y": 0.2602
+      "side": "sus"
     },
     {
       "index": 31,
@@ -327,9 +260,7 @@
       "name": "AVIATICA S.R.L.",
       "price": 1000,
       "propertyId": "aviatica",
-      "side": "sus",
-      "x": 0.0561,
-      "y": 0.3479
+      "side": "sus"
     },
     {
       "index": 32,
@@ -337,9 +268,7 @@
       "name": "TELEVIZIUNE S.R.L.",
       "price": 2000,
       "propertyId": "televiziune",
-      "side": "sus",
-      "x": 0.0562,
-      "y": 0.4354
+      "side": "sus"
     },
     {
       "index": 33,
@@ -347,9 +276,7 @@
       "name": "POLI S.R.L.",
       "price": 1000,
       "propertyId": "poli",
-      "side": "sus",
-      "x": 0.0574,
-      "y": 0.5235
+      "side": "sus"
     },
     {
       "index": 34,
@@ -357,9 +284,7 @@
       "name": "TELEX",
       "price": null,
       "propertyId": null,
-      "side": "sus",
-      "x": 0.0579,
-      "y": 0.611
+      "side": "sus"
     },
     {
       "index": 35,
@@ -367,9 +292,7 @@
       "name": "OHM S.R.L.",
       "price": 2100,
       "propertyId": "ohm",
-      "side": "sus",
-      "x": 0.071,
-      "y": 0.7108
+      "side": "sus"
     },
     {
       "index": 36,
@@ -377,23 +300,7 @@
       "name": "BANCA ACHITA 2000 ECU DIVIDENDE",
       "price": 2000,
       "propertyId": null,
-      "side": "stanga_sus",
-      "x": 0.127,
-      "y": 0.7985
+      "side": "stanga_sus"
     }
-  ],
-  "decks": {
-    "loto": {
-      "x": 0.2185,
-      "y": 0.3267,
-      "w": 0.228,
-      "h": 0.1881
-    },
-    "telex": {
-      "x": 0.5285,
-      "y": 0.5339,
-      "w": 0.233,
-      "h": 0.1888
-    }
-  }
+  ]
 }

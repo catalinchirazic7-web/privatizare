@@ -6,8 +6,10 @@ import { BoardView, walkDuration } from '../js/game/board.js';
 import { previewTitle, sceneFor } from '../js/game/propertyScene.js';
 import { feltCoverage, windAt, exposedAt, arrivalAt } from '../js/game/tableSurface.js';
 import { Game } from '../js/game/game.js';
-import { loadRealCatalog } from './helpers.mjs';
-import { PIECES } from '../js/core/model.js';
+import { loadRealCatalog, readData } from './helpers.mjs';
+import { GameScreen } from '../js/game/gameScreen.js';
+import { TILE_FRAMES } from '../js/game/tileFrames.js';
+import { buildCatalog, PIECES, TILE } from '../js/core/model.js';
 import { RoomRules, SnapshotCodec } from '../js/online/protocol.js';
 import { tileHint } from '../js/game/visuals.js';
 
@@ -75,16 +77,87 @@ test('la mișcare redusă sosirea se anunță o singură dată, după actualizar
   assert.equal(board.lastBusy, false);
 });
 
-test('pulsul se oprește la expirare, iar extragerile nu țin tabla activă cu mișcare redusă', () => {
+test('rama urmează destinația, apoi se stinge la sosire, înainte de cumpărare', () => {
+  const pawn = { moving: true, target: 7 };
   const board = Object.assign(Object.create(BoardView.prototype), {
-    canvas: { clientWidth: 800 }, pointers: new Map(), anims: new Map(), highlightUntil: 0,
-    model: { landedTile: 0 }, reducedMotion: { matches: false },
+    canvas: { clientWidth: 800 }, pointers: new Map(), anims: new Map([['p1', pawn]]),
+    model: { activePlayerId: 'p1', landedTile: null }, reducedMotion: { matches: false },
+    catalog: loadRealCatalog(),
   });
+  assert.equal(board.landingTarget(), 7);
+  assert.equal(board.needsFrames(), true);
+  pawn.arrived = true;
+  assert.equal(board.landingTarget(), null);
+  pawn.moving = false;
+  assert.equal(board.needsFrames(), false);
+
+  Object.assign(pawn, { moving: true, target: -1, arrived: false });
+  assert.equal(board.catalog.board[board.landingTarget()].type, TILE.RECHEMAT);
+  pawn.recallFlight = 0;
+  assert.equal(board.landingTarget(), null);
+});
+
+test('previzualizarea de la START, trecerea peste START și aruncările repetate', () => {
+  const board = Object.assign(Object.create(BoardView.prototype), {
+    canvas: { clientWidth: 800 }, pointers: new Map(), anims: new Map(),
+    model: {}, reducedMotion: { matches: false }, catalog: loadRealCatalog(),
+  });
+  const preview = (position, values, skipTurns = 0) =>
+    GameScreen.prototype.previewIndex.call(board, { position, skipTurns }, values);
+  assert.equal(preview(-1, [1]), 0);
+  assert.equal(preview(-1, [3, 5]), 7);
+  assert.equal(preview(36, [3]), 2);
+  assert.equal(preview(29, [4], 1), null);
+  for (const target of [0, null, 7, null]) {
+    board.model.landedTile = target;
+    assert.equal(board.landingTarget(), target);
+    assert.equal(board.needsFrames(), target != null);
+  }
+  board.model.landedTile = 0;
+  board.model.effectsEnabled = false;
   assert.equal(board.needsFrames(), false);
   board.model.drawKind = 'telex';
   assert.equal(board.needsFrames(), true);
   board.reducedMotion.matches = true;
   assert.equal(board.needsFrames(), false);
+});
+
+test('cele 37 de contururi urmăresc traseul pe fiecare tablă și păstrează formele speciale', () => {
+  const { layouts } = buildCatalog(...['board', 'actions', 'cards', 'board_new', 'marea', 'national']
+    .map(name => readData(name + '.json')));
+  for (const [layout, { positions }] of Object.entries(layouts)) {
+    const frames = TILE_FRAMES[layout];
+    assert.equal(frames.length, 37);
+    positions.forEach(([x, y], i) => {
+      const f = frames[i];
+      assert.ok(Math.abs(x - f.x) < f.w / 2 && Math.abs(y - f.y) < f.h / 2, layout + ' ' + i);
+      assert.ok(f.w > 0 && f.h > 0 && f.w < .1 && f.h < .15);
+      if (f.polygon) assert.equal(f.polygon.length % 2, 0);
+    });
+    for (const i of [1, 7, 10, 14, 17, 20, 25, 29, 34, 36]) assert.ok(frames[i].polygon);
+  }
+});
+
+test('marcajele, inclusiv numărul de anexe, se desenează numai în zona decupată', () => {
+  const board = Object.assign(Object.create(BoardView.prototype), {
+    catalog: { layout: 'national', actions: { a: { annexes: [{}, {}] } } },
+    model: { players: [{ color: 'ROSU', ownedProperties: { a: 1 } }], propertyTiles: {} },
+  });
+  let clips = 0, labels = 0, clipped = false;
+  const ctx = {
+    beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, ellipse() {}, save() {},
+    clip() { clipped = true; clips++; }, restore() { clipped = false; },
+    createLinearGradient: () => ({ addColorStop() {} }), measureText: () => ({ width: 120 }),
+    fillRect() { assert.ok(clipped); }, strokeText() { assert.ok(clipped); },
+    fillText(label) { assert.ok(clipped); assert.equal(label, '1/2'); labels++; },
+  };
+  for (const i of [0, 1, 7, 36]) {
+    board.model.propertyTiles.a = i;
+    board.drawMarkers(ctx, 5, 6, 1000, 600);
+    assert.equal(clipped, false);
+  }
+  assert.equal(clips, 4);
+  assert.equal(labels, 4);
 });
 
 test('fiecare acțiune are o miniatură distinctă disponibilă și în cache-ul PWA', () => {

@@ -4,7 +4,7 @@
 // - videourile și Firebase nu se cache-uiesc (sunt mari sau sunt live).
 // La o schimbare de cod, mărește VERSION.
 
-const VERSION = 'privatizare-web-v1.20';
+const VERSION = 'privatizare-web-v1.21';
 
 const SHELL = [
   './',
@@ -29,7 +29,9 @@ const SHELL = [
   './js/core/rules.js',
   './js/core/turnEngine.js',
   './js/game/board.js',
+  './js/game/tileFrames.js',
   './js/game/tableSurface.js',
+  './js/game/weatherGpu.js',
   './js/game/game.js',
   './js/game/gameScreen.js',
   './js/game/visuals.js',
@@ -42,6 +44,7 @@ const SHELL = [
   './js/ui/menus.js',
   './data/board.json',
   './data/board_new.json',
+  './img/tabla_noua.webp',
   './data/marea.json',
   './data/national.json',
   './assets/tabla-nationala.webp',
@@ -62,7 +65,6 @@ const SHELL = [
   './data/actions.json',
   './data/cards.json',
   './img/logo_privatizare.webp',
-  './img/tabla_privatizare.webp',
   './img/deck_back_loto.webp',
   './img/deck_back_telex.webp',
   './img/regulament.jpg',

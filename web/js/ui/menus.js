@@ -146,7 +146,6 @@ export class SetupView {
     this.money = saved?.money ?? null;          // null = „Maxim”
     this.time = saved?.time ?? null;            // null = fără limită
     this.dice = saved?.dice === 2 ? 2 : 1;      // 1 zar (implicit) sau 2 zaruri (mod nou, doar local)
-    this.layout = saved?.layout === 'new' ? 'new' : 'old';   // tabla veche (implicit) sau tabla nouă
     const defaults = PAWN_COLORS.slice(0, 4).map((c) => c.key);
     this.seats = [0, 1, 2, 3].map((i) => ({
       name: saved?.seats?.[i]?.name ?? `Jucător ${i + 1}`,
@@ -198,14 +197,11 @@ export class SetupView {
 
     const board = $('setup-board');
     clear(board);
-    const layouts = this.expansion ? [[this.expansion, ROOM_MODES[this.expansion].label]] : [['old', 'Tablă veche'], ['new', 'Tablă nouă']];
-    for (const [key, label] of layouts) {
-      board.append(el('button', {
-        'aria-pressed': String(Boolean(this.expansion || key === this.layout)), class: `btn chip ${this.expansion || key === this.layout ? 'chip-on' : ''}`, type: 'button', text: label,
-        disabled: this.expansion || undefined, title: this.expansion ? 'Fixat de modul de joc ales' : undefined,
-        onclick: () => { this.layout = key; this.render(); },
-      }));
-    }
+    const layoutLabel = ROOM_MODES[this.expansion || 'classic'].label;
+    board.append(el('button', {
+      class: 'btn chip chip-on', type: 'button', text: layoutLabel,
+      'aria-pressed': 'true', disabled: true, title: 'Fixat de modul de joc ales',
+    }));
 
     const time = $('setup-time');
     clear(time);
@@ -266,7 +262,6 @@ export class SetupView {
       card.style.setProperty('--pawn', PAWN_BY_KEY[seat.colorKey].hex);
       seats.append(card);
     });
-    const layoutLabel = layouts.find(([key]) => key === (this.expansion || this.layout))[1];
     const budget = distributeStartingMoney(this.count, this.money).playerMoney.toLocaleString('ro-RO');
     $('setup-summary').textContent = [layoutLabel, ...(this.rapidMode ? ['Mod rapid'] : []), this.count + ' jucători',
       this.dice === 1 ? '1 zar' : '2 zaruri', this.time ? this.time + ' min' : 'Fără limită', budget + ' ECU / jucător'].join(' · ');
@@ -279,10 +274,10 @@ export class SetupView {
 
   start() {
     if (!this.valid()) return;
-    const config = { count: this.count, money: this.money, time: this.time, dice: this.dice, layout: this.layout, seats: this.seats.map((s) => ({ ...s })) };
+    const config = { count: this.count, money: this.money, time: this.time, dice: this.dice, layout: ROOM_MODES.classic.layout, seats: this.seats.map((s) => ({ ...s })) };
     storage.saveSetup(config);
     const setup = this.active().map((s) => ({ name: s.name.trim(), colorKey: s.colorKey, ...pieceFields(s.piece), isBot: s.isBot, catalin: s.catalin, easy: s.easy }));
-    this.app.startLocal(setup, this.money, this.time, this.dice, this.expansion || this.layout, !!this.rapidMode);
+    this.app.startLocal(setup, this.money, this.time, this.dice, this.expansion || ROOM_MODES.classic.layout, !!this.rapidMode);
   }
 }
 

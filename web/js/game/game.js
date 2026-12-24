@@ -6,7 +6,7 @@ import { evaluateLoanRequest, foreclosureOffer, foreclose, issueLoan, loanFields
 import { marketCards, newMarket, purchasePrice } from '../core/market.js';
 import { GameRules, distributeStartingMoney } from '../core/rules.js';
 import { TurnEngine, debtEquals, newJackpot } from '../core/turnEngine.js';
-import { TILE, pieceFields } from '../core/model.js';
+import { TILE, pieceFields, boardLayoutFor } from '../core/model.js';
 import { estateValue, estateTax, netWorth, rankPlayers, nextAnnex } from '../core/actions.js';
 import { botFiscalAction, botLoanAmount, botLiquidationSales, botPrepayAmount, ANNEX_KEEP, safetyBuffer } from '../core/botAI.js';
 import { catalinDecideBuy, catalinDice } from '../core/catalinAI.js';
@@ -40,7 +40,7 @@ export class Game {
     this.rerolled = false;    // s-a rearuncat deja în tura curentă (omul sau robotul)
     this.lastRent = null;     // ultima chirie plătită: { payerId, ownerId, amount, n }
     this.rapidMode = false;
-    this.boardLayout = 'old';  // tabla: 'old' (veche) sau 'new' (nouă)
+    this.boardLayout = 'new';
     this.winnerName = null;
     this.abandonedBy = null;
 
@@ -146,7 +146,7 @@ export class Game {
   selectBoard(layout, marketEnabled = true) {
     const expansion = ['national', 'marea'].includes(layout) ? this.catalog[layout] : null;
     const { board, actions, telex = this.classic.telex } = expansion ?? this.classic;
-    this.boardLayout = expansion ? layout : layout === 'new' ? 'new' : 'old';
+    this.boardLayout = expansion ? layout : 'new';
     const useMarket = layout === 'national' && marketEnabled;
     if (this.catalog.board === board && !!this.useMarket === useMarket) return;
     this.useMarket = useMarket;
@@ -402,8 +402,9 @@ export class Game {
    * @param {number|null} moneyPerPlayer  null = împărțire egală a tirajului
    * @param {number|null} timeLimitMinutes
    */
-  startGame(setup, moneyPerPlayer = null, timeLimitMinutes = null, diceCount = 1, boardLayout = 'old', rapidMode = false, marketEnabled = true) {
+  startGame(setup, moneyPerPlayer = null, timeLimitMinutes = null, diceCount = 1, boardLayout = 'new', rapidMode = false, marketEnabled = true) {
     if (diceCount !== 1 && diceCount !== 2) throw new Error('Un zar sau două');
+    boardLayout = boardLayoutFor(boardLayout);
     // pentru „Revanșă”: aceiași jucători, culori și opțiuni
     this.lastSetup = { setup: setup.map((s) => ({ ...s })), moneyPerPlayer, timeLimitMinutes, diceCount, boardLayout, rapidMode, marketEnabled };
     this.diceCount = diceCount;

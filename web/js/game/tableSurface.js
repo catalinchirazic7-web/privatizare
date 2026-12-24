@@ -1,16 +1,16 @@
+import { createWeatherGpu } from './weatherGpu.js';
 import { loadImage } from '../ui/dom.js';
 
 // Se schimbă doar postavul verde. Desenul original rămâne sursa pentru toate inscripțiile.
 export const SEASONS = Object.freeze(['lawn', 'winter', 'autumn']);
 // Limitele chenarului din fiecare scanare. Eliminăm hârtia de la exterior fără a scala traseul.
 const FRAMES = {
-  old: [23, 33, 1566, 1121],
   new: [66, 32, 1536, 1031],
   marea: [45, 37, 3806, 2590],
   national: [45, 37, 3806, 2590],
 };
 
-function drawPrint(ctx, image, layout, x, y, width, height) {
+export function drawPrint(ctx, image, layout, x, y, width, height) {
   const [left, top, right, bottom] = FRAMES[layout] ?? [0, 0, image.naturalWidth, image.naturalHeight];
   const sx = width / image.naturalWidth, sy = height / image.naturalHeight;
   ctx.drawImage(image, left, top, right - left, bottom - top,
@@ -34,13 +34,6 @@ export function seasonalBoard(image, layout) {
   const art = board.data;
   for (let i = 0; i < art.length; i += 4) {
     art[i + 3] *= 1 - feltCoverage(art[i], art[i + 1], art[i + 2]);
-  }
-  // Pe scanarea veche, muchia de jos urcă spre stânga. Scoatem și colțul de hârtie rămas.
-  if (layout === 'old') {
-    for (let x = 0; x < w * .32; x++) {
-      const bottom = Math.round(h * (.979 + .038 * x / w));
-      for (let y = bottom; y < h; y++) art[4 * (y * w + x) + 3] = 0;
-    }
   }
   ctx.putImageData(board, 0, 0);
   return surface;
@@ -195,7 +188,7 @@ function sprite(c, atlas, index, size) {
   c.drawImage(atlas, index % 3 * sw, Math.floor(index / 3) * sh, sw, sh, -size / 2, -size / 2, size, size);
 }
 
-function fall(c, particles, atlas, snow, wind, t, dt, w, h) {
+function fall(c, gpu, particles, atlas, snow, wind, t, dt, w, h) {
   const scale = Math.min(1.35, w / 1160, h / 560);
   for (const p of particles) {
     const phase = fract(p.offset + t / p.period);
@@ -212,21 +205,34 @@ function fall(c, particles, atlas, snow, wind, t, dt, w, h) {
     const opacity = smooth(phase * 16) * smooth((1 - phase) * 8);
     const angle = p.offset * 7 + phase * 4 + p.vx * 3;
     if (p.index >= 0 && altitude < .31) {
-      c.save();
-      c.globalAlpha = opacity * (.23 - altitude * .72);
-      c.fillStyle = '#122239';
-      c.beginPath();
-      c.ellipse(x + 3 + altitude * 35, y + 4 + altitude * 110, size * .39, size * .2, angle, 0, Math.PI * 2);
-      c.fill();
-      c.restore();
+      const sx = x + 3 + altitude * 35, sy = y + 4 + altitude * 110;
+      const shadow = opacity * (.23 - altitude * .72);
+      if (gpu) gpu.add(sx, sy, size, angle, .78, .4, 0, -2, shadow);
+      else {
+        c.save();
+        c.globalAlpha = shadow;
+        c.fillStyle = '#122239';
+        c.beginPath();
+        c.ellipse(sx, sy, size * .39, size * .2, angle, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
     }
-    c.save();
-    c.globalAlpha = opacity * (snow ? .96 : .9);
-    c.translate(x, y);
-    c.rotate(angle);
     // Frunza se rotește în jurul a două axe, apoi se așază pe sol.
     const tilt = Math.min(1, altitude * 6);
-    c.transform(Math.cos(flutter * 1.4 * tilt), .25 * tilt * flutter, 0, Math.cos(tilt * Math.sin(t * p.rate * .64) * 1.1), 0, 0);
+    const scaleX = Math.cos(flutter * 1.4 * tilt);
+    const scaleY = Math.cos(tilt * Math.sin(t * p.rate * .64) * 1.1);
+    const skew = .25 * tilt * flutter;
+    const alpha = opacity * (snow ? .96 : .9);
+    if (gpu) {
+      gpu.add(x, y, size, angle, scaleX, scaleY, skew, p.index, alpha);
+      continue;
+    }
+    c.save();
+    c.globalAlpha = alpha;
+    c.translate(x, y);
+    c.rotate(angle);
+    c.transform(scaleX, skew, 0, scaleY, 0, 0);
     sprite(c, atlas, p.index, size);
     c.restore();
   }
@@ -265,12 +271,12 @@ export function weatherLayer(wrap, theme, board) {
   const lawn = theme === 'lawn', snow = theme === 'winter';
   const base = document.createElement('div');
   base.className = 'season-ground';
-  const ground = canvasNode('wind-ground');
-  const sky = lawn ? null : canvasNode('table-weather');
+  let ground = canvasNode('wind-ground');
+  let sky = lawn ? null : canvasNode('table-weather');
   base.append(ground);
   wrap.prepend(base);
   if (sky) wrap.append(sky);
-  const c = ground.getContext('2d'), air = sky?.getContext('2d');
+  let c, air, gpu, initialized = false;
   const compact = window.matchMedia('(max-height: 540px)').matches;
   const count = snow ? (compact ? 49 : 94) : (compact ? 12 : 23);
   const particles = lawn ? [] : Array.from({ length: count }, (_, i) => {
@@ -298,15 +304,16 @@ export function weatherLayer(wrap, theme, board) {
   }
   function frame(now) {
     request = requestAnimationFrame(frame);
-    if (previous != null && now - previous < 39) return;
+    if (previous != null && now - previous < (gpu ? 32 : 39)) return;
     const dt = previous == null ? 0 : Math.min(.12, (now - previous) / 1000);
     time += dt;
     previous = now;
     const wind = windAt(time, seed);
     const { width: w, height: h } = ground;
-    c.clearRect(0, 0, w, h);
+    c?.clearRect(0, 0, w, h);
     if (lawn) {
-      drawLawn(c, blades, wind, time, w, h);
+      if (gpu) gpu.draw(time, wind);
+      else drawLawn(c, blades, wind, time, w, h);
       return;
     }
     if (time >= wind.start && trails.at(-1)?.wind.cycle !== wind.cycle) {
@@ -316,20 +323,51 @@ export function weatherLayer(wrap, theme, board) {
     if (oldest && time >= oldest.start + oldest.duration + RECOVERY) trails.shift();
     drawClearings(c, scratch, trails, board, time, w, h);
     sweep(c, atlas, snow, wind, time, w, h);
-    air.clearRect(0, 0, w, h);
-    fall(air, particles, atlas, snow, wind, time, dt, w, h);
+    air?.clearRect(0, 0, w, h);
+    fall(air, gpu, particles, atlas, snow, wind, time, dt, w, h);
+    gpu?.draw(time, wind, atlas);
   }
+
+  // La pierderea contextului (de exemplu după suspendarea pe mobil), păstrăm
+  // poziția particulelor și urmele rafalelor, schimbând numai stratul afectat.
+  function fallback() {
+    cancelAnimationFrame(request);
+    const replacement = canvasNode(gpu.canvas.className);
+    gpu.canvas.replaceWith(replacement);
+    gpu.dispose();
+    gpu = null;
+    if (lawn) ground = replacement;
+    else sky = replacement;
+    if (lawn) c = ground.getContext('2d');
+    else air = sky.getContext('2d');
+    resize.disconnect();
+    resize.observe(ground);
+  }
+
   if (!globalThis.ResizeObserver) return () => { base.remove(); sky?.remove(); };
   const resize = new ResizeObserver(() => {
     cancelAnimationFrame(request);
     previous = null;
     const { clientWidth: w, clientHeight: h } = ground;
     if (!w || !h) return;
+    if (!initialized) {
+      initialized = true;
+      gpu = createWeatherGpu(lawn ? ground : sky, blades, count, fallback);
+      if (gpu && lawn) {
+        resize.disconnect();
+        ground = gpu.canvas;
+        resize.observe(ground);
+      } else {
+        c = ground.getContext('2d');
+        if (gpu) sky = gpu.canvas;
+        else air = sky?.getContext('2d');
+      }
+    }
     const scale = Math.min(window.devicePixelRatio || 1, 1440 / w, 960 / h);
     for (const layer of [ground, sky]) {
       if (!layer) continue;
-      layer.width = Math.round(w * scale);
-      layer.height = Math.round(h * scale);
+      if (layer.width !== Math.round(w * scale)) layer.width = Math.round(w * scale);
+      if (layer.height !== Math.round(h * scale)) layer.height = Math.round(h * scale);
     }
     request = requestAnimationFrame(frame);
   });
@@ -337,6 +375,7 @@ export function weatherLayer(wrap, theme, board) {
   return () => {
     resize.disconnect();
     cancelAnimationFrame(request);
+    gpu?.dispose();
     base.remove();
     sky?.remove();
   };

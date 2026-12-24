@@ -105,7 +105,7 @@ const ANNEX_TAP_MS = 600;
 
 /** Temele mesei, în ordinea butonului „Masă”, cu numele afișat. */
 export const TABLE_THEMES = Object.freeze({
-  classic: 'Clasic', wood: 'Lemn închis', modern: 'Modern', office: 'Birou de Stat', neon97: 'Neon ’97',
+  modern: 'Modern',
   lawn: 'Gazon verde', winter: 'Iarnă cu ninsoare', autumn: 'Toamnă cu frunze',
 });   // al doilea tap mai rapid de atât pe un buton de anexă e ignorat
 const PLAYER_CARD_SHOW_MS = 8000;
@@ -229,7 +229,6 @@ export class GameScreen {
     this.stretch = true;
     this.tilt = true;
     this.pawnsBusy = false;
-    this.landedTile = null;
     this.sheetProperty = null;
     this.sheetPage = 0;
     this.modalKey = null;
@@ -316,7 +315,8 @@ export class GameScreen {
     });
     $('btn-anaf').addEventListener('click', () => this.openAnaf());
     this.tableThemes = Object.keys(TABLE_THEMES);
-    this.themeIndex = Math.max(0, this.tableThemes.indexOf(localStorage.getItem('privatizare.tableTheme') || 'classic'));
+    const savedTheme = localStorage.getItem('privatizare.tableTheme');
+    this.themeIndex = Math.max(0, this.tableThemes.indexOf(savedTheme));
     const chooseTheme = (index) => {
       this.themeIndex = index;
       localStorage.setItem('privatizare.tableTheme', this.tableThemes[index]);
@@ -353,7 +353,7 @@ export class GameScreen {
       effectsButton.textContent = `Efecte: ${this.effectsEnabled ? 'pornite' : 'oprite'}`;
     };
     updateEffects();
-    effectsButton.addEventListener('click', () => { this.effectsEnabled = !this.effectsEnabled; localStorage.setItem('privatizare.effects', this.effectsEnabled ? 'on' : 'off'); updateEffects(); this.syncPreview(); });
+    effectsButton.addEventListener('click', () => { this.effectsEnabled = !this.effectsEnabled; localStorage.setItem('privatizare.effects', this.effectsEnabled ? 'on' : 'off'); updateEffects(); this.render(); });
     const videoSound = $('toggle-video-sound');
     const updateVideoSound = () => { videoSound.textContent = `Sunet videoclip: ${localStorage.getItem('privatizare.videoSound') === 'off' ? 'oprit' : 'pornit'}`; };
     updateVideoSound();
@@ -389,7 +389,6 @@ export class GameScreen {
   start({ online = null } = {}) {
     this.active = true;
     this.pawnsBusy = false;
-    this.landedTile = null;
     this.dismissedBankInvites = new Set();
     this.bankDialogPlayer = null;
     this.online = online;
@@ -566,20 +565,14 @@ export class GameScreen {
     this.catalog.board.forEach((t, i) => {
       if (t.type === TILE.PROPERTY) propertyTiles[t.propertyId] = i;
     });
-    this.board.setLayout(g.boardLayout ?? 'old');   // tabla partidei (salvată în joc)
-    // căsuța unde urmează să ajungă pionul pulsează din clipa în care s-a aruncat zarul
-    if (this.board.model.activePlayerId !== current?.id) this.landedTile = null;
-    const moving = current ? this.board.anims.get(current.id) : null;
-    if (current && moving && moving.target !== current.position) {
-      this.landedTile = current.position >= 0 ? current.position : this.rechematTile();
-    }
+    this.board.setLayout(g.boardLayout ?? 'new');   // tabla partidei (salvată în joc)
     // cât timp zarul stă la dispoziție, căsuța unde ajunge pionul pulsează deja (înainte de mutare)
     const previewTile = this.rollHold && current ? this.previewIndex(current, this.rollHold.values) : null;
     this.board.setModel({
       players,
       activePlayerId: current?.id ?? null,
-      landedTile: previewTile ?? this.landedTile,
-      highlightColor: current ? PAWN_BY_KEY[current.color].hex : '#ffd54f',
+      landedTile: previewTile,
+      effectsEnabled: this.effectsEnabled,
       drawKind: dialog?.type === 'DRAW' && !g.expansionBoard && myTurn && !current?.isBot ? dialog.kind.toLowerCase() : null,
       propertyTiles,
       marketPrices: g.marketPrices(),
@@ -928,6 +921,7 @@ export class GameScreen {
       this.settleDice(values);
       this.holdRoll(values, 'Rearuncat. Atinge din nou dacă nu-ți place');
     }, ROLL_ANIM_MS);
+    this.render();
     this.pump();
   }
 
@@ -947,7 +941,7 @@ export class GameScreen {
 
   /** Căsuța pe care ajunge pionul cu valorile date (aceeași regulă ca la mutare), sau null. */
   previewIndex(player, values) {
-    if (!player || player.position < 0 || player.skipTurns > 0) return null;
+    if (!player || player.position < -1 || player.skipTurns > 0) return null;
     const steps = values.reduce((a, b) => a + b, 0);
     return (player.position + steps) % this.catalog.board.length;
   }
@@ -981,7 +975,7 @@ export class GameScreen {
     this.openSheet(tile.propertyId);
   }
 
-  /** Tabla pentru partida care începe ('old' sau 'new'). */
+  /** Tabla pentru partida care începe. */
   setLayout(name) {
     this.board.setLayout(name);
   }
@@ -993,22 +987,8 @@ export class GameScreen {
   }
 
   setPawnsBusy(busy) {
-    const was = this.pawnsBusy;
     this.pawnsBusy = busy;
-    if (was && !busy) this.onPawnsSettled();
     this.render();
-  }
-
-  /** Căsuța RECHEMAT URGENT (unde ajunge pionul înainte să fie trimis la START). */
-  rechematTile() {
-    return this.catalog.board.findIndex((t) => t.type === TILE.RECHEMAT);
-  }
-
-  /** Marchează sosirea pionului și animă proprietatea de pe tablă. */
-  onPawnsSettled() {
-    const p = this.game.currentPlayer;
-    if (!p) return;
-    this.landedTile = p.position >= 0 ? p.position : this.rechematTile();
   }
 
   get filmsEnabled() {

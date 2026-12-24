@@ -4,7 +4,7 @@
 
 import { fiscalPlayer } from '../core/fiscal.js';
 import { loanFields } from '../core/loans.js';
-import { PAWN_BY_KEY, pieceFields } from '../core/model.js';
+import { PAWN_BY_KEY, pieceFields, boardLayoutFor } from '../core/model.js';
 
 export const RoomStage = Object.freeze({ LOBBY: 'LOBBY', PLAYING: 'PLAYING', FINISHED: 'FINISHED' });
 export const RoomRole = Object.freeze({ HOST: 'HOST', GUEST: 'GUEST', BOT: 'BOT' });
@@ -194,7 +194,7 @@ export const SnapshotCodec = {
       dice: s.lastDice,
       dc: s.diceCount ?? 1,
       rapid: !!s.rapidMode,
-      bl: s.boardLayout ?? 'old',
+      bl: boardLayoutFor(s.boardLayout),
       easy: !!s.easyMode,
       rerolled: !!s.rerolled,
       winner: s.winnerName ?? null,
@@ -249,7 +249,7 @@ export const SnapshotCodec = {
       lastDice: [...o.dice],
       diceCount: o.dc === 2 ? 2 : 1,
       rapidMode: !!o.rapid,
-      boardLayout: ['new', 'marea', 'national'].includes(o.bl) ? o.bl : 'old',
+      boardLayout: boardLayoutFor(o.bl),
       easyMode: !!o.easy,
       rerolled: !!o.rerolled,
       winnerName: o.winner ?? null,

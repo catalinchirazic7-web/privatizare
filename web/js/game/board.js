@@ -2,7 +2,8 @@
 // bancnotele jucătorului, pionii animați pas cu pas, zoom (1x–4x) și atingerile.
 // Port din BoardView.kt, PawnView și CashStacks.kt. Coordonatele căsuțelor sunt fracții [0,1].
 
-import { SEASONS, seasonalBoard } from './tableSurface.js';
+import { TILE_FRAMES } from './tileFrames.js';
+import { SEASONS, seasonalBoard, drawPrint as drawScan } from './tableSurface.js';
 import { loadImage } from '../ui/dom.js';
 import { PAWN_BY_KEY, PIECES, PIECE_ART, TILE, applyLayout } from '../core/model.js';
 import { calculateRent } from '../core/actions.js';
@@ -71,6 +72,16 @@ export class BoardView {
   constructor(canvas, o) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    // Compozitorul browserului păstrează tabla imprimată când se mișcă doar pionii.
+    const paper = canvas.ownerDocument?.createElement('canvas');
+    this.printCtx = paper?.getContext('2d');
+    if (this.printCtx) {
+      paper.className = 'board-print';
+      paper.setAttribute('aria-hidden', 'true');
+      canvas.before(paper);
+      paper.addEventListener('contextrestored', () => { this.printState = null; this.wake(); });
+      canvas.addEventListener('contextrestored', () => this.wake());
+    }
     this.catalog = o.catalog;
     this.onTileTap = o.onTileTap;
     this.onDeckTap = o.onDeckTap;
@@ -80,7 +91,7 @@ export class BoardView {
     this.onArrive = o.onArrive ?? (() => {});   // (playerId) pionul a ajuns pe căsuță
 
     this.model = {
-      players: [], activePlayerId: null, landedTile: null, highlightColor: '#ffd54f',
+      players: [], activePlayerId: null, landedTile: null, effectsEnabled: true,
       drawKind: null, propertyTiles: {}, stretch: true, tilt: true,
       zoomPreset: 1, zoomNonce: 0, focusIndex: null,
     };
@@ -119,6 +130,7 @@ export class BoardView {
 
   destroy() {
     this.running = false;
+    this.printCtx?.canvas.remove();
   }
 
   /** Repornește desenarea (oprită când nimic nu se mișcă) și o ține vie cel puțin [ms]. */
@@ -132,13 +144,13 @@ export class BoardView {
     if (!this.canvas.clientWidth) return false;   // ecranul de joc nu e afișat
     const now = performance.now();
     const pulsing = this.model.drawKind != null ||
-      (this.model.landedTile != null && now < (this.highlightUntil ?? Infinity));
+      (this.model.landedTile != null && this.model.effectsEnabled !== false);
     return now < this.awakeUntil || this.pointers.size > 0 || this.openingAt != null
       || (pulsing && !this.reducedMotion?.matches)
       || [...this.anims.values()].some((a) => a.moving || a.recallFlight != null);
   }
 
-  /** Fotografia tablei din catalogul curent (veche sau nouă). */
+  /** Fotografia tablei din catalogul curent. */
   loadBoardImage() {
     const src = this.catalog.boardImage;
     loadImage(src).then((img) => {
@@ -147,7 +159,7 @@ export class BoardView {
     });
   }
 
-  /** Schimbă tabla ('old' sau 'new'): pozițiile și fotografia. Pionii rămân pe căsuțele lor. */
+  /** Schimbă pozițiile și fotografia tablei. Pionii rămân pe căsuțele lor. */
   setLayout(name) {
     if (this.catalog.layout === name) return;
     applyLayout(this.catalog, name);
@@ -176,7 +188,7 @@ export class BoardView {
   setModel(m) {
     const stretchChanged = 'stretch' in m && m.stretch !== this.model.stretch;
     if (m.landedTile != null && m.landedTile !== this.model.landedTile) {
-      this.highlightUntil = performance.now() + 1400;
+      this.highlightStart = performance.now();
     }
     Object.assign(this.model, m);
     this.wake();
@@ -211,12 +223,14 @@ export class BoardView {
 
   resize() {
     this.wake();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     const cssW = this.canvas.clientWidth || 1;
     const cssH = this.canvas.clientHeight || 1;
+    // Evită suprafețele supradimensionate pe tabletele cu densitate mare.
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5, Math.max(1, Math.sqrt(4200000 / (cssW * cssH))));
     if (this.canvas.width !== Math.round(cssW * dpr) || this.canvas.height !== Math.round(cssH * dpr)) {
       this.canvas.width = Math.round(cssW * dpr);
       this.canvas.height = Math.round(cssH * dpr);
+      this.printState = null;
     }
     const aspect = this.catalog.boardAspect;
     const stretch = this.model.stretch;
@@ -419,6 +433,7 @@ export class BoardView {
   async animateTo(a, target) {
     const token = ++a.token;
     a.arrived = false;
+    this.highlightStart = performance.now();
     this.setMoving(a, true);
     try {
       a.squash = 0;
@@ -461,7 +476,6 @@ export class BoardView {
       if (token !== a.token) return;
       a.v = target;
       a.arrived = true;
-      this.highlightUntil = performance.now() + 1100;
       this.onArrive(a.id);
       if (!this.reducedMotion?.matches) {
         await tween(145, (t) => {
@@ -530,6 +544,36 @@ export class BoardView {
     ctx.setTransform(dpr * t.A, 0, 0, dpr * t.A, dpr * t.E, dpr * t.F);
     const { bx, by, bw, bh } = layout;
 
+    const animatedDeck = !!this.model.drawKind;
+    if (this.printCtx) {
+      const state = [layout, t.A, t.E, t.F, this.boardImg, this.theme, this.deckImgs.loto, this.deckImgs.telex, animatedDeck];
+      if (!this.printState || state.some((v, i) => v !== this.printState[i])) {
+        const paper = this.printCtx;
+        if (paper.canvas.width !== this.canvas.width || paper.canvas.height !== this.canvas.height) {
+          paper.canvas.width = this.canvas.width;
+          paper.canvas.height = this.canvas.height;
+        }
+        paper.setTransform(1, 0, 0, 1, 0, 0);
+        paper.clearRect(0, 0, paper.canvas.width, paper.canvas.height);
+        paper.setTransform(dpr * t.A, 0, 0, dpr * t.A, dpr * t.E, dpr * t.F);
+        this.drawPrint(paper);
+        if (!animatedDeck) this.drawDecks(paper, bx, by, bw, bh);
+        this.printState = state;
+      }
+    } else {
+      this.drawPrint(ctx);
+    }
+    if (animatedDeck || !this.printCtx) this.drawDecks(ctx, bx, by, bw, bh);
+    this.drawSpecialDecorations(ctx, bx, by, bw, bh);
+    this.drawMarkers(ctx, bx, by, bw, bh);
+    this.drawMarketPrices(ctx, bx, by, bw, bh);
+    this.drawHighlight(ctx, bx, by, bw, bh);
+    this.drawPawns(ctx, bx, by, bw, bh);
+    this.drawRentTooltip(ctx, dpr, cssW, cssH);
+  }
+
+  drawPrint(ctx) {
+    const { bx, by, bw, bh, dpr } = this.layout;
     if (this.boardImg && SEASONS.includes(this.theme)) {
       if (this.surface?.source !== this.boardImg) {
         this.surface = { source: this.boardImg, canvas: seasonalBoard(this.boardImg, this.catalog.layout) };
@@ -543,7 +587,7 @@ export class BoardView {
       ctx.restore();
     } else if (this.boardImg) {
       // pânza tablei: culori mai vii, verdele mai natural (fără să se schimbe desenul)
-      // Filtrul ?i umbra se calculeaza o singura data, nu la fiecare cadru.
+      // Filtrul și umbra se calculează o singură dată, nu la fiecare cadru.
       const margin = 32;
       const scale = Math.min(dpr, 2);
       const width = Math.ceil((bw + margin * 2) * scale);
@@ -559,7 +603,7 @@ export class BoardView {
         c.shadowColor = 'rgba(0,0,0,.6)';
         c.shadowBlur = 18;
         c.shadowOffsetY = 7;
-        c.drawImage(this.boardImg, margin, margin, bw, bh);
+        drawScan(c, this.boardImg, this.catalog.layout, margin, margin, bw, bh);
         cache = this.boardCache = { image: this.boardImg, width, height, bw, bh, surface };
       }
       ctx.drawImage(cache.surface, bx - margin, by - margin, width / scale, height / scale);
@@ -567,14 +611,6 @@ export class BoardView {
       ctx.fillStyle = '#2d4d32';
       ctx.fillRect(bx, by, bw, bh);
     }
-
-    this.drawDecks(ctx, bx, by, bw, bh);
-    this.drawSpecialDecorations(ctx, bx, by, bw, bh);
-    this.drawHighlight(ctx, bx, by, bw, bh);
-    this.drawMarkers(ctx, bx, by, bw, bh);
-    this.drawMarketPrices(ctx, bx, by, bw, bh);
-    this.drawPawns(ctx, bx, by, bw, bh);
-    this.drawRentTooltip(ctx, dpr, cssW, cssH);
   }
 
   drawMarketPrices(ctx, bx, by, bw, bh) {
@@ -711,96 +747,97 @@ export class BoardView {
     }
   }
 
-  traceTileOutline(ctx, outline, bx, by, bw, bh) {
+  /** Aceeași margine interioară pentru pulsație și pentru culoarea proprietarului. */
+  traceTile(ctx, frame, bx, by, bw, bh) {
+    const { x, y, w, h, polygon } = frame;
     ctx.beginPath();
-    const [first, ...rest] = outline;
-    ctx.moveTo(bx + bw * first[0], by + bh * first[1]);
-    for (const [x, y] of rest) ctx.lineTo(bx + bw * x, by + bh * y);
+    if (polygon) {
+      ctx.moveTo(bx + bw * polygon[0], by + bh * polygon[1]);
+      for (let i = 2; i < polygon.length; i += 2) {
+        ctx.lineTo(bx + bw * polygon[i], by + bh * polygon[i + 1]);
+      }
+    } else {
+      ctx.ellipse(bx + bw * x, by + bh * y, bw * w / 2, bh * h / 2, 0, 0, Math.PI * 2);
+    }
     ctx.closePath();
   }
 
-  drawHighlight(ctx, bx, by, bw, bh) {
-    const idx = this.model.landedTile;
-    if (idx == null) return;
-    const pos = this.catalog.positions[idx];
-    if (!pos) return;
-    const tt = this.reducedMotion?.matches || performance.now() >= this.highlightUntil ? .25 : (performance.now() % 1100) / 1100;
-    const outline = this.catalog.tileOutlines?.[idx];
-    if (outline) {
-      this.traceTileOutline(ctx, outline, bx, by, bw, bh);
-      ctx.fillStyle = withAlpha(this.model.highlightColor, 0.35 + 0.25 * Math.sin(tt * Math.PI));
-      ctx.fill();
-      return;
-    }
-    const cx = bx + bw * pos[0];
-    const cy = by + bh * pos[1];
-    const W = bw * 0.11;
-    const H = bh * 0.14;
-    const r = Math.min(W, H) / 2 * (0.85 + 0.15 * Math.sin(tt * 2 * Math.PI));
-    const color = this.model.highlightColor;
-    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-    g.addColorStop(0, withAlpha(color, 0.38 * (1 - tt * 0.6)));
-    g.addColorStop(0.7, withAlpha(color, 0.18 * (1 - tt * 0.6)));
-    g.addColorStop(1, withAlpha(color, 0));
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = Math.max(2, r * 0.09);
-    ctx.strokeStyle = withAlpha(color, 0.85 * (1 - tt * 0.5));
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.82, 0, Math.PI * 2);
-    ctx.stroke();
+  landingTarget() {
+    // Previzualizarea zarului poate fi anulată printr-o nouă aruncare.
+    if (this.model.landedTile != null) return this.model.landedTile;
+    const pawn = this.anims.get(this.model.activePlayerId);
+    if (!pawn?.moving || pawn.arrived || pawn.recallFlight != null) return null;
+    return pawn.target >= 0 ? pawn.target : this.catalog.board.findIndex(t => t.type === TILE.RECHEMAT);
   }
 
-  /** Marcajele proprietăților: o căsuță deținută, în culoarea proprietarului, cu anexele cumpărate din total (ex. 2/4). */
+  drawHighlight(ctx, bx, by, bw, bh) {
+    const target = this.landingTarget();
+    const frame = TILE_FRAMES[this.catalog.layout]?.[target];
+    if (!frame) return;
+    const elapsed = performance.now() - this.highlightStart;
+    const pulse = this.reducedMotion?.matches || !this.model.effectsEnabled
+      ? .7 : .5 + .5 * Math.cos(elapsed * 2 * Math.PI / 570);
+    const rim = Math.max(2, Math.min(bw * .0045, bh * .007));
+    const cx = bx + bw * frame.x, cy = by + bh * frame.y;
+    const w = bw * frame.w, h = bh * frame.h;
+    ctx.save();
+    // Excludem interiorul inclusiv din strălucire, ca să nu atingem cifrele.
+    this.traceTile(ctx, frame, bx, by, bw, bh);
+    const pad = 6 * rim;
+    ctx.rect(cx - w / 2 - pad, cy - h / 2 - pad, w + 2 * pad, h + 2 * pad);
+    ctx.clip('evenodd');
+    // Centrul benzii luminoase cade pe linia portocalie a scanului.
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1 + rim / w, 1 + rim / h);
+    ctx.translate(-cx, -cy);
+    this.traceTile(ctx, frame, bx, by, bw, bh);
+    ctx.restore();
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = '#ff8000';
+    ctx.shadowBlur = rim * (1.2 + 2.2 * pulse) * this.layout.dpr;
+    ctx.lineWidth = rim * (1 + .85 * pulse);
+    ctx.strokeStyle = '#ff7900';
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = rim * (.24 + .44 * pulse);
+    ctx.strokeStyle = `rgba(255,244,165,${.38 + .62 * pulse})`;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** Colorează numai interiorul. Nici textul anexelor nu poate acoperi rama tipărită. */
   drawMarkers(ctx, bx, by, bw, bh) {
+    const frames = TILE_FRAMES[this.catalog.layout];
     for (const p of this.model.players) {
       const color = PAWN_BY_KEY[p.color]?.hex ?? '#888';
       for (const propId of Object.keys(p.ownedProperties)) {
-        const tile = this.model.propertyTiles[propId];
-        const pos = tile != null ? this.catalog.positions[tile] : null;
-        if (!pos) continue;
-        const w = bw * 0.06;
-        const h = bh * 0.075;
-        const cx = bx + bw * pos[0];
-        const cy = by + bh * pos[1];
-        const outline = this.catalog.tileOutlines?.[tile];
-        if (outline) {
-          this.traceTileOutline(ctx, outline, bx, by, bw, bh);
-        } else {
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, w / 2, h / 2, 0, 0, Math.PI * 2);
-        }
+        const frame = frames?.[this.model.propertyTiles[propId]];
+        if (!frame) continue;
+        const w = bw * frame.w, h = bh * frame.h;
+        const cx = bx + bw * frame.x, cy = by + bh * frame.y;
+        ctx.save();
+        this.traceTile(ctx, frame, bx, by, bw, bh);
+        ctx.clip();
         const enamel = ctx.createLinearGradient(cx, cy - h / 2, cx, cy + h / 2);
         enamel.addColorStop(0, shade(color, .27));
         enamel.addColorStop(.28, color);
         enamel.addColorStop(1, shade(color, -.32));
         ctx.fillStyle = enamel;
-        ctx.fill();
-        if (outline && this.model.landedTile === tile) {
-          const pulse = this.reducedMotion?.matches ? 1 : (1 + Math.sin(performance.now() * Math.PI / 550)) / 2;
-          ctx.fillStyle = withAlpha(this.model.highlightColor, 0.32 * pulse);
-          ctx.fill();
-        }
-        if (!outline) {
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = color;
-          ctx.stroke();
-        }
+        ctx.fillRect(cx - w / 2 - 1, cy - h / 2 - 1, w + 2, h + 2);
         const label = `${p.ownedProperties[propId]}/${this.catalog.actions[propId]?.annexes?.length ?? 0}`;
-        // fontul cât mai mare care încape în elipsă: lățimea textului ≤ 80% din lățime, înălțimea ≤ 50% din înălțime
         ctx.font = '900 100px system-ui, sans-serif';
         const unit = ctx.measureText(label).width / 100;
-        const fs = Math.min(h * (outline ? 0.38 : 0.5), (w * 0.8) / unit);
+        const fs = Math.min(h * .55, (w * .8) / unit, bh * .035);
         ctx.font = `900 ${fs}px system-ui, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.lineWidth = Math.max(1, fs * 0.15);
+        ctx.lineWidth = Math.max(1, fs * .15);
         ctx.strokeStyle = 'rgba(0,0,0,0.65)';
         ctx.strokeText(label, cx, cy);
         ctx.fillStyle = '#fff';
         ctx.fillText(label, cx, cy);
+        ctx.restore();
       }
     }
   }
@@ -997,14 +1034,6 @@ function drawSpeedBird(ctx, x, y, size, now) {
   ctx.fill();
   wing(-.3 - beat * .61, .57);
   ctx.restore();
-}
-
-function withAlpha(hex, a) {
-  const n = parseInt(hex.slice(1), 16);
-  const r = (n >> 16) & 255;
-  const g = (n >> 8) & 255;
-  const b = n & 255;
-  return `rgba(${r},${g},${b},${Math.max(0, Math.min(1, a))})`;
 }
 
 function roundRect(ctx, x, y, w, h, r) {

@@ -75,10 +75,11 @@ test('rezumatul partajabil e scurt și conține faptele cheie', () => {
   assert.ok(text.includes('joc-privatizare.ro'));
 });
 
-test('temele mesei: toate temele clasice și de sezon, fiecare cu stil', () => {
-  assert.deepEqual(Object.keys(TABLE_THEMES), ['classic', 'wood', 'modern', 'office', 'neon97', 'lawn', 'winter', 'autumn']);
-  assert.equal(TABLE_THEMES.office, 'Birou de Stat');
-  assert.equal(TABLE_THEMES.neon97, 'Neon ’97');
+test('selectorul mesei oferă doar tema Modern și cele trei teme de sezon', () => {
+  assert.deepEqual(Object.entries(TABLE_THEMES), [
+    ['modern', 'Modern'], ['lawn', 'Gazon verde'],
+    ['winter', 'Iarnă cu ninsoare'], ['autumn', 'Toamnă cu frunze'],
+  ]);
   const css = fs.readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
   for (const theme of Object.keys(TABLE_THEMES)) assert.match(css, new RegExp(`\\.board-wrap\\[data-theme="${theme}"\\]`));
 });

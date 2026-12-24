@@ -52,7 +52,7 @@ test('cele șase fabrici au indicii, costurile și chiriile cumulative convenite
   }
   for (const [layout, dice, rapid] of [['old', 1, false], ['old', 1, true], ['old', 2, false], ['new', 1, false]]) {
     game.startGame(seats, null, null, dice, layout, rapid);
-    assert.equal(game.boardLayout, layout);
+    assert.equal(game.boardLayout, 'new');  // inclusiv la reluarea configurațiilor vechi
     assert.equal(game.catalog.board[36].type, TILE.BANK_DIVIDEND);
     assert.equal(game.catalog.board[1].type, TILE.LOTO);
     assert.equal(game.catalog.actions.comtim, undefined);

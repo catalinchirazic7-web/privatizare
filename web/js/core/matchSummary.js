@@ -23,7 +23,7 @@ const count = (map, name) => map.set(name, (map.get(name) ?? 0) + 1);
  * @param {string|null} [o.winnerName]
  * @param {string} [o.boardLayout]
  */
-export function summarizeMatch({ players = [], history = [], stats = {}, actions = {}, jackpotPool = null, winnerName = null, boardLayout = 'old' }) {
+export function summarizeMatch({ players = [], history = [], stats = {}, actions = {}, jackpotPool = null, winnerName = null, boardLayout = 'new' }) {
   let taxes = 0;
   let decrees = 0;
   let flagrants = 0;

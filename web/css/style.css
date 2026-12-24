@@ -227,7 +227,8 @@ input { -webkit-user-select: text; user-select: text; }
   background: #fff1da; color: #43271c; border: 1px solid #997040;
 }
 .board-wrap { position: absolute; inset: 0; }
-#board { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.board-print { pointer-events:none; }
+.board-print, #board { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 .die, .die-badge { --die-size: clamp(36px, min(5.5vw, 9.2vh), 84px); }
 .die {
@@ -569,20 +570,7 @@ input { -webkit-user-select: text; user-select: text; }
 .home-menu { min-width: 0; }
 
 /* Masa de joc și dosarul de privatizare. */
-.board-wrap[data-theme="classic"] { background: #173a22; }
-.board-wrap[data-theme="wood"] { background: repeating-linear-gradient(3deg, #382018 0, #4a291b 12px, #573120 14px, #392018 30px); }
 .board-wrap[data-theme="modern"] { background: radial-gradient(ellipse at center, #333a42, #15191f 75%); }
-/* Birou de Stat: mahon, sugativă de piele verde sub tablă, filet auriu */
-.board-wrap[data-theme="office"] {
-  background: radial-gradient(ellipse at center, #1d4a3b 0%, #153a2e 50%, transparent 51%),
-    repeating-linear-gradient(92deg, #3e160f 0, #4d1d14 16px, #57231a 18px, #431a12 34px);
-  box-shadow: inset 0 0 0 3px #b8913a66, inset 0 0 90px #000b;
-}
-/* Neon ’97: obsidian, contur cyan discret, strălucire verde-bursier */
-.board-wrap[data-theme="neon97"] {
-  background: radial-gradient(ellipse at center, #182126 0%, #0c1013 70%);
-  box-shadow: inset 0 0 0 1px #00d9ff40, inset 0 0 120px #00ff9c14;
-}
 .purchase-story { background: #f3e6c8; color: #362b24; border: 1px solid #aa8b61; border-radius: 8px; padding: 10px 13px; }
 .purchase-story-heading, .purchase-story a { color: #704523; }
 /* Fișa de prezentare și registrul tranzacției se citesc în paralel, inclusiv în landscape. */
@@ -798,3 +786,8 @@ input { -webkit-user-select: text; user-select: text; }
 .table-weather { z-index:2; }
 .effects-off :is(.table-weather,.wind-ground) { display:none; }
 @media (prefers-reduced-motion:reduce) { .table-weather, .wind-ground { display:none; } }
+
+@media (any-pointer:coarse) {
+  .board-print, #board, .wind-ground, .table-weather { transform:translateZ(0); }
+  .die.is-rolling .die-cube, .card-flip .inner { will-change:transform; }
+}

@@ -11,7 +11,7 @@ import * as menus from './ui/menus.js';
 import { OnlineController } from './online/controller.js';
 
 const $ = (id) => document.getElementById(id);
-const SCREENS = ['intro', 'home', 'setup', 'online', 'lobby', 'rules', 'game', 'outro'];
+const SCREENS = ['home', 'setup', 'online', 'lobby', 'rules', 'game', 'outro'];
 
 const coverScreens = new Set(['home', 'setup', 'online', 'lobby']);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -48,7 +48,6 @@ const app = {
     $('menu-film').hidden = !coverScreens.has(name);
     if (coverScreens.has(name) && !reducedMotion.matches) cover.play().catch(() => {});
     else cover.pause();
-    if (this.screen === 'intro' && name !== 'intro') $('intro-video').pause();
     if (this.screen === 'outro' && name !== 'outro') $('outro-video').pause();
     for (const s of SCREENS) $(`scr-${s}`).classList.toggle('active', s === name);
     this.screen = name;
@@ -60,8 +59,6 @@ const app = {
     if (name === 'setup') this.setupView.render();
     if (name === 'online') this.onlineView.enter();
     if (name === 'lobby') menus.renderLobby(this);
-    // intro-ul cu sunet pornește doar după o atingere (browserul blochează sunetul altfel)
-    if (name === 'intro') this.playVideo('intro-video', () => { if (this.screen === 'intro') this.show('home'); });
     if (name === 'outro') {
       $('outro-message').hidden = true;
       $('outro-done').hidden = false;
@@ -109,7 +106,7 @@ const app = {
   },
 
   async openOnline(expansion = null) {
-    const layout = expansion || 'old';
+    const layout = expansion || 'new';
     if (this.online?.boardLayout !== layout && (this.online?.busy || this.online?.isInRoom || this.online?.leaving)) {
       this.toast('Așteaptă închiderea conexiunii la masa anterioară.');
       return;
@@ -151,7 +148,7 @@ const app = {
 
   /* ---------- partide ---------- */
 
-  startLocal(setup, money, time, diceCount = 1, boardLayout = 'old', rapidMode = false) {
+  startLocal(setup, money, time, diceCount = 1, boardLayout = 'new', rapidMode = false) {
     sound.unlock();
     this.requestLandscape();
     this.game.startGame(setup, money, time, diceCount, boardLayout, rapidMode, localStorage.getItem('privatizare.personalMarket') !== 'off');
@@ -248,7 +245,7 @@ const app = {
 
   updateRotateHint() {
     const portraitNarrow = window.matchMedia('(orientation: portrait) and (max-width: 900px)').matches;
-    const videoScreen = this.screen === 'intro' || this.screen === 'outro';
+    const videoScreen = this.screen === 'outro';
     $('rotate-hint').hidden = !portraitNarrow || videoScreen || coverScreens.has(this.screen);
   },
 
@@ -289,7 +286,6 @@ async function boot() {
   menus.initHome(app);
   menus.initRules();
   menus.bindLobby(app);
-  menus.refreshHome();
 
   // butonul rotund de sunet (stânga-sus): roșu = oprit, verde = pornit
   const soundFab = $('sound-fab');
@@ -306,8 +302,6 @@ async function boot() {
   window.addEventListener('sound-changed', syncSoundFab);
   syncSoundFab();
 
-  $('intro-skip').addEventListener('click', () => app.show('home'));
-  $('intro-video').addEventListener('error', () => { if (app.screen === 'intro') app.show('home'); });
   $('outro-done').addEventListener('click', () => app.finishExit());
 
   // butoanele „← Înapoi” (configurare, JOC ONLINE, regulament) merg la ecranul indicat în data-back
@@ -324,7 +318,7 @@ async function boot() {
         return;
       }
       app.exitGame(true);
-    } else if (app.screen && app.screen !== 'home' && app.screen !== 'intro') {
+    } else if (app.screen && app.screen !== 'home') {
       app.show('home');
     }
   });
@@ -346,7 +340,7 @@ async function boot() {
     navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }).catch((e) => console.warn('Service worker indisponibil', e));
   }
 
-  app.show('intro');
+  app.show('home');
 }
 
 boot().catch((e) => {

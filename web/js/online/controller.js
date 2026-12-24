@@ -68,7 +68,7 @@ export class OnlineController {
    * @param {object} backend  FirebaseRoomBackend sau un backend în memorie (teste)
    * @param {import('../game/game.js').Game} game
    */
-  constructor(backend, game, { hostDie = () => rollDie(), newCode = () => RoomCode.generate(), boardLayout = 'old', hostGraceMs = 15000 } = {}) {
+  constructor(backend, game, { hostDie = () => rollDie(), newCode = () => RoomCode.generate(), boardLayout = 'new', hostGraceMs = 15000 } = {}) {
     this.backend = backend;
     this.hostGraceMs = hostGraceMs;   // cât așteaptă oaspeții revenirea gazdei deconectate
     this.appliedIntents = [];

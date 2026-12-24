@@ -11,7 +11,7 @@ export function readData(name) {
 }
 
 export function loadRealCatalog() {
-  return buildCatalog(readData('board.json'), readData('actions.json'), readData('cards.json'));
+  return buildCatalog(readData('board.json'), readData('actions.json'), readData('cards.json'), readData('board_new.json'));
 }
 
 /** Generator determinist (LCG) pentru teste reproductibile. */
