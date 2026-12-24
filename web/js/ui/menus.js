@@ -5,7 +5,7 @@
 import { el, clear } from './dom.js';
 import { storage } from '../storage.js';
 import { sound } from '../audio.js';
-import { PAWN_COLORS, PAWN_BY_KEY } from '../core/model.js';
+import { PAWN_COLORS, PAWN_BY_KEY, PIECES, PIECE_ART, pieceFields } from '../core/model.js';
 import { STARTING_MONEY_STEP, distributeStartingMoney, maxCustomStartingMoney } from '../core/rules.js';
 import { ROOM_MODES, RoomRole } from '../online/protocol.js';
 import { CONNECT_TIMEOUT_MS } from '../config.js';
@@ -13,6 +13,34 @@ import { CONNECT_TIMEOUT_MS } from '../config.js';
 const $ = (id) => document.getElementById(id);
 
 /* ---------- Locurile: OM → ROBOT → CATALINROBOT → ROBOT UȘOR → OM ---------- */
+
+function pieceIcon(piece, color) {
+  const shape = PIECES.find(item => item.id === piece);
+  if (!shape) return el('img', { src: PAWN_BY_KEY[color]?.img ?? PAWN_COLORS[0].img, alt: '' });
+  const [x, y, w, h] = shape.rect;
+  const icon = el('span', { class: 'piece-icon', role: 'img', 'aria-label': shape.label },
+    el('span', { style: {
+      aspectRatio: `${w}/${h}`, width: `${100 * w / Math.max(w, h)}%`,
+      backgroundImage: `url("${PIECE_ART}")`, backgroundSize: `${125400 / w}% ${125400 / h}%`,
+      backgroundPosition: `${100 * x / (1254 - w)}% ${100 * y / (1254 - h)}%`,
+    } }));
+  icon.style.setProperty('--pawn', PAWN_BY_KEY[color]?.hex ?? PAWN_COLORS[0].hex);
+  return icon;
+}
+
+function piecePicker(piece, color, choose) {
+  const options = [{ id: 'classic', label: 'Clasic' }, ...PIECES];
+  const selected = options.find(item => item.id === piece) ?? options[0];
+  return el('div', { class: 'piece-picker' },
+    el('p', { class: 'hint', text: `Pion · ${selected.label}` }),
+    el('div', { class: 'piece-list', role: 'group', 'aria-label': 'Forma pionului' },
+      options.map(item => el('button', {
+        type: 'button', class: 'piece-choice', title: item.label, 'aria-label': item.label,
+        'aria-pressed': String(selected === item), 'data-piece': item.id,
+        onclick: () => choose(item.id),
+      }, pieceIcon(item.id, color)))),
+  );
+}
 
 function seatLabel(seat) {
   if (!seat.isBot) return 'OM';
@@ -123,6 +151,7 @@ export class SetupView {
     this.seats = [0, 1, 2, 3].map((i) => ({
       name: saved?.seats?.[i]?.name ?? `Jucător ${i + 1}`,
       colorKey: saved?.seats?.[i]?.colorKey ?? defaults[i],
+      ...pieceFields(saved?.seats?.[i]?.piece),
       isBot: saved?.seats?.[i]?.isBot ?? false,
       catalin: saved?.seats?.[i]?.catalin ?? false,   // CatalinRobot (doar când isBot)
       easy: saved?.seats?.[i]?.easy ?? false,         // robot ușor (doar când isBot)
@@ -216,7 +245,7 @@ export class SetupView {
             oninput: (e) => { seat.name = e.target.value; this.updateStart(); },
           }),
         ),
-        el('p', { class: 'hint', text: 'Pion' }),
+        el('p', { class: 'hint', text: 'Culoarea jucătorului' }),
         el('div', { class: 'swatches' }, PAWN_COLORS.map((c) => el('button', {
           class: 'swatch', type: 'button', role: 'radio', 'aria-checked': String(seat.colorKey === c.key), 'aria-label': c.name,
           'data-owner': this.active().findIndex((s,j) => j !== i && s.colorKey === c.key) + 1 || undefined,
@@ -229,6 +258,10 @@ export class SetupView {
             this.render();
           },
         }, el('img', { src: c.img, alt: '' })))),
+        piecePicker(seat.piece, seat.colorKey, (id) => {
+          seat.piece = id;
+          this.render();
+        }),
       );
       card.style.setProperty('--pawn', PAWN_BY_KEY[seat.colorKey].hex);
       seats.append(card);
@@ -248,7 +281,7 @@ export class SetupView {
     if (!this.valid()) return;
     const config = { count: this.count, money: this.money, time: this.time, dice: this.dice, layout: this.layout, seats: this.seats.map((s) => ({ ...s })) };
     storage.saveSetup(config);
-    const setup = this.active().map((s) => ({ name: s.name.trim(), colorKey: s.colorKey, isBot: s.isBot, catalin: s.catalin, easy: s.easy }));
+    const setup = this.active().map((s) => ({ name: s.name.trim(), colorKey: s.colorKey, ...pieceFields(s.piece), isBot: s.isBot, catalin: s.catalin, easy: s.easy }));
     this.app.startLocal(setup, this.money, this.time, this.dice, this.expansion || this.layout, !!this.rapidMode);
   }
 }
@@ -301,6 +334,10 @@ export class OnlineMenuView {
         onclick: () => { this.color = c.key; this.render(); this.update(); },
       }, el('img', { src: c.img, alt: '', style: { opacity: isTaken ? 0.25 : 1 } })));
     }
+    $('online-pieces').replaceChildren(piecePicker(this.piece, this.color, (id) => {
+      this.piece = id;
+      this.render();
+    }));
     const modes = $('online-mode');
     clear(modes);
     const visibleModes = Object.entries(ROOM_MODES).filter(([, mode]) => {
@@ -342,13 +379,13 @@ export class OnlineMenuView {
     this.error('');
     this.controller.marketEnabled = ROOM_MODES[this.mode].layout === 'national'
       && localStorage.getItem('privatizare.personalMarket') !== 'off';
-    this.controller.createRoom($('online-name').value, this.color, this.mode);
+    this.controller.createRoom($('online-name').value, this.color, this.mode, this.piece);
   }
 
   join() {
     sound.unlock();
     this.app.requestLandscape();
-    this.controller.joinRoom($('online-code').value, $('online-name').value, this.color);
+    this.controller.joinRoom($('online-code').value, $('online-name').value, this.color, this.piece);
   }
 
   error(text) {
@@ -373,7 +410,7 @@ export function renderLobby(app) {
     if (p) {
       const role = { [RoomRole.HOST]: 'Gazdă', [RoomRole.GUEST]: 'Oaspete', [RoomRole.BOT]: 'Robot' }[p.role];
       seats.append(el('div', { class: 'lobby-seat' },
-        el('img', { src: PAWN_BY_KEY[p.color]?.img ?? PAWN_COLORS[0].img, alt: '' }),
+        pieceIcon(p.piece, p.color),
         el('strong', { text: p.name }),
         el('small', { text: role }),
       ));

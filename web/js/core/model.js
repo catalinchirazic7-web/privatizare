@@ -242,3 +242,22 @@ export function actionArtPath(propertyId, annex = 0) {
 export function propertyIconPath(propertyId) {
   return `carti/icon_${propertyId}.webp`;
 }
+
+// Forma este opțională, independentă de culoarea unică a locului.
+// Dreptunghiurile conțin numai figurina, fără piedestal.
+export const PIECE_ART = 'assets/miniaturi-pioni.webp';
+export const PIECES = [
+  { id: 'statue', label: 'Statuie', rect: [43, 0, 330, 414] },
+  { id: 'car', label: 'Mașină', rect: [384, 90, 468, 282] },
+  { id: 'astronaut', label: 'Astronaut', rect: [924, 0, 245, 409] },
+  { id: 'dog', label: 'Câine', rect: [17, 418, 341, 401] },
+  { id: 'santa', label: 'Moș Crăciun', rect: [437, 416, 330, 417] },
+  { id: 'train', label: 'Locomotivă', rect: [827, 455, 427, 331] },
+  { id: 'cat', label: 'Pisică', rect: [48, 834, 268, 418] },
+  { id: 'ship', label: 'Vapor', rect: [362, 891, 450, 310] },
+  { id: 'plane', label: 'Biplan', rect: [817, 907, 437, 318] },
+];
+
+export function pieceFields(piece) {
+  return PIECES.some(p => p.id === piece) ? { piece } : {};
+}

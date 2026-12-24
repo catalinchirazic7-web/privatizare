@@ -4,7 +4,7 @@
 
 import { fiscalPlayer } from '../core/fiscal.js';
 import { loanFields } from '../core/loans.js';
-import { PAWN_BY_KEY } from '../core/model.js';
+import { PAWN_BY_KEY, pieceFields } from '../core/model.js';
 
 export const RoomStage = Object.freeze({ LOBBY: 'LOBBY', PLAYING: 'PLAYING', FINISHED: 'FINISHED' });
 export const RoomRole = Object.freeze({ HOST: 'HOST', GUEST: 'GUEST', BOT: 'BOT' });
@@ -67,7 +67,7 @@ export const RoomRules = {
   },
   toMap(info) {
     const players = {};
-    for (const p of info.players) players[p.id] = { name: p.name, color: p.color, role: p.role, ...(p.uid && { uid: p.uid }) };
+    for (const p of info.players) players[p.id] = { name: p.name, color: p.color, ...pieceFields(p.piece), role: p.role, ...(p.uid && { uid: p.uid }) };
     return { stage: info.stage, hostId: info.hostId, players, mode: info.mode ?? 'classic' };
   },
   /** Citește info din valoarea returnată de baza de date. Null dacă lipsește sau e stricată. */
@@ -81,7 +81,7 @@ export const RoomRules = {
         if (!pm || typeof pm !== 'object') continue;
         if (typeof pm.name !== 'string' || !PAWN_BY_KEY[pm.color] || !Object.values(RoomRole).includes(pm.role)) continue;
         // uid: utilizatorul Firebase (anonim) care a ocupat locul; gazda verifică intențiile după el
-        players.push({ id, name: pm.name, color: pm.color, role: pm.role, ...(typeof pm.uid === 'string' && { uid: pm.uid }) });
+        players.push({ id, name: pm.name, color: pm.color, ...pieceFields(pm.piece), role: pm.role, ...(typeof pm.uid === 'string' && { uid: pm.uid }) });
       }
     }
     players.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -279,7 +279,7 @@ export const SnapshotCodec = {
 function encodePlayer(p) {
   return {
     ...(p.recentIncomes && { loan: loanFields(p), fiscal:fiscalPlayer(p) }),
-    id: p.id, n: p.name, c: p.color, m: p.money, pos: p.position, sk: p.skipTurns, bot: p.isBot,
+    id: p.id, n: p.name, c: p.color, ...pieceFields(p.piece), m: p.money, pos: p.position, sk: p.skipTurns, bot: p.isBot,
     ...(p.rataInflatieJucator != null && { rate: p.rataInflatieJucator }),
     ...(p.recallPending && { rc: true }), ...(p.paidPrices && { paid: p.paidPrices }),
     cat: !!p.catalin, easy: !!p.easy, ar: !!p.annexRecovery, hs: p.houseSince, own: { ...p.ownedProperties },
@@ -293,6 +293,7 @@ function decodePlayer(o) {
     id: o.id,
     name: o.n,
     color: o.c,
+    ...pieceFields(o.piece),
     money: o.m,
     position: o.pos,
     skipTurns: o.sk,

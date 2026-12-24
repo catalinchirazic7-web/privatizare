@@ -172,32 +172,32 @@ export class OnlineController {
     this.emit();
   }
 
-  createRoom(name, color, mode = ROOM_MODES[this.boardLayout] ? this.boardLayout : 'classic') {
+  createRoom(name, color, mode = ROOM_MODES[this.boardLayout] ? this.boardLayout : 'classic', piece) {
     if (this.busy || this.leaving) return;
     this.busy = true;
     this.error = null;
     this.emit();
-    return this.tryCreate(name.trim(), color, mode, 5);
+    return this.tryCreate(name.trim(), color, mode, 5, piece);
   }
 
-  async tryCreate(name, color, mode, attemptsLeft) {
+  async tryCreate(name, color, mode, attemptsLeft, piece) {
     const c = this.newCode();
     this.marea = mode === 'marea';
     this.national = ROOM_MODES[mode]?.layout === 'national';
     try {
-      const player = await this.backend.createRoom(this.roomKey(c), name, color, mode);
+      const player = await this.backend.createRoom(this.roomKey(c), name, color, mode, piece);
       this.code = c;
       this.me = player;
       this.busy = false;
       this.listenInfo(c);
       this.emit();
     } catch (e) {
-      if (/deja folosit/.test(e.message) && attemptsLeft > 1) return this.tryCreate(name, color, mode, attemptsLeft - 1);
+      if (/deja folosit/.test(e.message) && attemptsLeft > 1) return this.tryCreate(name, color, mode, attemptsLeft - 1, piece);
       else this.fail(e);
     }
   }
 
-  async joinRoom(rawCode, name, color) {
+  async joinRoom(rawCode, name, color, piece) {
     if (this.busy || this.leaving) return;
     const c = rawCode.trim().toUpperCase();
     if (!RoomCode.isValid(c)) {
@@ -212,7 +212,7 @@ export class OnlineController {
       const found = await this.findRoom(c);
       this.marea = !!found?.marea;
       this.national = !!found?.national;
-      const player = await this.backend.joinRoom(this.roomKey(c), name.trim(), color);
+      const player = await this.backend.joinRoom(this.roomKey(c), name.trim(), color, piece);
       this.code = c;
       this.me = player;
       this.busy = false;
@@ -237,7 +237,7 @@ export class OnlineController {
     const c = this.code;
     const room = this.info;
     if (!c || !room || !this.isHost || this.starting || room.stage !== RoomStage.LOBBY || !RoomRules.canStart(room)) return;
-    const setup = room.players.map((p) => ({ id: p.id, name: p.name, colorKey: p.color, isBot: p.role === RoomRole.BOT }));
+    const setup = room.players.map((p) => ({ id: p.id, name: p.name, colorKey: p.color, piece: p.piece, isBot: p.role === RoomRole.BOT }));
     const mode = ROOM_MODES[room.mode];
     this.game.startGame(setup, null, null, mode.dice, mode.layout, mode.rapid, this.marketEnabled ?? true);
     this.game.enterOnlineHost(this.me.id);

@@ -6,7 +6,7 @@ import { evaluateLoanRequest, foreclosureOffer, foreclose, issueLoan, loanFields
 import { marketCards, newMarket, purchasePrice } from '../core/market.js';
 import { GameRules, distributeStartingMoney } from '../core/rules.js';
 import { TurnEngine, debtEquals, newJackpot } from '../core/turnEngine.js';
-import { TILE } from '../core/model.js';
+import { TILE, pieceFields } from '../core/model.js';
 import { estateValue, estateTax, netWorth, rankPlayers, nextAnnex } from '../core/actions.js';
 import { botFiscalAction, botLoanAmount, botLiquidationSales, botPrepayAmount, ANNEX_KEEP, safetyBuffer } from '../core/botAI.js';
 import { catalinDecideBuy, catalinDice } from '../core/catalinAI.js';
@@ -398,7 +398,7 @@ export class Game {
   }
 
   /**
-   * @param {{id?: string, name: string, colorKey: string, isBot?: boolean}[]} setup
+   * @param {{id?: string, name: string, colorKey: string, piece?: string, isBot?: boolean}[]} setup
    * @param {number|null} moneyPerPlayer  null = împărțire egală a tirajului
    * @param {number|null} timeLimitMinutes
    */
@@ -419,6 +419,7 @@ export class Game {
       id: s.id ?? `p${i}`,
       name: s.name,
       color: s.colorKey,
+      ...pieceFields(s.piece),
       money: dist.playerMoney,
       position: GameRules.START_POSITION,
       ownedProperties: {},

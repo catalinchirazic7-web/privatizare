@@ -70,7 +70,7 @@
         <span class="brand">Privatizare</span>
         <span class="spacer"></span>
         <button id="btn-about" class="btn ghost small" type="button">Despre</button>
-        <span class="version">v1.19 web</span>
+        <span class="version">v1.20 web</span>
       </header>
       <div class="home-layout">
         <nav class="home-menu">
@@ -111,10 +111,13 @@
             <h3>Tabla</h3>
             <div class="chips" id="setup-board"></div>
           </div>
-          <div class="field wide">
+          <div class="field">
             <h3>Bani de start (fiecare jucător)</h3>
             <div class="chips scrollx" id="setup-money"></div>
           </div>
+          <label class="personal-theme">Tema tablei
+            <select id="setup-theme"></select>
+          </label>
         </div>
         <div id="setup-seats" class="seats"></div>
         <footer class="setup-footer"><p id="setup-summary" aria-live="polite"></p>
@@ -146,9 +149,13 @@
           <p id="online-error" class="error" role="alert"></p>
         </div>
         <div class="online-pawns">
-          <h3>Alege pionul</h3>
+          <h3>Culoarea jucătorului</h3>
           <div id="online-colors" class="swatches"></div>
-          <p class="hint">Pionii estompați sunt deja luați la această masă.</p>
+          <p class="hint">Culorile estompate sunt deja ocupate.</p>
+          <div id="online-pieces"></div>
+          <label class="personal-theme">Tema tablei · doar pe acest dispozitiv
+            <select id="online-theme"></select>
+          </label>
         </div>
       </div>
     </section>

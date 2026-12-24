@@ -52,9 +52,9 @@ export class FirebaseRoomBackend {
   }
 
   /** Creează camera; gazda e pe locul p0. Eșuează dacă există deja. */
-  async createRoom(code, hostName, hostColor, mode = 'classic') {
+  async createRoom(code, hostName, hostColor, mode = 'classic', piece) {
     const uid = await this.ensureUser();
-    const host = { id: 'p0', name: hostName, color: hostColor, role: RoomRole.HOST, uid };
+    const host = { id: 'p0', name: hostName, color: hostColor, piece, role: RoomRole.HOST, uid };
     const info = { stage: RoomStage.LOBBY, hostId: 'p0', players: [host], mode };
     const res = await runTransaction(this.infoRef(code), (cur) => {
       if (cur !== null) return undefined;      // abort: codul există deja
@@ -65,7 +65,7 @@ export class FirebaseRoomBackend {
   }
 
   /** Ocupă primul loc liber. Eșuează dacă camera lipsește, e plină, a pornit sau culoarea e luată. */
-  async joinRoom(code, name, color) {
+  async joinRoom(code, name, color, piece) {
     const uid = await this.ensureUser();
     let joined = null;
     const res = await runTransaction(this.infoRef(code), (cur) => {
@@ -77,7 +77,7 @@ export class FirebaseRoomBackend {
       if (RoomRules.joinError(info, color) !== null) return undefined;
       const seat = RoomRules.freeSeat(info.players);
       if (!seat) return undefined;
-      joined = { id: seat, name, color, role: RoomRole.GUEST, uid };
+      joined = { id: seat, name, color, piece, role: RoomRole.GUEST, uid };
       return RoomRules.toMap({ ...info, players: [...info.players, joined] });
     });
     if (res.committed && joined) return joined;

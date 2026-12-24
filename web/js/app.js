@@ -187,11 +187,12 @@ const app = {
         this.openingTimer = null;
         gameScreen.classList.remove('opening-game');
         this.gameScreen.board.openingAt = null;
+        this.gameScreen.board.wake();
         skip.hidden = true;
         skip.onclick = null;
       };
       skip.onclick = finish;
-      this.openingTimer = setTimeout(finish, 2200);
+      this.openingTimer = setTimeout(finish, 740);
     }
     this.gameScreen.start({ online: online ? this.online : null });
     try {

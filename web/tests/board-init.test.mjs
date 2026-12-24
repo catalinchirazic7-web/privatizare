@@ -7,7 +7,8 @@ import { loadRealCatalog } from './helpers.mjs';
 
 // Context 2D de probă: orice metodă e no-op, orice proprietate scrisă rămâne.
 function fakeContext() {
-  const props = {};
+  const gradient = () => ({ addColorStop() {} });
+  const props = { createLinearGradient: gradient, createRadialGradient: gradient };
   return new Proxy(props, {
     get: (target, key) => (key in target ? target[key] : () => ({ width: 0, data: [] })),
     set: (target, key, value) => { target[key] = value; return true; },

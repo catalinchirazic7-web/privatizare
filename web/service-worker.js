@@ -4,7 +4,7 @@
 // - videourile și Firebase nu se cache-uiesc (sunt mari sau sunt live).
 // La o schimbare de cod, mărește VERSION.
 
-const VERSION = 'privatizare-web-v1.19-meniuri';
+const VERSION = 'privatizare-web-v1.20';
 
 const SHELL = [
   './',
@@ -29,10 +29,12 @@ const SHELL = [
   './js/core/rules.js',
   './js/core/turnEngine.js',
   './js/game/board.js',
+  './js/game/tableSurface.js',
   './js/game/game.js',
   './js/game/gameScreen.js',
   './js/game/visuals.js',
   './js/game/propertyStories.js',
+  './js/game/propertyScene.js',
   './js/online/controller.js',
   './js/online/events.js',
   './js/online/protocol.js',
@@ -43,6 +45,15 @@ const SHELL = [
   './data/marea.json',
   './data/national.json',
   './assets/tabla-nationala.webp',
+  './assets/anotimpuri.webp',
+  './assets/particule.webp',
+  './assets/miniaturi.webp',
+  './assets/miniaturi-pioni.webp',
+  './assets/miniaturi-atelier.webp',
+  './assets/miniaturi-oras.webp',
+  './assets/miniaturi-uzine.webp',
+  './assets/miniaturi-national.webp',
+  './img/bill_100.webp',
   './assets/embleme-nationale.svg',
   './assets/sigla-nationala.svg',
   './assets/tabla-marea-privatizare.webp',

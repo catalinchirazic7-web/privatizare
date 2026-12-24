@@ -1,11 +1,56 @@
-export const FACTORY_MOTIONS = {
-  kandia: ['🏭', '🍫', '🍬'],
-  unu_iunie: ['🧵', '🪡', '👕'],
-  comtim: ['🏭', '🐖', '🌾'],
-  azur: ['🎨', '🖌️', '💧'],
-  umt: ['🏗️', '⚙️', '🔩'],
-  solventul: ['🏭', '🧪', '💨'],
-};
+// Fiecare rând corespunde unui rând din planșa grafică. Modul de joc nu schimbă ID-ul acțiunii.
+const sheets = [
+  ['miniaturi', [
+    ['national_1', 'national_2', 'national_3', 'national_4'],
+    ['national_5', 'national_10', 'national_9', 'national_17'],
+    ['national_14', 'national_13', 'kandia', 'comtim'],
+    ['electromotor', 'unirii', 'televiziune', 'aviatica'],
+  ]],
+  ['miniaturi-atelier', [
+    ['azur', 'unu_iunie', 'guban', 'telefoane'],
+    ['padurea_verde', 'poli', 'prichindel', 'ohm'],
+    ['memorii', 'dura', 'helicon', 'timisoreana'],
+    ['national_32', 'national_27', 'national_26', 'national_33'],
+  ]],
+  ['miniaturi-oras', [
+    ['lipscani', 'maria', 'circumvalatiunii', 'atelier_cfr'],
+    ['calea_sagului', 'piata_romana', 'metalo_tim', 'piata_victoriei'],
+    ['taberei', 'lahovary', 'continental', 'celuloza'],
+    ['ambasador', 'umt', 'solventul', 'national_30'],
+  ]],
+  ['miniaturi-uzine', [
+    ['national_6', 'national_7', 'national_8'],
+    ['national_11', 'national_12', 'national_15'],
+    ['national_16', 'national_18', 'national_19'],
+  ]],
+  ['miniaturi-national', [
+    ['national_20', 'national_21', 'national_22'],
+    ['national_23', 'national_24', 'national_25'],
+    ['national_28', 'national_29', 'national_31'],
+  ]],
+];
+
+const frames = new Map();
+for (const [file, rows] of sheets) {
+  rows.forEach((row, y) => row.forEach((id, x) => {
+    frames.set(id, { src: `assets/${file}.webp`, columns: row.length, rows: rows.length, x, y });
+  }));
+}
+
+export function propertyFrame(id) {
+  return frames.get(id) ?? null;
+}
+
+export function propertyMiniature(id) {
+  const frame = propertyFrame(id);
+  if (!frame) return null;
+  const { src, x, y, columns, rows } = frame;
+  return {
+    backgroundImage: `url("${src}")`,
+    backgroundSize: `${columns * 100}% ${rows * 100}%`,
+    backgroundPosition: `${x * 100 / (columns - 1)}% ${y * 100 / (rows - 1)}%`,
+  };
+}
 
 export const PROPERTY_STORIES = {
   "kandia": [

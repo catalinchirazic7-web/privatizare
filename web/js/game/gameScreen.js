@@ -3,6 +3,7 @@
 
 import { active, effectiveRent, installmentRate, luxuryThreshold, opponents, rentTaxRate } from '../core/fiscal.js';
 import { loanCosts } from '../core/loans.js';
+import { weatherLayer } from './tableSurface.js';
 import { BoardView } from './board.js';
 import { sound } from '../audio.js';
 import { storage } from '../storage.js';
@@ -11,12 +12,13 @@ import { PAWN_BY_KEY, TILE } from '../core/model.js';
 import { calculateRent, nextAnnex, componentSaleValue, wholeSaleValue, holdingsValue } from '../core/actions.js';
 import { GameRules } from '../core/rules.js';
 import { rollDie } from '../core/dice.js';
-import { tileVisual, propertyVisual } from './visuals.js';
-import { actionArtPath, propertyIconPath } from '../core/model.js';
+import { tileVisual } from './visuals.js';
+import { actionArtPath } from '../core/model.js';
 import { CardOutcome } from '../core/cards.js';
 import { estateTax } from '../core/actions.js';
 import { signed } from '../core/market.js';
-import { FACTORY_MOTIONS, PROPERTY_STORIES } from './propertyStories.js';
+import { createPropertyScene, previewTitle } from './propertyScene.js';
+import { propertyMiniature, PROPERTY_STORIES } from './propertyStories.js';
 import { shareText, summarizeMatch } from '../core/matchSummary.js';
 
 // Centrele emblemelor de pe tablă, în coordonate normalizate la lățimea de 1280.
@@ -37,6 +39,12 @@ function nationalEmblem(prop) {
 
 function storyFor(prop) {
   return prop?.national ? [null, prop.history, prop.source] : PROPERTY_STORIES[prop?.id];
+}
+
+function propertyPortrait(id, className) {
+  const style = propertyMiniature(id);
+  if (!style) return null;
+  return el('span', { class: `${className} property-miniature`, 'aria-hidden': 'true', style });
 }
 
 function nationalCardTable(prop, annex) {
@@ -92,35 +100,44 @@ const DIE_PIPS = {
 };
 const DIE_POS = { fx: 0.63, fy: 0.34 };   // zarul stă în zona liberă din centrul tablei
 const DIE2_DX = 0.075;                     // al doilea zar (mod cu două zaruri), lângă primul
-const BOT_DELAY_MS = 600;
+const BOT_DELAY_MS = 320;
 const ANNEX_TAP_MS = 600;
 
 /** Temele mesei, în ordinea butonului „Masă”, cu numele afișat. */
 export const TABLE_THEMES = Object.freeze({
   classic: 'Clasic', wood: 'Lemn închis', modern: 'Modern', office: 'Birou de Stat', neon97: 'Neon ’97',
+  lawn: 'Gazon verde', winter: 'Iarnă cu ninsoare', autumn: 'Toamnă cu frunze',
 });   // al doilea tap mai rapid de atât pe un buton de anexă e ignorat
 const PLAYER_CARD_SHOW_MS = 8000;
 const CARD_SHOW_MS = 2200;   // cât stă pe ecran cartonașul tras de un robot (apăsat = se închide imediat)
-const SKIP_SHOW_MS = 1600;   // cât stă vizibil bannerul „staționează” al unui robot, ca să-l vezi
+const SKIP_SHOW_MS = 1100;   // cât stă vizibil bannerul „staționează” al unui robot, ca să-l vezi
 const RENT_POPUP_MS = 10000;
-const END_DELAY_MS = 600;
+const END_DELAY_MS = 320;
 const DEVELOPED_PROPERTY_DELAY_MS = 100;
-const END_DELAY_SKIP_MS = 2200;
-const ROLL_ANIM_MS = 488;   // zarul: cu 25% mai rapid (650 × 0,75)
+const END_DELAY_SKIP_MS = 1450;
+const ROLL_ANIM_MS = 420;
 const REROLL_WINDOW_MS = 2000;   // în modul ușor: cât stă zarul la dispoziția omului ca să-l rearunce
+
+// Unghiurile fețelor cubului. Perechile opuse însumează 7.
+const DIE_ANGLES = [null, [0, 0], [0, 90], [90, 0], [-90, 0], [0, -90], [0, 180]];
 
 class DieView {
   constructor(root, badge) {
     this.root = root;
     this.badge = badge;
-    this.pips = [];
-    for (let i = 0; i < 9; i++) {
-      const pip = el('span', { class: 'pip' });
-      this.pips.push(pip);
-      root.querySelector('.die-face').append(pip);
+    this.label = root.getAttribute('aria-label');
+    this.cube = el('div', { class: 'die-cube', 'aria-hidden': 'true' });
+    for (let value = 1; value <= 6; value++) {
+      const [x, y] = DIE_ANGLES[value];
+      const face = value === 1 ? root.querySelector('.die-face') : el('div', { class: 'die-face' });
+      face.style.transform = `rotateX(${x}deg) rotateY(${y}deg) translateZ(calc(var(--die-size) / 2))`;
+      for (let i = 0; i < 9; i++) {
+        face.append(el('span', { class: DIE_PIPS[value].includes(i) ? 'pip on' : 'pip' }));
+      }
+      this.cube.append(face);
     }
+    root.append(this.cube);
     this.rolling = false;
-    this.iv = null;
     this.hideBadge = null;
     this.setFace(1);
   }
@@ -129,22 +146,37 @@ class DieView {
     return this.rolling;
   }
 
-  setFace(v) {
-    const on = new Set(DIE_PIPS[v]);
-    this.pips.forEach((p, i) => p.classList.toggle('on', on.has(i)));
+  orientation(v, turns = 0) {
+    const [x, y] = DIE_ANGLES[v];
+    const spin = this.badge ? turns : -turns;
+    return `rotateX(-12deg) rotateY(-16deg) rotateY(${spin - y}deg) rotateX(${turns - x}deg)`;
   }
 
-  startRolling() {
+  setFace(v) {
+    this.value = v;
+    this.cube.style.transform = this.orientation(v);
+    this.root.setAttribute('aria-label', `${this.label} · ${v}`);
+  }
+
+  startRolling(value) {
     if (this.rolling) return;
     this.rolling = true;
+    this.root.classList.remove('is-pop', 'is-flash');
     this.root.classList.add('is-rolling');
+    this.root.setAttribute('aria-label', this.label);
     if (this.badge) this.badge.hidden = true;
-    this.iv = setInterval(() => this.setFace(1 + Math.floor(Math.random() * 6)), 70);
+    if (this.root.closest('.effects-off') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Pentru oaspete, cubul continuă să se rotească până la răspunsul gazdei.
+    this.spin = this.cube.animate?.([
+      { transform: this.cube.style.transform },
+      { transform: this.orientation(value ?? this.value, 360) },
+    ], { duration: ROLL_ANIM_MS, easing: value ? 'cubic-bezier(.15,.55,.42,1)' : 'linear',
+      iterations: value ? 1 : Infinity, fill: 'forwards' });
   }
 
   cancelRoll() {
-    clearInterval(this.iv);
-    this.iv = null;
+    this.spin?.cancel();
+    this.spin = null;
     this.rolling = false;
     this.root.classList.remove('is-rolling');
   }
@@ -153,10 +185,9 @@ class DieView {
   stopRolling(value, badgeText = String(value)) {
     this.cancelRoll();
     this.setFace(value);
-    this.root.classList.remove('is-pop', 'is-flash');
-    void this.root.offsetWidth;   // repornește animația
+    clearTimeout(this.flashTimer);
     this.root.classList.add('is-pop', 'is-flash');
-    setTimeout(() => this.root.classList.remove('is-flash'), 320);
+    this.flashTimer = setTimeout(() => this.root.classList.remove('is-flash'), 320);
     if (!this.badge || badgeText == null) return;
     this.badge.textContent = badgeText;
     this.badge.hidden = false;
@@ -286,12 +317,18 @@ export class GameScreen {
     $('btn-anaf').addEventListener('click', () => this.openAnaf());
     this.tableThemes = Object.keys(TABLE_THEMES);
     this.themeIndex = Math.max(0, this.tableThemes.indexOf(localStorage.getItem('privatizare.tableTheme') || 'classic'));
-    this.applyTableTheme();
-    $('table-theme').addEventListener('click', () => {
-      this.themeIndex = (this.themeIndex + 1) % this.tableThemes.length;
-      localStorage.setItem('privatizare.tableTheme', this.tableThemes[this.themeIndex]);
+    const chooseTheme = (index) => {
+      this.themeIndex = index;
+      localStorage.setItem('privatizare.tableTheme', this.tableThemes[index]);
       this.applyTableTheme();
-    });
+    };
+    this.themeInputs = [$('setup-theme'), $('online-theme')];
+    for (const input of this.themeInputs) {
+      for (const theme of this.tableThemes) input.append(el('option', { value: theme, text: TABLE_THEMES[theme] }));
+      input.addEventListener('change', () => chooseTheme(input.selectedIndex));
+    }
+    this.applyTableTheme();
+    $('table-theme').addEventListener('click', () => chooseTheme((this.themeIndex + 1) % this.tableThemes.length));
     const animationButton = $('btn-property-animations');
     const preference = 'privatizare.propertyAnimations';
     this.propertyAnimations = localStorage.getItem(preference) !== 'off';
@@ -303,15 +340,20 @@ export class GameScreen {
       this.propertyAnimations = !this.propertyAnimations;
       localStorage.setItem(preference, this.propertyAnimations ? 'on' : 'off');
       updateAnimationButton();
+      this.syncPreview();
       if (!this.propertyAnimations) {
         $('scr-game').querySelectorAll('.arrival-effect, .purchase-stamp, .annex-pulse').forEach((node) => node.remove());
       }
     });
     this.effectsEnabled = localStorage.getItem('privatizare.effects') !== 'off';
     const effectsButton = $('toggle-effects');
-    const updateEffects = () => { effectsButton.textContent = `Efecte: ${this.effectsEnabled ? 'pornite' : 'oprite'}`; };
+    const updateEffects = () => {
+      this.$('modal-root').classList.toggle('effects-off', !this.effectsEnabled);
+      this.$('scr-game').classList.toggle('effects-off', !this.effectsEnabled);
+      effectsButton.textContent = `Efecte: ${this.effectsEnabled ? 'pornite' : 'oprite'}`;
+    };
     updateEffects();
-    effectsButton.addEventListener('click', () => { this.effectsEnabled = !this.effectsEnabled; localStorage.setItem('privatizare.effects', this.effectsEnabled ? 'on' : 'off'); updateEffects(); });
+    effectsButton.addEventListener('click', () => { this.effectsEnabled = !this.effectsEnabled; localStorage.setItem('privatizare.effects', this.effectsEnabled ? 'on' : 'off'); updateEffects(); this.syncPreview(); });
     const videoSound = $('toggle-video-sound');
     const updateVideoSound = () => { videoSound.textContent = `Sunet videoclip: ${localStorage.getItem('privatizare.videoSound') === 'off' ? 'oprit' : 'pornit'}`; };
     updateVideoSound();
@@ -321,7 +363,12 @@ export class GameScreen {
 
   applyTableTheme() {
     const theme = this.tableThemes[this.themeIndex];
-    this.$('board-wrap').dataset.theme = theme;
+    for (const input of this.themeInputs) input.value = theme;
+    const wrap = this.$('board-wrap');
+    wrap.dataset.theme = theme;
+    this.stopWeather?.();
+    this.stopWeather = weatherLayer(wrap, theme, this.board);
+    this.board.setTheme(theme);
     this.$('table-theme').textContent = `Masă: ${TABLE_THEMES[theme]}`;
   }
 
@@ -341,6 +388,8 @@ export class GameScreen {
   /** @param {{online?: object|null}} o  controllerul online, dacă jocul e online */
   start({ online = null } = {}) {
     this.active = true;
+    this.pawnsBusy = false;
+    this.landedTile = null;
     this.dismissedBankInvites = new Set();
     this.bankDialogPlayer = null;
     this.online = online;
@@ -374,6 +423,9 @@ export class GameScreen {
 
   stop() {
     this.active = false;
+    this.board.resetPawns();
+    this.preview?.remove();
+    this.preview = null;
     for (const [timer, node] of this.fx ?? []) {
       clearTimeout(timer);
       node.remove();
@@ -408,6 +460,7 @@ export class GameScreen {
     this.rollTimers.clear();
     this.die.cancelRoll();
     this.die2.cancelRoll();
+    this.dieBadge.hidden = true;
   }
 
   /* ---------- utilitare ---------- */
@@ -498,7 +551,7 @@ export class GameScreen {
 
     // --- zarul ---
     const holding = !!this.rollHold;   // zarul stă la dispoziția omului (al lui sau al robotului ușor)
-    const busyDie = !!dialog || !!g.winnerName || g.turnAwaitingEnd || (!!current?.isBot && !holding) || (!myTurn && !holding) || this.die.busy;
+    const busyDie = this.pawnsBusy || !!dialog || !!g.winnerName || g.turnAwaitingEnd || (!!current?.isBot && !holding) || (!myTurn && !holding) || this.die.busy;
     this.die.setReady(!busyDie, !busyDie);
     this.die2El.hidden = g.diceCount !== 2;
     this.die2.setReady(!busyDie, !busyDie);
@@ -515,6 +568,7 @@ export class GameScreen {
     });
     this.board.setLayout(g.boardLayout ?? 'old');   // tabla partidei (salvată în joc)
     // căsuța unde urmează să ajungă pionul pulsează din clipa în care s-a aruncat zarul
+    if (this.board.model.activePlayerId !== current?.id) this.landedTile = null;
     const moving = current ? this.board.anims.get(current.id) : null;
     if (current && moving && moving.target !== current.position) {
       this.landedTile = current.position >= 0 ? current.position : this.rechematTile();
@@ -615,6 +669,7 @@ export class GameScreen {
     this.renderWinner();
     if (this.sheetProperty && !dialog && !g.winnerName) this.renderSheet(false);
     else if (this.sheetProperty) this.closeSheet();
+    this.syncPreview();
     this.renderMoneyChanges(players);
     this.pump();
     this.saveLocal();
@@ -724,10 +779,8 @@ export class GameScreen {
     }
     for (const [propId, level] of owned) {
       const prop = actions[propId];
-      const v = propertyVisual(propId, prop.name);
-      const iconImg = prop.national ? nationalEmblem(prop) : prop.textOnly ? el('span', { class: 'ico-emoji', text: v.icon }) : el('img', { alt: '', src: propertyIconPath(propId), onerror: (e) => e.target.replaceWith(el('span', { class: 'ico-emoji', text: v.icon })) });
       const row = el('div', { class: 'prop-row' },
-        iconImg,
+        propertyPortrait(propId, 'portfolio-art'),
         el('div', { class: 'grow' },
           el('div', { class: 'name', text: prop.name }),
           el('div', { class: 'sub', text: level === 0 ? 'Titlu de proprietate' : `Titlu + ${level} ${level === 1 ? 'anexă' : 'anexe'}` }),
@@ -767,6 +820,12 @@ export class GameScreen {
   /* ---------- zar ---------- */
 
   placeDie(b) {
+    if (this.preview) {
+      const deck = this.catalog.decks.loto;
+      const pos = b.toScreen(deck.x + deck.w / 2, deck.y + deck.h / 2);
+      this.preview.style.left = `${pos.x}px`;
+      this.preview.style.top = `${pos.y}px`;
+    }
     if (!this.bankInvite.hidden || !this.deckNotice.hidden) {
       const deck = this.catalog.decks.loto;
       const point = b.toScreen(deck.x + deck.w / 2, deck.y + deck.h);
@@ -799,8 +858,8 @@ export class GameScreen {
     if (this.die.busy) {
       this.settleDice(values);
     } else {
-      this.die.startRolling();
-      if (values[1] != null) this.die2.startRolling();
+      this.die.startRolling(values[0]);
+      if (values[1] != null) this.die2.startRolling(values[1]);
       this.scheduleRoll(() => this.settleDice(values), ROLL_ANIM_MS);
     }
     this.pump();
@@ -808,15 +867,14 @@ export class GameScreen {
 
   onDieTap() {
     const g = this.game;
-    if (this.die.busy) return;
+    if (this.die.busy || this.pawnsBusy) return;
     if (this.rollHold) { this.rerollHeld(); return; }   // zarul stă la dispoziție: îl rearuncă
     if (!this.dieEnabled()) return;
     sound.unlock();
     sound.dice();
-    this.die.startRolling();
-    const two = g.diceCount === 2;
-    if (two) this.die2.startRolling();
-    const values = Array.from({ length: two ? 2 : 1 }, () => rollDie());
+    const values = Array.from({ length: g.diceCount === 2 ? 2 : 1 }, () => rollDie());
+    this.die.startRolling(g.isGuest ? null : values[0]);
+    if (values[1] != null) this.die2.startRolling(g.isGuest ? null : values[1]);
     if (g.isGuest) {
       // oaspetele așteaptă zarul oficial de la gazdă: rostogolirea ține până sosește starea
       const nonce = g.rollNonce;
@@ -863,10 +921,9 @@ export class GameScreen {
     this.rollHold = null;
     sound.unlock();
     sound.dice();
-    this.die.startRolling();
-    const two = g.diceCount === 2;
-    if (two) this.die2.startRolling();
-    const values = Array.from({ length: two ? 2 : 1 }, () => rollDie());
+    const values = Array.from({ length: g.diceCount === 2 ? 2 : 1 }, () => rollDie());
+    this.die.startRolling(values[0]);
+    if (values[1] != null) this.die2.startRolling(values[1]);
     this.scheduleRoll(() => {
       this.settleDice(values);
       this.holdRoll(values, 'Rearuncat. Atinge din nou dacă nu-ți place');
@@ -879,8 +936,8 @@ export class GameScreen {
     const g = this.game;
     const values = g.easyBotRoll(g.currentPlayer);
     sound.dice();
-    this.die.startRolling();
-    if (values[1] != null) this.die2.startRolling();
+    this.die.startRolling(values[0]);
+    if (values[1] != null) this.die2.startRolling(values[1]);
     this.scheduleRoll(() => {
       this.settleDice(values);
       this.holdRoll(values, 'Robotul a dat. Nu-ți place? Atinge zarul ca să-l rearunci');
@@ -905,7 +962,7 @@ export class GameScreen {
   /** Aruncarea oficială: pionul pornește după ce zarul a fost citit. */
   commitRoll(values) {
     this.lastShownNonce = this.game.rollNonce + 1;   // aruncarea locală nu se mai animă a doua oară
-    this.scheduleRoll(() => this.game.roll(values), 300);
+    this.game.roll(values);
   }
 
   dieEnabled() {
@@ -952,33 +1009,37 @@ export class GameScreen {
     const p = this.game.currentPlayer;
     if (!p) return;
     this.landedTile = p.position >= 0 ? p.position : this.rechematTile();
-    const tile = this.catalog.board[p.position];
-    if (tile?.type === TILE.PROPERTY && this.propertyAnimations && this.effectsEnabled) {
-      this.showArrivalEffect(tile.propertyId, p.position);
-    }
   }
 
-  showArrivalEffect(propertyId, index) {
-    const story = storyFor(this.catalog.actions[propertyId]);
-    const position = this.catalog.positions[index];
-    if (!story || !position) return;
-    const pos = this.board.toScreen(position[0], position[1]);
-    const effect = this.propertyAnimation(propertyId, story, 'arrival-effect');
-    effect.style.left = `${pos.x}px`;
-    effect.style.top = `${pos.y}px`;
-    this.$('board-wrap').append(effect);
-    setTimeout(() => effect.remove(), 1500);
+  get filmsEnabled() {
+    return this.propertyAnimations && this.effectsEnabled && !this.board.reducedMotion?.matches;
+  }
+
+  // La alt jucător sau robot, oferta nu are modal local. Filmul ocupă doar teancul inactiv.
+  syncPreview() {
+    const g = this.game;
+    const id = this.filmsEnabled && this.active && !g.isOver && (g.currentPlayer?.isBot || !this.myTurn)
+      ? previewTitle(g.game, g.activeDialog) : null;
+    if (this.preview?.dataset.id === id && this.preview.isConnected) return;
+    this.preview?.remove();
+    this.preview = null;
+    if (!id) return;
+    const film = createPropertyScene(id);
+    if (!film) return;
+    this.preview = el('div', { class: 'arrival-effect' }, film, el('strong', { text: this.catalog.actions[id].name }));
+    this.preview.dataset.id = id;
+    this.$('board-wrap').append(this.preview);
+    this.board.wake();
   }
 
   flyMoney(from, to) {
     if (!this.effectsEnabled || !from || !to) return;
-    const token = el('span', { class: 'flying-bill', 'aria-hidden': 'true', text: '💵' });
+    const token = el('span', { class: 'flying-bill', 'aria-hidden': 'true' });
     token.style.setProperty('--from-x', `${from.x}px`);
     token.style.setProperty('--from-y', `${from.y}px`);
     token.style.setProperty('--to-x', `${to.x}px`);
     token.style.setProperty('--to-y', `${to.y}px`);
-    this.$('board-wrap').append(token);
-    setTimeout(() => token.remove(), 1500);
+    this.addFx(token, 950, this.$('board-wrap'));
   }
 
   playerPoint(player) {
@@ -1164,7 +1225,7 @@ export class GameScreen {
         const debtor = g.game.players.find(p => p.id === d.debtorId);
         const level = debtor.ownedProperties[d.propertyId];
         const annexes = level === 0 ? 'fără anexe' : level === 1 ? 'cu 1 anexă' : `cu ${level} anexe`;
-        return this.dialogBox({ title: 'Executare silită',
+        return this.dialogBox({ title: 'Executare silită', portrait: d.propertyId,
           body: [el('p', { text: `Banca oferă ${g.catalog.actions[d.propertyId].name} ${annexes} din portofoliul lui ${debtor.name}, pentru ${ecu(d.price)}.` })],
           actions: [btn('Cumpără', 'primary', () => g.decideForeclosure(true), g.currentPlayer.money < d.price), btn('Refuză', 'ghost', () => g.decideForeclosure(false))] });
       }
@@ -1176,24 +1237,24 @@ export class GameScreen {
         const canAfford = buyer.money >= price;
         const remaining = isTitle ? [] : g.remainingAnnexes();
         const allPrice = remaining.reduce((sum, annex) => sum + annex.price, 0);
-        const v = propertyVisual(prop.id, prop.name);
         return this.dialogBox({
+          className: 'purchase-dialog',
           title: isTitle ? prop.name : `${d.offer.option.annex.name ?? `Anexa ${d.offer.option.annex.index}`} — ${prop.name}`,
-          icon: prop.textOnly ? null : propertyIconPath(prop.id),
-          fallbackIcon: v.icon,
-          accent: v.accent,
+          portrait: this.propertyAnimations ? null : prop.id,
           body: [
-            this.propertyAnimations ? this.propertyInfo(prop) : null,
-            el('p', { text: `Cost achiziție: ${fmt(price)} ECU` }),
-            remaining.length > 1 ? el('div', { class: 'rapid-cards' }, ...remaining.map((annex, idx) => { const count = idx + 1; const cost = remaining.slice(0, count).reduce((sum, item) => sum + item.price, 0); return el('div', { class: 'rapid-card' }, el('strong', { text: `${count} ${count === 1 ? 'anexă' : 'anexe'}` }), el('span', { text: `${fmt(cost)} ECU` }), el('span', { text: `Rămân: ${buyer.money >= cost ? fmt(buyer.money - cost) + ' ECU' : 'fonduri insuficiente'}` }), el('span', { text: `Chirie: ${fmt(effectiveRent(g.game,prop, annex.index))} ECU` })); })) : null,
-            remaining.length > 1 ? el('p', { class: 'rapid-offer', text: `Mod rapid: ${remaining.length} anexe rămase, în total ${fmt(allPrice)} ECU.` }) : null,
-            el('div', { class: 'purchase-summary' },
-              el('p', { text: `Bani disponibili: ${fmt(buyer.money)} ECU` }),
-              el('p', { text: `După această achiziție: ${canAfford ? fmt(buyer.money - price) + ' ECU' : 'fonduri insuficiente'}` }),
-              el('p', { text: `Chirie după cumpărare: ${fmt(effectiveRent(g.game,prop, isTitle ? 0 : d.offer.option.annex.index))} ECU` }),
+            this.propertyAnimations ? this.propertyInfo(prop, this.filmsEnabled && previewTitle(g.game, d) === prop.id) : null,
+            el('div', { class: 'offer-details' },
+              remaining.length > 1 ? el('div', { class: 'rapid-cards' }, ...remaining.map((annex, idx) => { const count = idx + 1; const cost = remaining.slice(0, count).reduce((sum, item) => sum + item.price, 0); return el('div', { class: 'rapid-card' }, el('strong', { text: `${count} ${count === 1 ? 'anexă' : 'anexe'}` }), el('span', { text: `${fmt(cost)} ECU` }), el('span', { text: `Rămân: ${buyer.money >= cost ? fmt(buyer.money - cost) + ' ECU' : 'fonduri insuficiente'}` }), el('span', { text: `Chirie: ${fmt(effectiveRent(g.game,prop, annex.index))} ECU` })); })) : null,
+              remaining.length > 1 ? el('p', { class: 'rapid-offer', text: `Mod rapid: ${remaining.length} anexe rămase, în total ${fmt(allPrice)} ECU.` }) : null,
+              el('div', { class: 'purchase-summary' },
+                el('p', null, 'Cost achiziție', el('strong', { text: ecu(price) })),
+                el('p', null, 'Bani disponibili', el('strong', { text: ecu(buyer.money) })),
+                el('p', null, 'După achiziție', el('strong', { text: canAfford ? ecu(buyer.money - price) : 'Fonduri insuficiente' })),
+                el('p', null, 'Chirie după cumpărare', el('strong', { text: ecu(effectiveRent(g.game, prop, isTitle ? 0 : d.offer.option.annex.index)) })),
+              ),
+              isTitle ? el('p', { class: 'muted', text: `Dacă refuzi titlul, plătești Băncii chiria de bază de ${fmt(prop.titleTax)} ECU.` }) : null,
+              !canAfford ? el('p', { class: 'error', text: 'Fonduri insuficiente pentru cumpărare.' }) : null,
             ),
-            isTitle ? el('p', { class: 'muted', text: `Dacă refuzi titlul, plătești Băncii chiria de bază de ${fmt(prop.titleTax)} ECU.` }) : null,
-            !canAfford ? el('p', { class: 'error', text: 'Fonduri insuficiente pentru cumpărare.' }) : null,
           ],
           actions: [
             btn('NU', 'ghost', () => this.game.refuseOffer()),
@@ -1221,7 +1282,7 @@ export class GameScreen {
         ], actions: g.currentPlayer.isBot ? [] : [btn('Continuă', 'primary', () => g.acknowledgeHouse())] });
       case 'BANK_FEE':
         return this.dialogBox({
-          title: 'CHIRIE BANCĂ',
+          title: 'CHIRIE BANCĂ', portrait: d.property.id,
           body: [el('p', { text: `Ai refuzat achiziția. Plătești taxa de ${fmt(d.taxAmount)} ECU către Bancă (${d.property.name}).` })],
           actions: [btn('OK', 'primary', () => this.game.acknowledgeBankFee())],
         });
@@ -1237,12 +1298,9 @@ export class GameScreen {
           const repayment = Math.min(d.owner.stateBailoutDebt ?? 0, Math.round(d.rentAmount * installmentRate(g.game) / 100));
           lines.push(el('p', { text: `${d.owner.name} încasează net ${fmt(d.rentAmount - tax - repayment)} ECU. Impozit ${rentTaxRate(g.game)}% la Fondul de Rezervă al Statului: ${fmt(tax)} ECU.${repayment ? ` Rambursare credit: ${ecu(repayment)}.` : ''}` }));
         }
-        const v = propertyVisual(d.property.id, d.property.name);
         return this.dialogBox({
           title: `Ai oprit la ${d.property.name}!`,
-          icon: d.property.textOnly ? null : propertyIconPath(d.property.id),
-          fallbackIcon: v.icon,
-          accent: v.accent,
+          portrait: d.property.id,
           body: lines,
           actions: [btn('PLĂTEȘTE', 'primary', () => this.game.payRent())],
         });
@@ -1268,47 +1326,28 @@ export class GameScreen {
     }
   }
 
-  propertyAnimation(propertyId, story, className) {
-    const prop = this.catalog.actions[propertyId];
-    if (prop?.national) return el('span', { class: className }, nationalEmblem(prop));
-    const motion = FACTORY_MOTIONS[propertyId];
-    if (motion) {
-      return el('span', { class: `${className} factory-animation`, 'aria-hidden': 'true' },
-        el('span', { text: motion[0] }),
-        el('span', { class: `factory-motion ${propertyId === 'umt' ? 'factory-gear' : ''}`, text: motion[1] }),
-        el('span', { class: 'factory-accent', text: motion[2] }),
-      );
-    }
-    if (propertyId !== 'continental') return el('span', { class: className, 'aria-hidden': 'true', text: story[0] });
-    return el('span', { class: `${className} continental-animation`, 'aria-hidden': 'true' },
-      el('span', { class: 'continental-hotel', text: '🏨' }),
-      el('span', { class: 'continental-waves', text: '🌊' }),
-      el('span', { class: 'continental-sparkle', text: '✨' }),
-    );
-  }
-
-  propertyInfo(prop) {
+  propertyInfo(prop, animate = false) {
     const story = storyFor(prop);
     if (!story) return null;
-    return el('section', { class: 'purchase-story' },
-      el('div', { class: 'purchase-story-heading' },
-        this.propertyAnimations ? this.propertyAnimation(prop.id, story, 'landing-motion') : null,
-        el('strong', { text: 'Despre această acțiune' }),
-      ),
+    const film = animate ? createPropertyScene(prop.id) : null;
+    const history = el('details', { open: !film || !window.matchMedia('(max-height: 600px)').matches },
+      el('summary', { class: 'purchase-story-heading', text: 'Despre această acțiune' }),
       el('p', { text: story[1] }),
       el('p', { class: 'purchase-annexes',
         text: `${prop.textOnly ? `${prop.annexes.length} anexe ·` : 'În joc:'} ${prop.annexes.map((a) => a.name).join(' • ')}`,
       }),
       story[2] ? el('a', { href: story[2], target: '_blank', rel: 'noopener noreferrer', text: 'Citește sursa' }) : null,
     );
+    return el('section', { class: 'purchase-story' },
+      film ?? propertyPortrait(prop.id, 'story-portrait'), history);
   }
 
-  dialogBox({ title, icon, fallbackIcon, accent, body, actions }) {
+  dialogBox({ title, portrait, body, actions, className = '' }) {
     const head = el('h3', null,
-      icon ? el('img', { class: 'ico-sm', alt: '', src: icon, onerror: (e) => e.target.replaceWith(el('span', { class: 'emoji-ico', style: { '--accent': accent ?? '#555' }, text: fallbackIcon ?? '🏢' })) }) : null,
+      portrait ? propertyPortrait(portrait, 'ico-sm') : null,
       el('span', { text: title }),
     );
-    return el('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true' }, head, ...body, el('div', { class: 'actions' }, ...actions));
+    return el('div', { class: className ? `modal ${className}` : 'modal', role: 'dialog', 'aria-modal': 'true' }, head, ...body, el('div', { class: 'actions' }, ...actions));
   }
 
   cardDialog(card, byBot = false) {
@@ -1316,26 +1355,22 @@ export class GameScreen {
     const amountTxt = card.amount != null ? `${card.outcome === CardOutcome.LOSS ? '−' : '+'}${fmt(card.amount)} ECU` : null;
     const outcomeCls = card.outcome === CardOutcome.GAIN ? 'outcome-gain' : card.outcome === CardOutcome.LOSS ? 'outcome-loss' : '';
     // cartonașul se întoarce (animația de la afișare); rezultatul și destinația stau SUB el, nu peste text
-    const visual = art
-      ? el('div', { class: 'card-flip' }, el('div', { class: 'inner' },
-          el('img', { class: 'card-img', alt: card.text, src: art }),
-        ))
-      : el('div', { class: 'card-text-only', text: card.text });
+    const back = card.kind === 'LOTO' ? 'loto' : 'telex';
+    const visual = el('div', { class: `card-flip${art ? '' : ' printed'}` },
+      el('div', { class: 'inner' },
+        el('img', { class: 'card-back', alt: '', src: `img/deck_back_${back}.webp` }),
+        art ? el('img', { class: 'card-img', alt: card.text, src: art })
+          : el('div', { class: 'card-text-only', text: card.text }),
+      ));
     const result = amountTxt ? el('p', { class: `card-result ${outcomeCls}`, text: amountTxt }) : null;
     const dest = card.destination ? el('p', { class: 'card-note', text: card.destination }) : null;
-    const mood = this.effectsEnabled && card.amount > 0 && (card.outcome === CardOutcome.GAIN || card.outcome === CardOutcome.LOSS)
-      ? el('div', { class: 'card-mood', 'aria-hidden': 'true' },
-          ...(card.outcome === CardOutcome.GAIN ? ['💸', '🤑', '💰', '🤑', '💸'] : ['😂', '🤣', '😂', '🤣', '😂'])
-            .map((face, i) => el('span', { style: { '--mood-index': i }, text: face })))
-      : null;
     // cartonașul robotului se închide la atingere: nu mai aștepți timpul afișării
     const tapAnywhere = this.game.expansionBoard;
     const skip = byBot && !tapAnywhere ? { onclick: () => this.game.dismissCard() } : {};
-    return el('div', { class: 'modal wide', role: 'dialog', 'aria-modal': 'true', ...skip },
+    return el('div', { class: 'modal wide draw-dialog', role: 'dialog', 'aria-modal': 'true', ...skip },
       el('h3', { text: card.cardId === 'national-jackpot' ? 'FONDUL DE REZERVĂ AL STATULUI (JACKPOT)' : card.kind === 'LOTO' ? 'Cartonaș LOTO' : 'Cartonaș TELEX' }),
       visual,
       result,
-      mood,
       dest,
       byBot
         ? el('p', { class: 'muted', text: 'Robotul a tras cartonașul și îl citește…' })
