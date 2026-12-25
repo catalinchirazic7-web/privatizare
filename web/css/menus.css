@@ -77,6 +77,32 @@
 .pregame .lobby-seat { padding:12px 6px; }
 #scr-home .home-menu .btn { background:#152133d9; border-color:#a6a18b; }
 #scr-home .home-menu .primary { color:#ffdf9e; border-color:#cbac71; }
+#scr-home .topbar #btn-install {
+  display: inline-flex; gap: 6px; align-items: center; justify-content: center;
+  min-height: 36px; padding: 5px 10px; font-size: 13px;
+  color: #271909; background: linear-gradient(115deg, #ffe6ab, #f8bb58);
+  border: 1px solid #ffcd7e; text-shadow: none; box-shadow: 0 2px 6px #0005;
+}
+#btn-install svg { flex: none; }
+#install-help {
+  z-index: 2; margin: 0 10px 4px; padding: 6px 10px; border-left: 3px solid #ffcd7e;
+  background: #101e2ef5; color: #fff3d3; line-height: 1.35; font-size: 13px;
+}
+@media (max-width: 760px) {
+  #scr-home .topbar:has(#btn-install:not([hidden])) {
+    display: grid; grid-template-columns: 1fr auto auto; row-gap: 0;
+  }
+  #scr-home .topbar:has(#btn-install:not([hidden])) .spacer { display: none; }
+  #scr-home .topbar #btn-install { grid-area: 1 / 2 / 3; padding: 4px 6px; font-size: 12px; }
+  #scr-home #btn-install:not([hidden]) ~ #btn-about { grid-area: 1 / 3 / 3; }
+  #scr-home #btn-install:not([hidden]) ~ .version { grid-area: 2 / 1; font-size: 10px; }
+}
+@media (max-width: 480px) {
+  #scr-home .topbar:has(#btn-install:not([hidden])) .brand { display: none; }
+  #scr-home .topbar #btn-install { grid-area: 1 / 1 / 3 / 3; }
+  #scr-home #btn-install:not([hidden]) ~ #btn-about { grid-area: 1 / 3; min-height: 28px; padding: 4px; font-size: 12px; }
+  #scr-home #btn-install:not([hidden]) ~ .version { grid-area: 2 / 3; text-align: center; }
+}
 .modal:has(#marea-title) { background:linear-gradient(145deg,#253448,#101b2a); color:#f6efe0; border-color:#c3a46e; }
 @media (hover:hover) {
   .pregame button:not(:disabled):hover { transform:translateY(-2px); }

@@ -94,10 +94,11 @@ export class BoardView {
     this.model = {
       players: [], activePlayerId: null, landedTile: null, effectsEnabled: true,
       drawKind: null, propertyTiles: {}, stretch: true, tilt: true,
-      zoomPreset: 1, zoomNonce: 0, focusIndex: null,
+      zoomPreset: 1, zoomNonce: 0, focusIndex: null, focusPlayerId: null,
     };
     this.anims = new Map();
     this.zoom = { scale: 1, ox: 0, oy: 0 };
+    this.followZoom = false;
     this.lastZoomNonce = 0;
     this.layout = { bx: 0, by: 0, bw: 1, bh: 1, cssW: 1, cssH: 1, dpr: 1 };
     this.pointers = new Map();
@@ -187,6 +188,7 @@ export class BoardView {
 
   /** Model nou din starea jocului. Pionii care s-au mutat pornesc animația. */
   setModel(m) {
+    const previousFocus = this.model.focusPlayerId;
     const stretchChanged = ('stretch' in m && m.stretch !== this.model.stretch)
       || ('compact' in m && m.compact !== this.model.compact);
     if (m.landedTile != null && m.landedTile !== this.model.landedTile) {
@@ -204,6 +206,9 @@ export class BoardView {
         this.anims.set(p.id, a);
       }
       if (a.target !== p.position) {
+        if (p.id === this.model.focusPlayerId && this.zoom.scale === this.model.zoomPreset && this.zoom.scale > 1) {
+          this.followZoom = true;
+        }
         a.target = p.position;
         this.animateTo(a, p.position);
       }
@@ -217,6 +222,8 @@ export class BoardView {
 
     if (this.model.zoomNonce !== this.lastZoomNonce) {
       this.lastZoomNonce = this.model.zoomNonce;
+      this.presetZoom();
+    } else if (previousFocus !== this.model.focusPlayerId && this.zoom.scale === this.model.zoomPreset) {
       this.presetZoom();
     }
   }
@@ -245,7 +252,8 @@ export class BoardView {
     const bx = (cssW - bw) / 2;
     const by = (cssH - bh) / 2;
     this.layout = { bx, by, bw, bh, cssW, cssH, dpr };
-    this.clampZoom();
+    if (this.followZoom) this.centerOnPawn();
+    else this.clampZoom();
   }
 
   /** Transformarea (zoom ∘ înclinare) ca matrice afină: [A, E, F] cu scalare uniformă A. */
@@ -296,16 +304,22 @@ export class BoardView {
   }
 
   presetZoom() {
-    const presetZoom = this.model.zoomPreset;
+    this.zoom = { scale: this.model.zoomPreset, ox: 0, oy: 0 };
+    this.followZoom = this.zoom.scale > 1;
+    if (this.followZoom) this.centerOnPawn();
+  }
+
+  centerOnPawn() {
+    const pawn = this.anims.get(this.model.focusPlayerId);
     const idx = this.model.focusIndex;
-    const f = idx === GameRules.START_POSITION ? this.catalog.startMarker : this.catalog.positions[idx];
+    const point = pawn ? this.pawnPoint(pawn)
+      : idx === GameRules.START_POSITION ? this.catalog.startMarker : this.catalog.positions[idx];
+    if (!point) return this.clampZoom();
     const { cssW, cssH } = this.layout;
-    this.zoom = { scale: 1, ox: 0, oy: 0 };
-    if (presetZoom > 1 && f) {
-      // Centrul se calculează pe tabla efectiv desenată, inclusiv marginile și înclinarea.
-      const { x, y } = this.toScreen(f[0], f[1]);
-      this.zoom = { scale: presetZoom, ox: cssW / 2 - x * presetZoom, oy: cssH / 2 - y * presetZoom };
-    }
+    this.zoom.ox = this.zoom.oy = 0;
+    const { x, y } = this.toScreen(...point);
+    this.zoom.ox = cssW / 2 - x;
+    this.zoom.oy = cssH / 2 - y;
     this.clampZoom();
   }
 
@@ -339,10 +353,12 @@ export class BoardView {
       p.y = e.clientY;
       if (Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 8) this.dragged = true;
       if (this.pointers.size === 1 && this.zoom.scale > 1 && this.dragged) {
+        this.followZoom = false;  // Explorare liberă până la următoarea mutare a pionului.
         this.zoom.ox += dx;
         this.zoom.oy += dy;
         this.clampZoom();
       } else if (this.pointers.size === 2 && this.gesture) {
+        this.followZoom = false;
         const [a, b] = [...this.pointers.values()];
         const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
         const { anchorX, anchorY, left, top, scale, dist: startDist } = this.gesture;
@@ -370,6 +386,7 @@ export class BoardView {
     });
     c.addEventListener('wheel', (e) => {
       e.preventDefault();
+      this.followZoom = false;
       const f = e.deltaY < 0 ? 1.12 : 1 / 1.12;
       const scale = Math.min(4, Math.max(1, this.zoom.scale * f));
       const k = scale / this.zoom.scale;
@@ -497,7 +514,8 @@ export class BoardView {
   }
 
   async walk(a, steps, token) {
-    const from = a.v;
+    // Înapoi peste prima căsuță trecem pe ultima, nu pe marcajul separat START (-1).
+    const from = a.v >= 0 && a.v + steps < 0 ? a.v + this.catalog.positions.length : a.v;
     const count = Math.abs(steps);
     if (!count || token !== a.token) return token === a.token;
     let announced = 0;
@@ -543,6 +561,7 @@ export class BoardView {
         (this.canvas.clientWidth !== this.layout.cssW || this.canvas.clientHeight !== this.layout.cssH)) {
       this.resize();
     }
+    if (this.followZoom && !this.pointers.size) this.centerOnPawn();
     const { ctx, layout } = this;
     const { dpr, cssW, cssH } = layout;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -850,9 +869,29 @@ export class BoardView {
     }
   }
 
+  // Folosim același punct pentru desen și cameră, inclusiv pe drumul spre START.
+  // Saltul vertical la fiecare pas rămâne doar pe pion.
+  pawnPoint({ v, recallFlight }) {
+    const { positions, startMarker } = this.catalog;
+    if (recallFlight != null) {
+      const origin = positions[this.catalog.board.findIndex(tile => tile.type === TILE.RECHEMAT)];
+      if (origin && startMarker) {
+        const t = recallFlight;
+        return [
+          origin[0] + (startMarker[0] - origin[0]) * t,
+          origin[1] + (startMarker[1] - origin[1]) * t - Math.sin(t * Math.PI) * .07,
+        ];
+      }
+    }
+    const base = Math.floor(v);
+    const from = v < 0 ? startMarker : positions[mod(base, positions.length)];
+    const to = positions[v < 0 ? 0 : mod(base + 1, positions.length)];
+    const t = v < 0 ? Math.max(0, v + 1) : v - base;
+    return [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+  }
+
   drawPawns(ctx, bx, by, bw, bh) {
     const players = this.model.players;
-    const N = this.catalog.positions.length;
     const byTile = new Map();
     for (const p of players) {
       const arr = byTile.get(p.position) ?? [];
@@ -871,36 +910,8 @@ export class BoardView {
       const slots = CLUSTER[Math.min(4, mates.length)] ?? CLUSTER[1];
       const [dx, dy, sizeScale] = slots[Math.min(idx, slots.length - 1)];
 
-      // poziția pe traseu, cu interpolare între căsuțe
-      const v = a.v;
-      const flight = v - Math.floor(v);
-      let fx0;
-      let fy0;
-      if (v < 0) {
-        const s = this.catalog.startMarker;
-        const t = Math.min(1, Math.max(0, v + 1));
-        fx0 = s[0] + (this.catalog.positions[0][0] - s[0]) * t;
-        fy0 = s[1] + (this.catalog.positions[0][1] - s[1]) * t;
-      } else {
-        const base = Math.floor(v);
-        const frac = v - base;
-        const i0 = mod(base, N);
-        const i1 = (i0 + 1) % N;
-        const q0 = this.catalog.positions[i0];
-        const q1 = this.catalog.positions[i1];
-        fx0 = q0[0] + (q1[0] - q0[0]) * frac;
-        fy0 = q0[1] + (q1[1] - q0[1]) * frac;
-      }
-      if (a.recallFlight != null) {
-        const fromIndex = this.catalog.board.findIndex((tile) => tile.type === TILE.RECHEMAT);
-        const origin = this.catalog.positions[fromIndex];
-        const end = this.catalog.startMarker;
-        if (origin && end) {
-          const t = a.recallFlight;
-          fx0 = origin[0] + (end[0] - origin[0]) * t;
-          fy0 = origin[1] + (end[1] - origin[1]) * t - Math.sin(t * Math.PI) * .07;
-        }
-      }
+      const [fx0, fy0] = this.pawnPoint(a);
+      const flight = a.v - Math.floor(a.v);
       const hop = a.recallFlight == null ? 4 * flight * (1 - flight) : 0;
       // Săgeata START are loc pentru toate cele patru figurine una lângă alta.
       const spacing = p.position === -1 && mates.length > 2 ? 1.33 : 1;

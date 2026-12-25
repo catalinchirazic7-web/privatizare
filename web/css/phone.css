@@ -33,14 +33,15 @@ body:has(#modal-root:not([hidden])) #sound-fab { visibility: hidden; }
   .order-seats li { min-height: 32px; padding-block: 2px; }
 }
 
-/* Ecranul de joc: coloanele comenzilor nu se suprapun peste traseu. */
+/* Toate telefoanele în landscape folosesc aceeași așezare, inclusiv după
+   instalare sau când barele browserului schimbă înălțimea disponibilă. */
 #scr-game {
-  --bar: 38px;
-  --rail: clamp(66px, 9.5vw, 88px);
-  --top: calc(var(--safe-t) + var(--bar));
-  --left: calc(var(--safe-l) + var(--rail));
-  --right: calc(var(--safe-r) + var(--rail));
-  --bottom: max(3px, var(--safe-b));
+  --players-width: clamp(100px, 50vw - 75dvh, 118px);
+  --actions-width: clamp(76px, 50vw - 82dvh, 98px);
+  --left: calc(var(--safe-l) + var(--players-width));
+  --right: calc(var(--safe-r) + var(--actions-width));
+  --top: var(--safe-t);
+  --bottom: var(--safe-b);
   background: radial-gradient(ellipse at center, #273c3e, #0d1d21 80%);
 }
 .board-wrap[data-theme="modern"] { background: transparent; }
@@ -54,131 +55,81 @@ body:has(#modal-root:not([hidden])) #sound-fab { visibility: hidden; }
   height: calc(100% - var(--top) - var(--bottom));
 }
 #board { touch-action: none; }
+.board-wrap .die, .board-wrap .die-badge { --die-size: clamp(22px, 13dvh, 36px); }
+.board-wrap .die::after { content: ''; position: absolute; inset: -8px; }
+.board-wrap .die-badge { padding: 1px 5px; font-size: 11px; }
 .board-controls {
-  display: grid; pointer-events: none; width: auto;
-  inset: calc(var(--top) + 5px) var(--safe-r) calc(var(--bottom) + 5px) var(--safe-l);
-  grid-template-columns: var(--rail) 1fr var(--rail);
-  grid-template-rows: auto 1fr auto auto;
-  gap: 6px 0; align-items: end;
+  inset: var(--top) var(--safe-r) var(--bottom) auto; width: var(--actions-width);
+  padding: 4px 0; gap: 3px; overflow-y: auto;
+  background: #0c2022f5; border-left: 1px solid #d4ae6761;
 }
 .board-controls .btn.small {
-  pointer-events: auto; margin: 0 4px; padding: 5px 1px; min-height: clamp(37px, 10dvh, 44px);
-  border-radius: 9px; font-size: clamp(11px, 1.53vw, 13px); line-height: 1.2;
-  color: #fff6e3; background: linear-gradient(#253e40,#102226);
-  border: 1px solid #d5b57690; box-shadow: inset 0 1px #ffffff18, 0 2px 6px #03090940;
+  flex-shrink: 0; margin: 0 3px; padding: 2px 1px;
+  min-height: clamp(30px, 16dvh, 44px); font-size: clamp(11px, 5.6dvh, 13px);
+  border-radius: 9px; line-height: 1.2; color: #fff6e3;
+  background: linear-gradient(#253e40,#102226); border: 1px solid #d5b57690;
+  box-shadow: inset 0 1px #ffffff18, 0 2px 6px #03090940;
 }
-#btn-property-animations { grid-area: 3 / 1; }
-#btn-abandon { grid-area: 4 / 1; background: #792f31; border-color: #ef8d7575; }
-#phone-zoom { display: block; grid-area: 1 / 3; color: #ffda8b; }
-#btn-anaf { grid-area: 4 / 3; background: #a63e23; }
-#btn-bank-balance { grid-area: 3 / 3; color: #ffdc94; }
+#btn-abandon { order: 1; background: #792f31; border-color: #ef8d7575; }
+#phone-zoom { display: block; margin-bottom: auto; color: #ffda8b; }
+#btn-anaf { background: #a63e23; }
+#btn-bank-balance { color: #ffdc94; }
 #deck-notice { font-size: clamp(10px, 1.4vw, 12px); padding: .3em .4em; }
 #bank-invite { font-size: 11px; line-height: 1.1; padding: 4px; min-height: 34px; }
 
-/* Rezumăm fiecare sold pe două rânduri când inflația e activă. */
 .hud {
-  top: var(--safe-t); left: var(--safe-l); right: var(--safe-r);
+  top: var(--top); left: var(--safe-l); right: var(--safe-r);
   width: auto; transform: none; z-index: 16;
+  display: grid; grid-template-columns: var(--players-width) minmax(0, 1fr) var(--actions-width);
+  grid-template-rows: auto auto 1fr;
 }
 .hud-top-row {
-  height: var(--bar); padding: 2px 4px 3px 43px; margin: 0;
-  background: #0c2022f5; border-bottom: 1px solid #d4ae6761;
+  grid-area: 1 / 1 / -1 / 2; margin: 0; padding: 2px 4px;
+  display: grid; grid-template-rows: 34px minmax(0, 1fr);
+  height: calc(100dvh - var(--top) - var(--bottom));
+  background: #0c2022f5; border-right: 1px solid #d4ae6761;
 }
-.journal-button { padding: 3px 7px; color: #ffda8b; border-color: #b9985caa; border-radius: 7px; }
+.journal-button { margin-left: 38px; padding: 2px; font-size: 12px; color: #ffda8b; border-color: #b9985caa; border-radius: 7px; }
 .journal-button > :first-child, .hud-money .hud-decree { display: none; }
 .phone-only { display: inline; }
-.hud-bar {
-  font-size: clamp(11px, 1.6vw, 14px); gap: clamp(5px, 1vw, 10px);
-  padding: 0 3px 0 9px; background: none; border-radius: 0; text-align: left;
+.hud-top-row .hud-bar {
+  display: grid; grid-template-columns: 10px minmax(0, 1fr);
+  grid-template-rows: auto minmax(min-content, 1fr) auto auto;
+  gap: 2px 6px; min-height: 0; padding: 3px; overflow-y: auto;
+  font-size: clamp(11px, 5.6dvh, 13px); line-height: 1.1;
+  background: none; border-radius: 0; text-align: left;
 }
-#hud-turn, .hud-money .hud-fund { display: grid; line-height: 1.08; }
-#hud-turn { min-width: 0; max-width: 19vw; }
+.turn-dot { width: 10px; height: 10px; }
+#hud-turn { display: grid; line-height: 1.08; min-width: 0; }
 #hud-turn span, .hud-money .hud-fund span { font-size: 10px; color: #ffdb9c; }
-#hud-name { text-overflow: ellipsis; overflow: hidden; font-weight: 700; }
-.hud-money { align-items: center; justify-content: space-evenly; gap: 7px; flex: 1; }
-.hud-money > span { display: grid; gap: 0 4px; grid-template-columns: auto 1fr; line-height: 1.1; }
-.hud-money i { grid-row: 1; width: 9px; height: 9px; box-shadow: 0 0 0 1px #fff5; }
-.hud-money b { grid-column: 2; font-size: .9em; }
-.hud-money .hud-fund { grid-template-columns: 1fr; }
-.hud-arrow { color: #ffdc94; font-size: .92em; }
-.hud .banner { pointer-events: none; font-size: 12px; margin-top: 2px; padding: 4px 8px; }
-.hud .money-float { top: calc(var(--bar) + 5px); right: var(--rail); max-width: 58vw; pointer-events: none; }
+#hud-name { text-overflow: ellipsis; overflow: hidden; font-size: 1.14em; font-weight: 700; }
+.hud-money, .hud-arrow, .hud-bar .clock { grid-column: 1 / -1; }
+.hud-money { flex-direction: column; gap: clamp(2px, 1.5dvh, 7px); }
+.hud-money:not(:has(.hud-fund)) { font-size: 1.15em; gap: .6em; }
+.hud-money > span { flex-wrap: wrap; line-height: 1.1; gap: 0 4px; }
+.hud-money i { width: 9px; height: 9px; box-shadow: 0 0 0 1px #fff5; }
+.hud-money b { margin-left: auto; font-size: .9em; }
+.hud-money .hud-fund {
+  justify-content: space-between; font-size: 10px; border-top: 1px solid #d4ae6761; padding-top: 3px;
+}
+.hud-arrow, .hud-bar .clock { margin: auto; font-size: 1em; line-height: 1.2; }
+.hud-arrow { color: #ffdc94; }
+.hud .banner { grid-column: 2; pointer-events: none; font-size: 12px; margin-top: 2px; padding: 4px 8px; }
+#wait-banner:has(button:not([hidden])) {
+  position: absolute; left: var(--players-width); right: var(--actions-width);
+  top: 43%; transform: translateY(-50%); margin: 0 auto;
+}
+#wait-banner button { pointer-events: auto; }
+.hud .money-float { top: 5px; right: var(--actions-width); max-width: 58vw; pointer-events: none; }
 .money-float span, .money-float .rent-transfer { font-size: 13px; padding: 4px 6px; }
 .drawer {
-  position: absolute; top: var(--bar); margin: 0; max-height: calc(100dvh - var(--top) - var(--bottom));
+  position: absolute; top: 0; left: var(--players-width); width: calc(100% - var(--players-width));
+  margin: 0; max-height: calc(100dvh - var(--top) - var(--bottom));
   padding: 10px; border-radius: 0 0 12px 12px; font-size: 13px; background: #102427fa;
   overscroll-behavior: contain;
 }
 .drawer .btn.small { font-size: 12px; padding: 4px 8px; }
 .drawer-players .phone-only { color: #ffda8b; }
-@media (max-width: 730px) {
-  .hud-bar { padding-inline: 6px 1px; gap: 5px; }
-  .hud-money { gap: 5px; }
-  .hud-money > span { column-gap: 3px; }
-  .hud-arrow { max-width: 14px; overflow: hidden; font-size: 13px; }
-  .journal-button { padding-inline: 4px; font-size: 11px; }
-}
-
-/* Când browserul păstrează ambele bare în landscape, folosim marginile
-   laterale pentru comenzi și lăsăm toată înălțimea liberă pentru traseu. */
-@media (min-aspect-ratio: 5/2) and (max-height: 340px) {
-  #scr-game {
-    --bar: 0px;
-    --players-width: clamp(118px, 17vw, 132px);
-    --actions-width: clamp(94px, 15vw, 120px);
-    --left: calc(var(--safe-l) + var(--players-width));
-    --right: calc(var(--safe-r) + var(--actions-width));
-    --bottom: var(--safe-b);
-  }
-  .hud {
-    display: grid; grid-template-columns: var(--players-width) minmax(0, 1fr) var(--actions-width);
-    grid-template-rows: auto auto 1fr;
-  }
-  .hud-top-row {
-    grid-area: 1 / 1 / -1 / 2;
-    display: grid; grid-template-rows: 34px minmax(0, 1fr);
-    width: var(--players-width); height: calc(100dvh - var(--top) - var(--bottom));
-    padding: 2px 4px; border: 0; border-right: 1px solid #d4ae6761;
-  }
-  .journal-button { margin-left: 38px; padding: 2px; font-size: 12px; }
-  .hud-top-row .hud-bar {
-    display: grid; grid-template-columns: 10px minmax(0, 1fr);
-    grid-template-rows: auto minmax(min-content, 1fr) auto auto;
-    gap: 2px 6px; min-height: 0; padding: 3px; overflow-y: auto;
-    font-size: clamp(11px, 5.6dvh, 14px); line-height: 1.1;
-  }
-  .turn-dot { width: 10px; height: 10px; }
-  #hud-turn { max-width: none; }
-  #hud-name { font-size: 1.14em; }
-  .hud-money, .hud-arrow, .hud-bar .clock { grid-column: 1 / -1; }
-  .hud-money { flex-direction: column; align-items: stretch; gap: clamp(2px, 1.5dvh, 7px); }
-  .hud-money:not(:has(.hud-fund)) { font-size: 1.15em; gap: .6em; }
-  .hud-money > span { display: flex; gap: 4px; }
-  .hud-money b { margin-left: auto; }
-  .hud-money .hud-fund {
-    display: flex; flex-wrap: wrap; justify-content: space-between;
-    font-size: 10px; border-top: 1px solid #d4ae6761; padding-top: 3px;
-  }
-  .hud-arrow, .hud-bar .clock { max-width: none; margin: auto; font-size: 1em; line-height: 1.2; }
-  .drawer { left: var(--players-width); width: calc(100% - var(--players-width)); }
-  .hud .banner { grid-column: 2; }
-  .hud .money-float { right: var(--actions-width); }
-  .board-controls {
-    display: flex; flex-direction: column; align-items: stretch;
-    inset: var(--top) var(--safe-r) var(--bottom) auto; width: var(--actions-width);
-    padding: 4px 0; gap: 3px; overflow-y: auto; pointer-events: auto;
-    background: #0c2022f5; border-left: 1px solid #d4ae6761;
-  }
-  .board-controls .btn.small {
-    flex-shrink: 0; margin: 0 3px; padding: 2px 1px;
-    min-height: clamp(30px, 16dvh, 44px); font-size: clamp(11px, 5.6dvh, 13px);
-  }
-  #phone-zoom { margin-bottom: auto; }
-  #btn-abandon { order: 1; }
-  .board-wrap .die, .board-wrap .die-badge { --die-size: clamp(22px, 13dvh, 36px); }
-  .board-wrap .die::after { content: ''; position: absolute; inset: -8px; }
-  .board-wrap .die-badge { padding: 1px 5px; font-size: 11px; }
-}
 
 /* Păstrăm cartonașul și decizia alături, inclusiv cu barele de navigare deschise. */
 @media (min-width: 560px) and (max-height: 270px) {

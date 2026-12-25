@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BoardView } from '../js/game/board.js';
+import { zoomPlayer } from '../js/game/gameScreen.js';
 import { loadRealCatalog } from './helpers.mjs';
 
 // Context 2D de probă: orice metodă e no-op, orice proprietate scrisă rămâne.
@@ -175,4 +176,51 @@ test('gestul cu două degete păstrează punctul de sub degete pe tabla decalat�
   assert.equal(board.zoom.scale, 2);
   const after = board.fromScreen(400, 300);
   assert.ok(Math.hypot(after.fx - anchor.fx, after.fy - anchor.fy) < 1e-9);
+});
+
+test('zoom 2×: online rămâne pe locul meu, local schimbă doar între oameni', () => {
+  const ana = { id: 'a' }, dan = { id: 'd' }, bot = { id: 'b', isBot: true };
+  const players = [bot, ana, dan];
+  assert.equal(zoomPlayer(players, dan, ana.id), ana);
+  assert.equal(zoomPlayer(players, bot, dan.id), dan);
+  assert.equal(zoomPlayer([bot, ana], bot, null), ana);
+  assert.equal(zoomPlayer(players, dan, null, ana.id), dan);
+  assert.equal(zoomPlayer(players, bot, null, dan.id), dan);
+});
+
+test('zoom 2× urmărește fiecare pas vizual, trecerea peste START și redimensionarea', (t) => {
+  withBrowser(t);
+  const canvas = { ...fakeCanvas(), clientWidth: 435, clientHeight: 181 };
+  const board = new BoardView(canvas, { catalog: loadRealCatalog() });
+  board.setModel({ compact: true, stretch: 'adaptive', tilt: false, zoomPreset: 2, zoomNonce: 1,
+    players: [{ id: 'eu', position: -1, name: 'Ana', ownedProperties: {} },
+      { id: 'bot', position: 21, name: 'Bot', ownedProperties: {} }],
+    focusPlayerId: 'eu', activePlayerId: 'bot' });
+  const pawn = board.anims.get('eu');
+  const { positions, startMarker } = board.catalog;
+  for (const [v, pos] of [[-1, startMarker], ...positions.map((point, i) => [i, point]), [37, positions[0]]]) {
+    pawn.v = v;
+    board.draw();
+    const { x, y } = board.toScreen(...pos);
+    assert.ok(x > 0 && x < canvas.clientWidth && y > 0 && y < canvas.clientHeight, 'poziția ' + v);
+  }
+  pawn.v = 4.5;
+  const halfX = (positions[4][0] + positions[5][0]) / 2;
+  board.draw();
+  assert.ok(Math.abs(board.toScreen(halfX, 0).x - canvas.clientWidth / 2) < .001);
+  const initial = { ...board.zoom };
+  board.anims.get('bot').v = 32;
+  board.draw();
+  assert.deepEqual(board.zoom, initial);
+  canvas.clientWidth = 598;
+  canvas.clientHeight = 350;
+  board.resize();
+  assert.ok(Math.abs(board.toScreen(halfX, 0).x - canvas.clientWidth / 2) < .001);
+  pawn.recallFlight = 1;
+  board.draw();
+  const start = board.toScreen(...startMarker);
+  assert.ok(start.x >= 0 && start.x < canvas.clientWidth && start.y >= 0 && start.y < canvas.clientHeight);
+  board.setModel({ zoomPreset: 1, zoomNonce: 2 });
+  board.draw();
+  assert.deepEqual(board.zoom, { scale: 1, ox: 0, oy: 0 });
 });

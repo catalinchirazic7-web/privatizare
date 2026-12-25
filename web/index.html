@@ -39,8 +39,8 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/menus.css">
-  <link id="phone-layout" rel="stylesheet" href="css/phone.css"
+  <link rel="stylesheet" href="css/menus.css?v=1.21-r2">
+  <link id="phone-layout" rel="stylesheet" href="css/phone.css?v=1.21-r2"
         media="(any-pointer: coarse) and (orientation: landscape) and (max-width: 1024px) and (max-height: 520px)">
 </head>
 <body>
@@ -65,9 +65,16 @@
       <header class="topbar">
         <span class="brand">Privatizare</span>
         <span class="spacer"></span>
+        <button id="btn-install" class="btn" type="button" aria-controls="install-help" aria-expanded="false" hidden>
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+          </svg>
+          <span>INSTALARE PE TELEFON</span>
+        </button>
         <button id="btn-about" class="btn ghost small" type="button">Despre</button>
-        <span class="version">v1.21 web</span>
+        <span class="version">v1.21-r2 web</span>
       </header>
+      <p id="install-help" role="status" hidden></p>
       <div class="home-layout">
         <nav class="home-menu">
           <button id="btn-resume" class="btn primary wide" type="button" hidden>Continuă jocul</button>
@@ -369,6 +376,6 @@
   <div id="modal-root" class="modal-root" hidden></div>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=1.21-r2"></script>
 </body>
 </html>

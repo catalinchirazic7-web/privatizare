@@ -35,6 +35,14 @@ function propertyPortrait(id, className) {
 const DECISION_DIALOGS = ['FORECLOSURE', 'HOUSE_CHOICE', 'HOUSE_RESULT', 'BUY', 'BANK_FEE', 'RENT', 'DEBT', 'LIQUIDATION_HANDOVER', 'HANDOVER'];
 const DIE_POS = { fx: 0.63, fy: 0.34 };   // zarul stă în zona liberă din centrul tablei
 const DIE2_DX = 0.075;                     // al doilea zar (mod cu două zaruri), lângă primul
+
+// În online urmărim locul nostru. La o masă comună, camera trece la
+// următorul om și rămâne pe el cât timp joacă roboții.
+export function zoomPlayer(players, current, myId, previousId) {
+  if (myId != null) return players.find(p => p.id === myId) ?? current;
+  if (current && !current.isBot) return current;
+  return players.find(p => p.id === previousId && !p.isBot) ?? players.find(p => !p.isBot) ?? current;
+}
 const BOT_DELAY_MS = 320;
 const ANNEX_TAP_MS = 600;
 
@@ -109,6 +117,9 @@ export class GameScreen {
     // Aceeași condiție ca în CSS, inclusiv după rotire sau ieșirea din fullscreen.
     this.phoneLayout = window.matchMedia($('phone-layout').media);
     this.phoneZoom = $('phone-zoom');
+    this.drawInstruction = el('span');
+    this.drawShortcut = el('button', { type: 'button', class: 'btn primary small', hidden: true,
+      onclick: () => this.game.drawCard() });
     this.phoneLayout.addEventListener('change', () => {
       if (!this.active) return;
       if (this.stretch) this.stretch = this.defaultStretch();
@@ -255,6 +266,7 @@ export class GameScreen {
   /** @param {{online?: object|null}} o  controllerul online, dacă jocul e online */
   start({ online = null } = {}) {
     this.active = true;
+    this.focusPlayerId = null;
     this.pawnsBusy = false;
     this.dismissedBankInvites = new Set();
     this.bankDialogPlayer = null;
@@ -420,7 +432,11 @@ export class GameScreen {
       : null;
     const waitText = g.isOnline && !myTurn ? `Așteaptă: ${current?.name ?? ''} își joacă tura…` : drawHint;
     wait.hidden = !waitText;
-    wait.textContent = waitText ?? '';
+    if (drawHint) {
+      this.drawInstruction.textContent = drawHint;
+      this.drawShortcut.textContent = 'Trage cartonașul ' + g.pendingDraw;
+      wait.replaceChildren(this.drawInstruction, this.drawShortcut);
+    } else wait.textContent = waitText ?? '';
 
     // --- zarul ---
     const holding = !!this.rollHold;   // zarul stă la dispoziția omului (al lui sau al robotului ușor)
@@ -434,7 +450,8 @@ export class GameScreen {
     }
 
     // --- tabla ---
-    const focusIndex = current?.position ?? null;
+    const focus = zoomPlayer(players, current, myId, this.focusPlayerId);
+    this.focusPlayerId = focus?.id ?? null;
     const propertyTiles = {};
     this.catalog.board.forEach((t, i) => {
       if (t.type === TILE.PROPERTY) propertyTiles[t.propertyId] = i;
@@ -455,7 +472,8 @@ export class GameScreen {
       tilt: this.tilt,
       zoomPreset: this.zoomPreset,
       zoomNonce: this.zoomNonce,
-      focusIndex,
+      focusPlayerId: this.focusPlayerId,
+      focusIndex: focus?.position ?? null,
     });
 
     // --- bani: după tabla de mai sus, care știe dacă pionul e încă în drum ---
@@ -705,14 +723,25 @@ export class GameScreen {
       this.deckMessages.style.left = `${point.x}px`;
       this.deckMessages.style.top = `${point.y + 6}px`;
     }
-    const p = b.toScreen(DIE_POS.fx, DIE_POS.fy);
+    // La zoom, locul imprimat al zarului poate ieși complet din fereastră.
+    // Păstrăm zarurile în zona vizibilă, independente de deplasarea camerei.
+    const zoomed = b.zoom.scale > 1;
+    if (b.model.drawKind && this.drawInstruction.hidden !== zoomed) {
+      this.drawInstruction.hidden = zoomed;
+      this.drawShortcut.hidden = !zoomed;
+    }
+    const { cssW, cssH } = b.layout;
+    const phone = this.phoneLayout.matches;
+    const gap = Math.max(phone ? 54 : 64, cssW * DIE2_DX);
+    const p = zoomed
+      ? { x: (cssW - (this.die2El.hidden ? 0 : gap)) / 2, y: cssH * .43 }
+      : b.toScreen(DIE_POS.fx, DIE_POS.fy);
     this.dieEl.style.left = `${p.x}px`;
     this.dieEl.style.top = `${p.y}px`;
     this.dieBadge.style.left = `${p.x}px`;
     this.dieBadge.style.top = `${p.y}px`;
-    const p2 = b.toScreen(DIE_POS.fx + DIE2_DX, DIE_POS.fy);
+    const p2 = zoomed ? { x: p.x + gap, y: p.y } : b.toScreen(DIE_POS.fx + DIE2_DX, DIE_POS.fy);
     // Păstrăm două ținte tactile separate și pe telefoanele înguste.
-    const phone = this.phoneLayout.matches;
     this.die2El.style.left = `${phone ? Math.max(p.x + 54, p2.x) : p2.x}px`;
     if (phone) {
       const label = b.zoom.scale > 1 ? 'Revin 1×' : 'Zoom 2×';

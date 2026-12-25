@@ -9,6 +9,7 @@ import { storage } from './storage.js';
 import { sound } from './audio.js';
 import * as menus from './ui/menus.js';
 import { requestScreenWakeLock } from './ui/display.js';
+import { bindMobileInstall } from './ui/install.js';
 import { OnlineController } from './online/controller.js';
 
 const $ = (id) => document.getElementById(id);
@@ -259,6 +260,7 @@ const app = {
 /* ---------- pornire ---------- */
 
 async function boot() {
+  const showInstall = bindMobileInstall(window, $('btn-install'), $('install-help'));
   window.addEventListener('error', (e) => app.toast(`Eroare: ${e.message}`));
 
   window.addEventListener('unhandledrejection', ({ reason }) => {
@@ -339,6 +341,7 @@ async function boot() {
   }
 
   app.show('home');
+  showInstall?.();
 }
 
 boot().catch((e) => {
