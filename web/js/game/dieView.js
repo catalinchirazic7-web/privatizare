@@ -14,7 +14,8 @@ const DIE_PIPS = {
 const DIE_ANGLES = [null, [0, 0], [0, 90], [90, 0], [-90, 0], [0, -90], [0, 180]];
 
 export class DieView {
-  constructor(root, badge) {
+  constructor(root, badge, { faceOn = false } = {}) {
+    this.faceOn = faceOn;
     this.root = root;
     this.badge = badge;
     this.label = root.getAttribute('aria-label');
@@ -41,7 +42,9 @@ export class DieView {
   orientation(v, turns = 0) {
     const [x, y] = DIE_ANGLES[v];
     const spin = this.badge ? turns : -turns;
-    return `rotateX(-12deg) rotateY(-16deg) rotateY(${spin - y}deg) rotateX(${turns - x}deg)`;
+    // La stabilirea ordinii doar fața cu rezultatul trebuie să rămână vizibilă.
+    const tilt = this.faceOn ? '' : 'rotateX(-12deg) rotateY(-16deg) ';
+    return `${tilt}rotateY(${spin - y}deg) rotateX(${turns - x}deg)`;
   }
 
   setFace(v) {
@@ -51,19 +54,20 @@ export class DieView {
   }
 
   startRolling(value) {
-    if (this.rolling) return;
+    if (this.rolling) return !!this.spin;
     this.rolling = true;
     this.root.classList.remove('is-pop', 'is-flash');
     this.root.classList.add('is-rolling');
     this.root.setAttribute('aria-label', this.label);
     if (this.badge) this.badge.hidden = true;
-    if (this.root.closest('.effects-off') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (this.root.closest('.effects-off') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
     // Pentru oaspete, cubul continuă să se rotească până la răspunsul gazdei.
     this.spin = this.cube.animate?.([
       { transform: this.cube.style.transform },
       { transform: this.orientation(value ?? this.value, 360) },
     ], { duration: ROLL_ANIM_MS, easing: value ? 'cubic-bezier(.15,.55,.42,1)' : 'linear',
       iterations: value ? 1 : Infinity, fill: 'forwards' });
+    return !!this.spin;
   }
 
   cancelRoll() {

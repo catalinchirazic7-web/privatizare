@@ -11,7 +11,7 @@ export class OrderView {
   constructor(game, exit) {
     this.game = game;
     const die = el('div', { class: 'die', 'aria-label': 'Zar de start' }, el('div', { class: 'die-face' }));
-    this.die = new DieView(die);
+    this.die = new DieView(die, null, { faceOn: true });
     this.phase = el('span', { class: 'order-phase' });
     this.hint = el('p', { class: 'order-hint' });
     this.rows = el('ol', { class: 'order-seats' });
@@ -71,13 +71,15 @@ export class OrderView {
     this.serial = serial;
     const value = scores[last].at(-1);
     this.action.disabled = true;
+    this.rows.querySelector('.is-latest')?.classList.remove('is-latest');
+    this.phase.textContent = 'Aruncă';
+    this.name.textContent = this.name.title = g.game.players[last].name;
     this.caption.textContent = 'Se aruncă zarul…';
     sound.dice();
-    this.die.startRolling(value);
-    this.timer = setTimeout(() => {
-      this.die.stopRolling(value);
-      this.showTurn();
-    }, ROLL_ANIM_MS);
+    // Cu animațiile oprite, nu arătăm fața aruncării anterioare sub numele nou.
+    const spinning = this.die.startRolling(value);
+    this.die.root.classList.toggle('is-unrolled', !spinning);
+    this.timer = setTimeout(() => this.showTurn(), ROLL_ANIM_MS);
   }
 
   showTurn() {
@@ -91,13 +93,17 @@ export class OrderView {
     const current = players[selected];
     const done = !pending;
     this.root.classList.toggle('order-complete', done);
-    this.phase.textContent = done ? 'Începe partida' : tie ? 'Departajare' : 'La rând';
-    this.name.textContent = current.name;
-    this.name.title = current.name;
-    if (last != null) this.die.setFace(scores[last].at(-1));
+    // Rezultatul aparține celui care tocmai a aruncat, inclusiv la ultima
+    // departajare. Butonul și chenarul indică separat cine urmează.
+    const roller = last == null ? current : players[last];
+    this.phase.textContent = last == null ? 'La rând' : 'Ultima aruncare';
+    this.name.textContent = this.name.title = roller.name;
+    this.die.root.classList.toggle('is-unrolled', last == null);
+    if (last == null) this.die.root.setAttribute('aria-label', this.die.label);
+    else if (this.die.busy) this.die.stopRolling(scores[last].at(-1));
+    else this.die.setFace(scores[last].at(-1));
     if (done) {
       this.hint.textContent = `${lead.name} începe. Urmează prima mutare de la START.`;
-      this.die.setFace(scores[selected].at(-1));
     } else if (tie) {
       const first = order.indexOf(pending.seats[0]) + 1;
       this.hint.textContent = `Egalitate la ${scores[selected].at(-1)}. Doar jucătorii de pe locurile ${first}–${first + pending.seats.length - 1} aruncă din nou.`;
@@ -112,6 +118,7 @@ export class OrderView {
       const results = el('span', { class: 'order-values', 'aria-label': values.join(', ') });
       if (values.length > 3) results.append('…');
       for (const v of values.slice(-3)) results.append(el('b', { text: v }));
+      if (seat === last) results.lastElementChild.classList.add('is-latest');
       if (!values.length || (tie && pending.seats.includes(seat) && values.length === pending.round)) {
         results.append(el('i', { text: '–' }));
       }
@@ -124,8 +131,10 @@ export class OrderView {
       this.rows.append(row);
     });
     this.action.disabled = !this.canRoll();
-    this.caption.textContent = done ? 'Ordine stabilită' : current.isBot ? 'Aruncă robotul…'
-      : this.action.disabled ? 'Așteaptă aruncarea' : tie ? 'Aruncă din nou' : 'Aruncă zarul';
+    const prompt = tie ? 'aruncă din nou' : 'aruncă zarul';
+    this.caption.textContent = done ? `Începe ${lead.name}`
+      : this.action.disabled ? `Urmează ${current.name}`
+      : last == null ? 'Aruncă zarul' : `${current.name}, ${prompt}`;
     if (!this.action.disabled) this.action.focus({ preventScroll: true });
     if (g.isGuest) return;
     if (done) this.timer = setTimeout(() => g.finishOrder(), RESULT_MS);

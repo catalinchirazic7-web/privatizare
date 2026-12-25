@@ -103,6 +103,7 @@ export const TABLE_THEMES = Object.freeze({
   lawn: 'Gazon verde', winter: 'Iarnă cu ninsoare', autumn: 'Toamnă cu frunze',
 });   // al doilea tap mai rapid de atât pe un buton de anexă e ignorat
 const PLAYER_CARD_SHOW_MS = 8000;
+const CARD_REVEAL_MS = 850;  // întoarcerea cartonașului și apariția sumei
 const CARD_SHOW_MS = 2200;   // cât stă pe ecran cartonașul tras de un robot (apăsat = se închide imediat)
 const SKIP_SHOW_MS = 1100;   // cât stă vizibil bannerul „staționează” al unui robot, ca să-l vezi
 const RENT_POPUP_MS = 10000;
@@ -1091,10 +1092,18 @@ export class GameScreen {
     if (key === this.modalKey) return;
     this.sheetProperty = null;   // fișa se închide când apare un dialog de joc
     const tapToDismiss = d.type === 'CARD' && this.game.expansionBoard;
-    this.openModal(key, this.buildDialog(d), {
-      dismiss: tapToDismiss ? () => this.game.dismissCard() : null,
+    const node = this.buildDialog(d);
+    const confirm = d.type === 'CARD' ? node.querySelector('.actions button') : null;
+    this.openModal(key, node, {
+      dismiss: tapToDismiss ? () => { if (!confirm?.disabled) this.game.dismissCard(); } : null,
       delay: tapToDismiss && !this.game.currentPlayer?.isBot ? PLAYER_CARD_SHOW_MS : 0,
     });
+    // Al doilea tap pe teanc poate nimeri direct pe „Am înțeles”.
+    // Până se vede rezultatul, blocăm și butonul, și atingerea pe fundal.
+    if (confirm) {
+      confirm.disabled = true;
+      this.cardRevealTimer = setTimeout(() => { confirm.disabled = false; }, CARD_REVEAL_MS);
+    }
     if (d.type === 'CARD') sound.card();
     if (d.type === 'BUY') sound.coin();
     if (d.type === 'DEBT') sound.alert();
@@ -1257,12 +1266,18 @@ export class GameScreen {
     const outcomeCls = card.outcome === CardOutcome.GAIN ? 'outcome-gain' : card.outcome === CardOutcome.LOSS ? 'outcome-loss' : '';
     // cartonașul se întoarce (animația de la afișare); rezultatul și destinația stau SUB el, nu peste text
     const back = card.kind === 'LOTO' ? 'loto' : 'telex';
+    // Textul este disponibil și offline, chiar dacă fotografia nu a fost încă descărcată.
+    const face = el('div', { class: 'card-text-only', text: card.text });
     const visual = el('div', { class: `card-flip${art ? '' : ' printed'}` },
       el('div', { class: 'inner' },
         el('img', { class: 'card-back', alt: '', src: `img/deck_back_${back}.webp` }),
-        art ? el('img', { class: 'card-img', alt: card.text, src: art })
-          : el('div', { class: 'card-text-only', text: card.text }),
+        face,
       ));
+    if (art) {
+      const img = el('img', { class: 'card-img', alt: card.text });
+      img.onload = () => face.replaceWith(img);
+      img.src = art;
+    }
     const result = amountTxt ? el('p', { class: `card-result ${outcomeCls}`, text: amountTxt }) : null;
     const dest = card.destination ? el('p', { class: 'card-note', text: card.destination }) : null;
     // cartonașul robotului se închide la atingere: nu mai aștepți timpul afișării
@@ -1662,6 +1677,7 @@ export class GameScreen {
 
   openModal(key, node, { dismiss = null, delay = 0 } = {}) {
     if (this.modalKey === key) return;
+    clearTimeout(this.cardRevealTimer);
     clearTimeout(this.cardTimer);
     this.cardTimer = null;
     this.modalKey = key;
@@ -1685,6 +1701,7 @@ export class GameScreen {
       this.orderView.destroy();
     }
     this.orderView = null;
+    clearTimeout(this.cardRevealTimer);
     clearTimeout(this.cardTimer);
     this.cardTimer = null;
     this.modalRoot.onclick = null;

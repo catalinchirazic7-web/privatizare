@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
+import { OrderView } from '../js/game/orderView.js';
 import { drawStatus, newDraw, recordRoll } from '../js/core/turnOrder.js';
 import { buildCatalog } from '../js/core/model.js';
 import { OnlineController } from '../js/online/controller.js';
@@ -191,4 +192,42 @@ test('gazda se schimbă în timpul tragerii, locul ei devine robot și departaja
   assert.ok(b.game.finishOrder());
   assert.deepEqual(c.game.game.players.map(p => p.id), ['p1','p0','p2']);
   assert.ok(c.game.game.players[1].isBot);
+});
+
+test('zarul rămâne pe ultimul rezultat chiar dacă altcineva începe sau urmează să arunce', t => {
+  const previous = { document: globalThis.document, Node: globalThis.Node };
+  class Element {
+    style = { setProperty() {} };
+    classList = { toggle() {}, add: cls => { this.highlight = cls; } };
+    children = [];
+    setAttribute(key, value) { this[key] = value; }
+    append(child) { this.children.push(child); }
+    get lastElementChild() { return this.children.at(-1); }
+  }
+  globalThis.Node = Element;
+  globalThis.document = { createElement: () => new Element() };
+  t.after(() => Object.assign(globalThis, previous));
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const game = new Game(catalog);
+  game.startGame(seats, null, null, 1, 'new', false, false, setup);
+  const view = Object.assign(Object.create(OrderView.prototype), {
+    game, root: new Element(), phase: {}, name: {}, hint: {}, caption: {}, action: { focus() {} },
+    die: { root: new Element(), setFace(value) { this.value = value; }, stopRolling(value) { this.value = value; } },
+  });
+  // Leagă rezultatul de locul inițial al jucătorului, inclusiv după resortarea listei.
+  for (const [seat, value] of [[0,6],[1,4],[2,4],[3,1],[1,5],[2,5],[1,3],[2,2]]) {
+    assert.ok(game.rollForOrder(value));
+    for (const busy of [true, false]) { // oprirea zarului și restaurarea fără animație
+      view.rows = new Element();
+      view.die.busy = busy;
+      view.showTurn();
+      assert.equal(view.die.value, value);
+      assert.equal(view.name.textContent, seats[seat].name);
+      const marked = view.rows.children.flatMap(row => row.lastElementChild.children
+        .filter(cell => cell.highlight === 'is-latest').map(cell => [row.title, cell.textContent]));
+      assert.deepEqual(marked, [[seats[seat].name, value]]);
+    }
+  }
+  assert.equal(view.caption.textContent, 'Începe Om 0');
+  assert.equal(view.die.value, 2);
 });

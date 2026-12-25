@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Game } from '../js/game/game.js';
+import { GameScreen } from '../js/game/gameScreen.js';
+import { sound } from '../js/audio.js';
 import { SnapshotCodec } from '../js/online/protocol.js';
 import { loadRealCatalog } from './helpers.mjs';
 
@@ -66,4 +68,45 @@ test('reluarea păstrează tipurile roboților și ordinea cartonașelor rămase
     [false, false, false], [true, true, false], [true, false, true], [true, false, false],
   ]);
   assert.deepEqual(game.engine.telexDeck.snapshot(), initial.engine.telexDeck.snapshot());
+});
+
+test('TELEX clasic: confirmarea este blocată în timpul întoarcerii și tura așteaptă jucătorul', t => {
+  t.mock.method(sound, 'card', () => {});
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const effect of ['pay_bank', 'receive_bank']) {
+    const game = new Game(catalog);
+    game.startGame([seats[0], { ...seats[1], isBot: true }], 50000);
+    game.currentPlayer.position = catalog.board.findIndex(tile => tile.type === 'TELEX') - 1;
+    game.roll(1);
+    const deck = game.engine.telexDeck;
+    const i = deck.pile.findIndex(c => c.effects.length === 1 && c.effects[0].type === effect);
+    assert.ok(i >= 0);
+    deck.pile.unshift(deck.pile.splice(i, 1)[0]);
+    const amount = deck.pile[0].effects[0].amount;
+    const expected = 50000 + (effect === 'pay_bank' ? -amount : amount);
+    const button = { disabled: false };
+    const screen = Object.assign(Object.create(GameScreen.prototype), {
+      game, active: true, die: { busy: false }, pawnsBusy: false, board: { anims: new Map() },
+      modalRoot: { append() {} },
+      buildDialog: () => ({ querySelector: () => button }),
+    });
+    game.drawCard();
+    game.drawCard();
+    const card = screen.visibleDialog();
+    assert.equal(card.type, 'CARD');
+    assert.equal(card.card.kind, 'TELEX');
+    screen.renderDialog(card);
+    screen.pump();
+    t.mock.timers.tick(150);
+    assert.equal(button.disabled, true);
+    t.mock.timers.tick(10000);
+    assert.equal(button.disabled, false);
+    assert.equal(screen.visibleDialog().card, card.card);
+    assert.equal(game.currentPlayer.money, expected);
+    assert.equal(deck.discard.length, 1);
+    game.dismissCard();
+    assert.equal(game.currentPlayer.money, expected);
+    assert.equal(game.activeDialog, null);
+    screen.closeModal();
+  }
 });

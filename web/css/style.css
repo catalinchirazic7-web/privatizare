@@ -394,6 +394,7 @@ input { -webkit-user-select: text; user-select: text; }
 .modal .amount-pill { display: inline-block; background: var(--yellow); color: var(--dark); font-weight: 900; padding: 4px 12px; border-radius: 999px; }
 @keyframes pop-in { from { transform: scale(.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
+.draw-dialog .actions { justify-content: center; }
 .card-flip { perspective: 900px; width: min(72vw, 300px); margin: 0 auto; }
 .card-flip.printed { width: min(100%, 520px); }
 .card-flip .inner { position: relative; transform-style: preserve-3d; animation: flip .43s cubic-bezier(.27,.56,.27,1) both; }
@@ -833,6 +834,14 @@ input { -webkit-user-select: text; user-select: text; }
 .order-current { max-width:100%; margin-top:3px; font-size:clamp(18px,3.8vh,26px); }
 .order-roll { color:#ffdf9a; display:grid; justify-items:center; width:95%; padding-top:clamp(16px,3.4vh,30px); outline-offset:3px; }
 .order-roll:disabled { opacity:1; cursor:default; }
+.order-caption { padding:3px 6px; line-height:1.13; overflow-wrap:anywhere; }
+.order-die-holder .is-unrolled .die-cube { visibility:hidden; }
+.order-die-holder .is-unrolled::after {
+  content:"?"; position:absolute; inset:0; display:grid; place-items:center;
+  border-radius:12%; font:900 calc(var(--side) * .7)/1 Georgia,serif;
+  color:#64503a; background:linear-gradient(140deg,#fffef9,#f8f2de 66%,#ddd1ad);
+  box-shadow:inset 0 -3px 1px #8f734c7d;
+}
 .order-die-holder {
   --side:clamp(43px,11vh,80px);
   width:var(--side); height:var(--side); position:relative; margin-bottom:clamp(22px,5vh,42px);
@@ -873,7 +882,10 @@ input { -webkit-user-select: text; user-select: text; }
 .order-values b { background:#fff6dd; color:#1e2526; box-shadow:inset 0 -2px #cbb482; }
 .order-values b:not(:last-child) { background:#344441; color:#d2dedc; box-shadow:none; font-size:14px; }
 .order-rank { font:700 1.15em Georgia,serif; color:var(--gold); }
-.order-complete li:first-child .order-values b:last-child { background:var(--gold); }
+.order-values b.is-latest {
+  background:var(--gold); color:#271909; font-size:calc(var(--size) * .63);
+  box-shadow:inset 0 -2px #c38939, 0 0 10px #ffc35030;
+}
 .order-complete .order-cta { position:relative; }
 .order-complete .order-cta::after {
   content:""; position:absolute; inset:auto 8% 0; height:2px; background:var(--gold); transform-origin:left;
