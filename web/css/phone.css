@@ -20,6 +20,19 @@ body:has(#modal-root:not([hidden])) #sound-fab { visibility: hidden; }
 .modal .btn { font-size: 13px; min-height: 36px; }
 .modal .actions { gap: 6px; margin-top: 8px; }
 
+/* Rămâne loc pentru zar și patru locuri când bara browserului e vizibilă. */
+@media (max-height: 310px) {
+  .modal.order-panel { --pad: 8px; }
+  .order-panel h2 { font-size: 19px; }
+  .order-exit { padding: 5px 0; }
+  .order-panel .order-hint { margin: 0 0 5px; }
+  .order-stage { padding-block: 7px 10px; }
+  .order-roll { padding-top: 8px; }
+  .order-die-holder { margin-bottom: 12px; }
+  .order-seats { gap: 4px; }
+  .order-seats li { min-height: 32px; padding-block: 2px; }
+}
+
 /* Ecranul de joc: coloanele comenzilor nu se suprapun peste traseu. */
 #scr-game {
   --bar: 38px;

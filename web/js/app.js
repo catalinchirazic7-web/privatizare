@@ -8,6 +8,7 @@ import { rollBotDie } from './core/dice.js';
 import { storage } from './storage.js';
 import { sound } from './audio.js';
 import * as menus from './ui/menus.js';
+import { requestScreenWakeLock } from './ui/display.js';
 import { OnlineController } from './online/controller.js';
 
 const $ = (id) => document.getElementById(id);
@@ -215,31 +216,28 @@ const app = {
     this.releaseWakeLock();
   },
 
-  /* ---------- ecran complet și orientare ---------- */
+  /* ---------- orientare și menținerea ecranului aprins ---------- */
 
-  /** Pe Android Chrome: ecran complet și orizontal. iOS nu permite; acolo se afișează indicația de rotire. */
   requestLandscape() {
-    try {
-      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
-      }
-    } catch {
-      /* fără ecran complet */
-    }
+    // Rămânem în fereastra curentă. Intrarea în ecran complet afișează
+    // un mesaj al browserului pe care jocul nu îl poate închide.
     try {
       screen.orientation?.lock?.('landscape').catch(() => {});
     } catch {
-      /* blocarea orientării nu e permisă */
+      /* rămâne indicația de rotire manuală */
     }
-    try {
-      navigator.wakeLock?.request?.('screen').then((l) => (this.wakeLock = l)).catch(() => {});
-    } catch {
-      /* fără wake lock */
-    }
+    if (this.wakeLock) return;
+    const request = requestScreenWakeLock(navigator);
+    this.wakeLock = request;
+    request.then((lock) => {
+      const clear = () => { if (this.wakeLock === request) this.wakeLock = null; };
+      if (!lock || lock.released) clear();
+      else lock.addEventListener('release', clear, { once: true });
+    });
   },
 
   releaseWakeLock() {
-    this.wakeLock?.release?.().catch?.(() => {});
+    this.wakeLock?.then((lock) => lock?.release()).catch(() => {});
     this.wakeLock = null;
   },
 

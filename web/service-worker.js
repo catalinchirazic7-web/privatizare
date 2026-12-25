@@ -4,7 +4,7 @@
 // - videourile și Firebase nu se cache-uiesc (sunt mari sau sunt live).
 // La o schimbare de cod, mărește VERSION.
 
-const VERSION = 'privatizare-web-v1.21-titluri-telefon';
+const VERSION = 'privatizare-web-v1.21-telefon-ecran';
 
 // Titlurile scanate sunt folosite la fiecare ofertă, inclusiv în partidele offline.
 const TITLE_CARDS = [
@@ -76,6 +76,7 @@ const SHELL = [
   './js/online/events.js',
   './js/online/protocol.js',
   './js/ui/dom.js',
+  './js/ui/display.js',
   './js/ui/menus.js',
   './data/board.json',
   './data/board_new.json',
