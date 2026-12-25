@@ -10,8 +10,14 @@ import { TILE, pieceFields, boardLayoutFor } from '../core/model.js';
 import { estateValue, estateTax, netWorth, rankPlayers, nextAnnex } from '../core/actions.js';
 import { botFiscalAction, botLoanAmount, botLiquidationSales, botPrepayAmount, ANNEX_KEEP, safetyBuffer } from '../core/botAI.js';
 import { catalinDecideBuy, catalinDice } from '../core/catalinAI.js';
-import { rollBotDie, isLowRoll } from '../core/dice.js';
+import { drawStatus, newDraw, recordRoll } from '../core/turnOrder.js';
+import { rollBotDie, rollDie, isLowRoll } from '../core/dice.js';
 import { EV } from '../online/protocol.js';
+
+function drawIndex(draw) {
+  const { pending, order } = drawStatus(draw);
+  return pending?.next ?? order[0];
+}
 
 export class Game {
   /**
@@ -33,6 +39,7 @@ export class Game {
 
     this.game = null;            // { turn, players, bankMoney, history }
     this.currentIndex = 0;
+    this.orderDraw = null;
     this.lastDice = [];
     this.rollNonce = 0;
     this.diceCount = 1;       // 1 sau 2 zaruri
@@ -159,6 +166,7 @@ export class Game {
     const g = this.game;
     if (!g) return null;
     const actions = this.catalog.actions;
+    if (this.orderDraw) return { type: 'ORDER' };
     if (g.houseTax) {
       const h = g.houseTax;
       return h.percent ? { type: 'HOUSE_RESULT', ...h }
@@ -289,6 +297,7 @@ export class Game {
     return {
       state: { ...g, stats: g.stats ?? {} },
       currentIndex: this.currentIndex,
+      ...(this.orderDraw && { orderDraw: this.orderDraw }),
       diceCount: this.diceCount,
       easyMode: this.easyMode,
       rerolled: this.rerolled,
@@ -349,7 +358,11 @@ export class Game {
       });
       this.game = { ...this.game, players };
     }
-    this.currentIndex = s.currentIndex;
+    this.orderDraw = s.orderDraw ?? null;
+    // Doar restore() reia cronometrul local. O cameră online nu îl moștenește.
+    this.orderTimeMs = null;
+    this.deadlineMs = null;
+    this.currentIndex = this.orderDraw ? drawIndex(this.orderDraw) : s.currentIndex;
     this.diceCount = s.diceCount === 2 ? 2 : 1;   // salvările vechi au un singur zar
     this.easyMode = !!s.easyMode;                 // salvările vechi nu au mod ușor
     this.rerolled = !!s.rerolled;
@@ -378,7 +391,7 @@ export class Game {
 
   timeUp() {
     const g = this.game;
-    if (!g || this.winnerName !== null) return;
+    if (!g || this.orderDraw || this.winnerName !== null) return;
     const ranked = rankPlayers(g.players, this.catalog.actions);
     this.finalRanking = ranked.map((p) => `${p.name}: ${netWorth(p, this.catalog.actions)} ECU`);
     this.winnerName = ranked[0].name;
@@ -390,10 +403,12 @@ export class Game {
   restore(s, leftMs) {
     this.lastSetup = null;   // setările inițiale ale unei partide reluate nu sunt salvate
     this.applySnapshot(s);
-    this.deadlineMs = leftMs == null ? null : Date.now() + leftMs;
+    this.orderTimeMs = this.orderDraw ? leftMs : null;
+    this.deadlineMs = this.orderDraw || leftMs == null ? null : Date.now() + leftMs;
   }
 
   timeLeftMs() {
+    if (this.orderDraw) return this.orderTimeMs;
     return this.deadlineMs == null ? null : Math.max(0, this.deadlineMs - Date.now());
   }
 
@@ -401,8 +416,9 @@ export class Game {
    * @param {{id?: string, name: string, colorKey: string, piece?: string, isBot?: boolean}[]} setup
    * @param {number|null} moneyPerPlayer  null = împărțire egală a tirajului
    * @param {number|null} timeLimitMinutes
+   * @param {{drawOrder?: boolean}} [options] Trage la sorți înainte de prima tură.
    */
-  startGame(setup, moneyPerPlayer = null, timeLimitMinutes = null, diceCount = 1, boardLayout = 'new', rapidMode = false, marketEnabled = true) {
+  startGame(setup, moneyPerPlayer = null, timeLimitMinutes = null, diceCount = 1, boardLayout = 'new', rapidMode = false, marketEnabled = true, { drawOrder = false } = {}) {
     if (diceCount !== 1 && diceCount !== 2) throw new Error('Un zar sau două');
     boardLayout = boardLayoutFor(boardLayout);
     // pentru „Revanșă”: aceiași jucători, culori și opțiuni
@@ -410,7 +426,10 @@ export class Game {
     this.diceCount = diceCount;
     this.rapidMode = !!rapidMode;
     this.selectBoard(boardLayout, marketEnabled);
-    this.deadlineMs = timeLimitMinutes ? Date.now() + timeLimitMinutes * 60_000 : null;
+    const duration = timeLimitMinutes ? timeLimitMinutes * 60_000 : null;
+    this.orderDraw = drawOrder ? newDraw(setup.length) : null;
+    this.orderTimeMs = drawOrder ? duration : null;
+    this.deadlineMs = !drawOrder && duration ? Date.now() + duration : null;
     this.finalRanking = [];
     if (!(setup.length >= 2 && setup.length <= 4)) throw new Error('Între 2 și 4 jucători');
     if (new Set(setup.map((s) => s.colorKey)).size !== setup.length) throw new Error('Culori duplicate');
@@ -453,6 +472,39 @@ export class Game {
     this.debtAcknowledged = null;
     this.beginTurnIfSkipping();
     this.emit();
+  }
+
+  /** Un singur zar uniform, inclusiv pentru roboți și în modul cu două zaruri.
+   * Oaspetele cere aruncarea. Numai gazda generează și publică rezultatul. */
+  rollForOrder(value) {
+    if (!this.orderDraw || this.isOver) return false;
+    const { pending, serial } = drawStatus(this.orderDraw);
+    if (!pending || pending.next !== this.currentIndex) return false;
+    if (this.isGuest) {
+      if (this.currentPlayer.id !== this.myPlayerId) return false;
+      return this.guestSend(id => ({ t: EV.ORDER, playerId: id, serial }));
+    }
+    const draw = recordRoll(this.orderDraw, this.currentIndex, value ?? rollDie(this.rng));
+    if (!draw) return false;
+    this.orderDraw = draw;
+    this.currentIndex = drawIndex(draw);
+    this.emit();
+    return true;
+  }
+
+  finishOrder() {
+    if (!this.orderDraw || this.isGuest || this.isOver) return false;
+    const { order, pending } = drawStatus(this.orderDraw);
+    if (pending) return false;
+    const players = order.map(i => this.game.players[i]);
+    const results = order.map(i => `${this.game.players[i].name} (${this.orderDraw.scores[i].join(' → ')})`);
+    this.game = { ...this.game, players, history: [...this.game.history, `Ordinea de joc: ${results.join(' · ')}.`] };
+    this.currentIndex = 0;
+    this.orderDraw = null;
+    this.deadlineMs = this.orderTimeMs == null ? null : Date.now() + this.orderTimeMs;
+    this.orderTimeMs = null;
+    this.emit();
+    return true;
   }
 
   /* ---------- confirmări ---------- */
@@ -504,6 +556,7 @@ export class Game {
 
   /** Aruncă zarul și mută pionul. Blocat cât timp există un dialog activ. */
   roll(die) {
+    if (this.orderDraw) return;
     // un zar (număr) sau două (listă); valoarea e totalul, ca în aplicația Android, iar zarurile vin în plus
     const dice = Array.isArray(die) ? die : [die];
     if (this.guestSend((id) => ({ t: EV.ROLL, playerId: id, value: dice.reduce((a, b) => a + b, 0), dice: dice.length === 2 ? dice : null }))) return;
@@ -851,6 +904,7 @@ export class Game {
     const p = this.currentPlayer;
     if (!p || !p.isBot) return false;
     switch (d?.type) {
+      case 'ORDER': return this.rollForOrder();
       case 'HANDOVER': this.acknowledgeHandover(); break;
       case 'LIQUIDATION_HANDOVER': this.acknowledgeLiquidation(); break;
       case 'DEBT': return false;   // datornicul e om: lichidează el
@@ -908,6 +962,7 @@ export class Game {
   /** True dacă un robot trebuie să acționeze acum (pentru orchestrator). */
   get hasBotAction() {
     if (this.isGuest || this.winnerName !== null) return false;
+    if (this.orderDraw && !drawStatus(this.orderDraw).pending) return false;
     if (this.debtorBot(this.activeDialog)) return true;
     return !!this.currentPlayer?.isBot;
   }
@@ -919,7 +974,7 @@ export class Game {
 
   abandon(playerId) {
     const game = this.game;
-    if (!game || this.isOnline || this.isOver) return false;
+    if (!game || this.isOnline || this.isOver || this.orderDraw) return false;
     const leaving = game.players.find((player) => player.id === playerId && !player.isBot);
     if (!leaving) return false;
     const players = game.players.filter((player) => player.id !== playerId);

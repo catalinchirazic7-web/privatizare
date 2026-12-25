@@ -1,6 +1,7 @@
 // Execută o intenție primită exact ca apăsarea butonului corespunzător. Port din MultiplayerBridge/ActionDispatcher.kt.
 // Respinge evenimentele care nu corespund stării curente.
 
+import { drawStatus } from '../core/turnOrder.js';
 import { EV } from './protocol.js';
 
 /**
@@ -12,6 +13,13 @@ import { EV } from './protocol.js';
 export function applyEvent(vm, event, dieFor = (e) => e.value) {
   const dialog = vm.activeDialog;
   const current = vm.currentPlayer;
+
+  if (vm.orderDraw) {
+    const { pending, serial } = drawStatus(vm.orderDraw);
+    if (event.t !== EV.ORDER || !pending || event.serial !== serial ||
+        event.playerId !== current?.id || current.isBot) return false;
+    return vm.rollForOrder(dieFor(event));
+  }
 
   // Datornicul lichidează chiar dacă nu e la rând (ex. contribuție TELEX primită de la el).
   if (event.t === EV.LOAN || event.t === EV.PREPAY) {

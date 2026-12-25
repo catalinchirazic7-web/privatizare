@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
 import { OnlineController } from '../js/online/controller.js';
 import { RoomRole, SnapshotCodec } from '../js/online/protocol.js';
-import { MemoryDb, MemoryBackend } from './memoryBackend.mjs';
+import { MemoryDb, MemoryBackend, drawInSeatOrder } from './memoryBackend.mjs';
 import { loadRealCatalog } from './helpers.mjs';
 
 const catalog = loadRealCatalog();
@@ -25,6 +25,7 @@ async function setup() {
 test('host handoff preserves the seat and enables the successor to run its bot', async () => {
   const { db, host, guest } = await setup();
   host.startMatch();
+  drawInSeatOrder(host);
   const stale = db.room(code).state;
   host.unsubGame();
   host.game.roll(1);
@@ -59,6 +60,7 @@ test('host handoff preserves the seat and enables the successor to run its bot',
 test('guest leave converts the playing seat and the last human closes the room', async () => {
   const { db, host, guest } = await setup();
   host.startMatch();
+  drawInSeatOrder(host);
   const seat = SnapshotCodec.decode(db.room(code).state).state.players[1];
   await guest.leave();
   assert.equal(host.info.players[1].role, RoomRole.BOT);
@@ -87,6 +89,7 @@ test('a promoted guest already leaving passes the committed state to the next gu
   const otherGuest = client();
   await otherGuest.joinRoom(code, 'Dana', 'GALBEN');
   host.startMatch();
+  drawInSeatOrder(host);
   host.game.roll(1);
   host.game.acceptOffer();
 
@@ -120,6 +123,7 @@ test('a guest can reclaim a released lobby color and seat', async () => {
 test('the new host finishes a TELEX move that was awaiting confirmation', async () => {
   const { host, guest } = await setup();
   host.startMatch();
+  drawInSeatOrder(host);
   const game = host.game;
   const tile = catalog.board.findIndex((space) => space.type === 'TELEX');
   game.currentPlayer.position = tile;

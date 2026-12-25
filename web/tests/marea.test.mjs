@@ -9,7 +9,7 @@ import { GameScreen } from '../js/game/gameScreen.js';
 import { SnapshotCodec } from '../js/online/protocol.js';
 import { readData } from './helpers.mjs';
 import { OnlineController } from '../js/online/controller.js';
-import { MemoryBackend, MemoryDb } from './memoryBackend.mjs';
+import { MemoryBackend, MemoryDb, drawInSeatOrder } from './memoryBackend.mjs';
 
 const seats = [{ name: 'Ana', colorKey: 'ROSU' }, { name: 'Dan', colorKey: 'ALBASTRU' }];
 function createGame() {
@@ -165,6 +165,7 @@ test('online: camerele Marea și clasice sunt separate și noua gazdă păstreaz
   await classic.createRoom('Maria', 'ROSU');
   await guest.joinRoom('ABCD', 'Dan', 'ALBASTRU');
   await host.startMatch();
+  drawInSeatOrder(host);
   assert.equal(hostGame.boardLayout, 'marea');
   assert.equal(guestGame.boardLayout, 'marea');
   hostGame.currentPlayer.position = 13;

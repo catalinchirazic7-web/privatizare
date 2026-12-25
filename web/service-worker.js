@@ -4,7 +4,7 @@
 // - videourile și Firebase nu se cache-uiesc (sunt mari sau sunt live).
 // La o schimbare de cod, mărește VERSION.
 
-const VERSION = 'privatizare-web-v1.21';
+const VERSION = 'privatizare-web-v1.21-ordine';
 
 const SHELL = [
   './',
@@ -28,6 +28,9 @@ const SHELL = [
   './js/core/matchSummary.js',
   './js/core/rules.js',
   './js/core/turnEngine.js',
+  './js/core/turnOrder.js',
+  './js/game/orderView.js',
+  './js/game/dieView.js',
   './js/game/board.js',
   './js/game/tileFrames.js',
   './js/game/tableSurface.js',

@@ -4,6 +4,8 @@
 import { active, effectiveRent, installmentRate, luxuryThreshold, opponents, rentTaxRate } from '../core/fiscal.js';
 import { loanCosts } from '../core/loans.js';
 import { weatherLayer } from './tableSurface.js';
+import { OrderView } from './orderView.js';
+import { DieView, ROLL_ANIM_MS } from './dieView.js';
 import { BoardView } from './board.js';
 import { sound } from '../audio.js';
 import { storage } from '../storage.js';
@@ -90,14 +92,6 @@ function factoryCard(prop, annex) {
 }
 
 const DECISION_DIALOGS = ['FORECLOSURE', 'HOUSE_CHOICE', 'HOUSE_RESULT', 'BUY', 'BANK_FEE', 'RENT', 'DEBT', 'LIQUIDATION_HANDOVER', 'HANDOVER'];
-const DIE_PIPS = {
-  1: [4],
-  2: [0, 8],
-  3: [0, 4, 8],
-  4: [0, 2, 6, 8],
-  5: [0, 2, 4, 6, 8],
-  6: [0, 2, 3, 5, 6, 8],
-};
 const DIE_POS = { fx: 0.63, fy: 0.34 };   // zarul stă în zona liberă din centrul tablei
 const DIE2_DX = 0.075;                     // al doilea zar (mod cu două zaruri), lângă primul
 const BOT_DELAY_MS = 320;
@@ -115,91 +109,7 @@ const RENT_POPUP_MS = 10000;
 const END_DELAY_MS = 320;
 const DEVELOPED_PROPERTY_DELAY_MS = 100;
 const END_DELAY_SKIP_MS = 1450;
-const ROLL_ANIM_MS = 420;
 const REROLL_WINDOW_MS = 2000;   // în modul ușor: cât stă zarul la dispoziția omului ca să-l rearunce
-
-// Unghiurile fețelor cubului. Perechile opuse însumează 7.
-const DIE_ANGLES = [null, [0, 0], [0, 90], [90, 0], [-90, 0], [0, -90], [0, 180]];
-
-class DieView {
-  constructor(root, badge) {
-    this.root = root;
-    this.badge = badge;
-    this.label = root.getAttribute('aria-label');
-    this.cube = el('div', { class: 'die-cube', 'aria-hidden': 'true' });
-    for (let value = 1; value <= 6; value++) {
-      const [x, y] = DIE_ANGLES[value];
-      const face = value === 1 ? root.querySelector('.die-face') : el('div', { class: 'die-face' });
-      face.style.transform = `rotateX(${x}deg) rotateY(${y}deg) translateZ(calc(var(--die-size) / 2))`;
-      for (let i = 0; i < 9; i++) {
-        face.append(el('span', { class: DIE_PIPS[value].includes(i) ? 'pip on' : 'pip' }));
-      }
-      this.cube.append(face);
-    }
-    root.append(this.cube);
-    this.rolling = false;
-    this.hideBadge = null;
-    this.setFace(1);
-  }
-
-  get busy() {
-    return this.rolling;
-  }
-
-  orientation(v, turns = 0) {
-    const [x, y] = DIE_ANGLES[v];
-    const spin = this.badge ? turns : -turns;
-    return `rotateX(-12deg) rotateY(-16deg) rotateY(${spin - y}deg) rotateX(${turns - x}deg)`;
-  }
-
-  setFace(v) {
-    this.value = v;
-    this.cube.style.transform = this.orientation(v);
-    this.root.setAttribute('aria-label', `${this.label} · ${v}`);
-  }
-
-  startRolling(value) {
-    if (this.rolling) return;
-    this.rolling = true;
-    this.root.classList.remove('is-pop', 'is-flash');
-    this.root.classList.add('is-rolling');
-    this.root.setAttribute('aria-label', this.label);
-    if (this.badge) this.badge.hidden = true;
-    if (this.root.closest('.effects-off') || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    // Pentru oaspete, cubul continuă să se rotească până la răspunsul gazdei.
-    this.spin = this.cube.animate?.([
-      { transform: this.cube.style.transform },
-      { transform: this.orientation(value ?? this.value, 360) },
-    ], { duration: ROLL_ANIM_MS, easing: value ? 'cubic-bezier(.15,.55,.42,1)' : 'linear',
-      iterations: value ? 1 : Infinity, fill: 'forwards' });
-  }
-
-  cancelRoll() {
-    this.spin?.cancel();
-    this.spin = null;
-    this.rolling = false;
-    this.root.classList.remove('is-rolling');
-  }
-
-  /** @param {string|null} badgeText  ce scrie insigna; null = zarul nu are insignă (al doilea zar) */
-  stopRolling(value, badgeText = String(value)) {
-    this.cancelRoll();
-    this.setFace(value);
-    clearTimeout(this.flashTimer);
-    this.root.classList.add('is-pop', 'is-flash');
-    this.flashTimer = setTimeout(() => this.root.classList.remove('is-flash'), 320);
-    if (!this.badge || badgeText == null) return;
-    this.badge.textContent = badgeText;
-    this.badge.hidden = false;
-    clearTimeout(this.hideBadge);
-    this.hideBadge = setTimeout(() => (this.badge.hidden = true), 2000);
-  }
-
-  setReady(ready, enabled) {
-    this.root.classList.toggle('is-ready', ready && enabled);
-    this.root.classList.toggle('is-disabled', !enabled);
-  }
-}
 
 export class GameScreen {
   /**
@@ -492,6 +402,7 @@ export class GameScreen {
   visibleDialog() {
     const g = this.game;
     const d = g.activeDialog;
+    if (d?.type === 'ORDER') return d;
     if (!d || this.pawnsBusy) return null;
     // o mutare care nu s-a afișat încă (pionul pornește abia acum) nu arată dialogul înainte de sosire
     const moving = g.game.players.some((p) => {
@@ -552,7 +463,7 @@ export class GameScreen {
     const holding = !!this.rollHold;   // zarul stă la dispoziția omului (al lui sau al robotului ușor)
     const busyDie = this.pawnsBusy || !!dialog || !!g.winnerName || g.turnAwaitingEnd || (!!current?.isBot && !holding) || (!myTurn && !holding) || this.die.busy;
     this.die.setReady(!busyDie, !busyDie);
-    this.die2El.hidden = g.diceCount !== 2;
+    this.die2El.hidden = !!g.orderDraw || g.diceCount !== 2;
     this.die2.setReady(!busyDie, !busyDie);
     if (g.rollNonce !== this.lastShownNonce) {
       this.lastShownNonce = g.rollNonce;
@@ -860,7 +771,7 @@ export class GameScreen {
 
   onDieTap() {
     const g = this.game;
-    if (this.die.busy || this.pawnsBusy) return;
+    if (g.orderDraw || this.die.busy || this.pawnsBusy) return;
     if (this.rollHold) { this.rerollHeld(); return; }   // zarul stă la dispoziție: îl rearuncă
     if (!this.dieEnabled()) return;
     sound.unlock();
@@ -1160,6 +1071,16 @@ export class GameScreen {
   /* ---------- dialoguri ---------- */
 
   renderDialog(d) {
+    if (d?.type === 'ORDER') {
+      if (!this.orderView) {
+        this.orderView = new OrderView(this.game, () => this.exitToMenu());
+        this.root.inert = true;
+        this.openModal('dlg:ORDER', this.orderView.root);
+      }
+      this.orderView.update();
+      return;
+    }
+    if (this.orderView) this.closeModal();
     // Tragerea din pachet nu are fereastră: pachetul pulsează pe tablă și se atinge direct.
     // Un modal gol ar acoperi tabla cu fundalul întunecat și ar bloca atingerea pachetului.
     if (!d || (d.type === 'DRAW' && !this.game.manualBankDraw)) {
@@ -1759,6 +1680,11 @@ export class GameScreen {
   }
 
   closeModal() {
+    if (this.orderView) {
+      this.root.inert = false;
+      this.orderView.destroy();
+    }
+    this.orderView = null;
     clearTimeout(this.cardTimer);
     this.cardTimer = null;
     this.modalRoot.onclick = null;
@@ -1856,7 +1782,7 @@ export class GameScreen {
 
   /** Programează roboții și încheierea automată a turei. Cheile includ versiunea stării. */
   pump() {
-    if (!this.active) return;
+    if (!this.active || this.game.orderDraw) return;
     const g = this.game;
     const p = g.currentPlayer;
     const landedId = p && g.turnAwaitingEnd && !g.activeDialog && !g.skipBanner ? g.landedPropertyId(p.id) : null;

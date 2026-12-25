@@ -8,7 +8,7 @@ import { linksToPortfolio, marketCards, startAdjustment } from '../js/core/marke
 import { calculateRent, componentSaleValue } from '../js/core/actions.js';
 import { OnlineController } from '../js/online/controller.js';
 import { SnapshotCodec } from '../js/online/protocol.js';
-import { MemoryDb, MemoryBackend } from './memoryBackend.mjs';
+import { MemoryDb, MemoryBackend, drawInSeatOrder } from './memoryBackend.mjs';
 import { readData } from './helpers.mjs';
 
 const catalog = buildCatalog(...['board','actions','cards','board_new','marea','national'].map(k => readData(k+'.json')));
@@ -124,6 +124,7 @@ test('Oaspetele primește rata, prețurile și aceeași notificare ca gazda', as
   await host.createRoom('Ana','ROSU','national');
   await guest.joinRoom('WXYZ','Dan','ALBASTRU');
   await host.startMatch();
+  drawInSeatOrder(host);
   host.game.currentPlayer.position = host.game.catalog.board.length-1;
   host.game.roll(1);
   await new Promise(resolve => setImmediate(resolve));
@@ -140,6 +141,7 @@ test('Achiziția rapidă a oaspetelui aplică aceeași rată tuturor anexelor ș
   await host.createRoom('Ana','ROSU','nationalRapid');
   await guest.joinRoom('WXYZ','Dan','ALBASTRU');
   await host.startMatch();
+  drawInSeatOrder(host);
   const h = host.game;
   h.currentIndex = 1;
   const id = 'national_33';
@@ -250,6 +252,7 @@ test('Din meniul general, oaspetele intră la masa nationalRapid fără piață 
   await host.createRoom('Ana','ROSU','nationalRapid');
   await guest.joinRoom('WXYZ','Dan','ALBASTRU');
   await host.startMatch();
+  drawInSeatOrder(host);
   const g = host.game;
   assert.equal(guest.game.boardLayout, 'national');
   assert.ok(!guest.game.game.market);

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
 import { OnlineController } from '../js/online/controller.js';
 import { EV, RoomStage } from '../js/online/protocol.js';
-import { MemoryDb, MemoryBackend } from './memoryBackend.mjs';
+import { MemoryDb, MemoryBackend, drawInSeatOrder } from './memoryBackend.mjs';
 import { loadRealCatalog } from './helpers.mjs';
 
 const cat = loadRealCatalog();
@@ -33,6 +33,7 @@ test('creare, intrare cu culoare luată, pornire și stare publicată', async ()
   assert.equal(guest.isHost, false);
 
   host.startMatch();
+  drawInSeatOrder(host);
   assert.equal(host.inGame, true);
   assert.equal(hostGame.isOnline, true);
   assert.equal(hostGame.isGuest, false);
@@ -50,6 +51,7 @@ test('oaspetele nu poate juca la rândul gazdei; gazda rulează roboții și zar
   await host.createRoom('Ana', 'ROSU');
   await guest.joinRoom('ABCD', 'Bogdan', 'ALBASTRU');
   host.startMatch();
+  drawInSeatOrder(host);
 
   // Oaspetele încearcă să arunce zarul când e rândul gazdei: gazda respinge intenția
   guestGame.roll(6);
@@ -69,6 +71,7 @@ test('oaspetele aruncă la rândul lui: gazda folosește zarul propriu', async (
   await host.createRoom('Ana', 'ROSU');
   await guest.joinRoom('ABCD', 'Bogdan', 'ALBASTRU');
   host.startMatch();
+  drawInSeatOrder(host);
 
   hostGame.roll(1);            // gazda pe CONTINENTAL -> oferta de cumpărare
   assert.equal(hostGame.activeDialog.type, 'BUY');
@@ -93,6 +96,7 @@ test('ieșirea din cameră curăță ascultătorii', async () => {
   await host.createRoom('Ana', 'ROSU');
   await guest.joinRoom('ABCD', 'Bogdan', 'ALBASTRU');
   host.startMatch();
+  drawInSeatOrder(host);
   guest.leave();
   assert.equal(guest.code, null);
   assert.equal(guestGame.isOnline, false);
@@ -115,6 +119,7 @@ test('gazda pornește cu roboți: robotul joacă singur pe gazdă', async () => 
   await host.backend.addBot('ABCD');
   assert.equal(RoomStage.LOBBY, 'LOBBY');
   host.startMatch();
+  drawInSeatOrder(host);
   assert.equal(hostGame.game.players[1].isBot, true);
   assert.equal(hostGame.hasBotAction, false, 'e rândul gazdei');
   hostGame.endTurn();    // nu e turn încheiat: fără efect

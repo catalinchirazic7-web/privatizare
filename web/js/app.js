@@ -151,7 +151,7 @@ const app = {
   startLocal(setup, money, time, diceCount = 1, boardLayout = 'new', rapidMode = false) {
     sound.unlock();
     this.requestLandscape();
-    this.game.startGame(setup, money, time, diceCount, boardLayout, rapidMode, localStorage.getItem('privatizare.personalMarket') !== 'off');
+    this.game.startGame(setup, money, time, diceCount, boardLayout, rapidMode, localStorage.getItem('privatizare.personalMarket') !== 'off', { drawOrder: true });
     this.gameScreen.board.resetPawns();   // joc nou: pionii pornesc instant de la start
     this.enterGame(false, true);
   },
@@ -275,7 +275,7 @@ async function boot() {
     game: app.game,
     onExit: () => app.exitGame(),
     onRematch: (s) => {
-      app.game.startGame(s.setup, s.moneyPerPlayer, s.timeLimitMinutes, s.diceCount, s.boardLayout, s.rapidMode, s.marketEnabled);
+      app.game.startGame(s.setup, s.moneyPerPlayer, s.timeLimitMinutes, s.diceCount, s.boardLayout, s.rapidMode, s.marketEnabled, { drawOrder: true });
       app.gameScreen.board.resetPawns();
       app.enterGame(false, true);
     },

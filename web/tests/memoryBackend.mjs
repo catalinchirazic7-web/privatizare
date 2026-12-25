@@ -156,3 +156,10 @@ export class MemoryBackend {
     return off;
   }
 }
+
+// Pentru scenariile care pornesc de la prima mutare a gazdei, rezolvăm
+// tragerea prin motor, cu rezultate distincte în ordinea locurilor.
+export function drawInSeatOrder(host) {
+  host.game.game.players.forEach((_, i) => host.game.rollForOrder(6 - i));
+  if (!host.game.finishOrder()) throw new Error('Nu s-a stabilit ordinea de joc');
+}

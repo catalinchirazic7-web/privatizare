@@ -6,7 +6,7 @@ import { buildCatalog,TILE } from '../js/core/model.js';
 import { SnapshotCodec,EV } from '../js/online/protocol.js';
 import { applyEvent } from '../js/online/events.js';
 import { OnlineController } from '../js/online/controller.js';
-import { MemoryBackend,MemoryDb } from './memoryBackend.mjs';
+import { MemoryBackend,MemoryDb, drawInSeatOrder } from './memoryBackend.mjs';
 import { readData } from './helpers.mjs';
 
 const catalog = buildCatalog(...['board','actions','cards','board_new','marea','national'].map(k => readData(k+'.json')));
@@ -121,6 +121,7 @@ test('Oaspetele alege bypass, gazda calculează zarul și ambele dispozitive pri
   await host.createRoom('Ana','ROSU','national');
   await guest.joinRoom('WXYZ','Dan','ALBASTRU');
   await host.startMatch();
+  drawInSeatOrder(host);
   const h=host.game, client=guest.game;
   h.currentIndex=1;
   h.currentPlayer.position=h.catalog.board.findIndex(t=>t.type===TILE.CASA)-1;

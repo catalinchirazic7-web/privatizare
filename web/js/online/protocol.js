@@ -2,6 +2,7 @@
 // Port din RoomModels.kt, RoomRules.kt, RoomCode.kt, IntentCodec.kt, SnapshotCodec.kt și MultiplayerBridge.kt.
 // Cheile JSON sunt cele din Kotlin; nu le schimba fără să schimbi și aplicația.
 
+import { decodeDraw } from '../core/turnOrder.js';
 import { fiscalPlayer } from '../core/fiscal.js';
 import { loanFields } from '../core/loans.js';
 import { PAWN_BY_KEY, pieceFields, boardLayoutFor } from '../core/model.js';
@@ -98,17 +99,18 @@ export const RoomRules = {
  *    SELL (prop, ax), BANKRUPT, DRAW.
  */
 export const EV = Object.freeze({
-  ANAF: 'ANAF', LOAN: 'LOAN', PREPAY: 'PREPAY', FORECLOSE: 'FORECLOSE', REST: 'REST', BYPASS: 'BYPASS', HOUSE_OK: 'HOUSE_OK', ROLL: 'ROLL', BUY: 'BUY', DECLINE: 'DECLINE', ANNEX: 'ANNEX', END: 'END', RENT: 'RENT',
+  ORDER: 'ORDER', ANAF: 'ANAF', LOAN: 'LOAN', PREPAY: 'PREPAY', FORECLOSE: 'FORECLOSE', REST: 'REST', BYPASS: 'BYPASS', HOUSE_OK: 'HOUSE_OK', ROLL: 'ROLL', BUY: 'BUY', DECLINE: 'DECLINE', ANNEX: 'ANNEX', END: 'END', RENT: 'RENT',
   ACK: 'ACK', SELL: 'SELL', BANKRUPT: 'BANKRUPT', DRAW: 'DRAW',
 });
 
-const INTENT_KEY = { ANAF:'anaf', LOAN: 'loan', PREPAY: 'prepay', FORECLOSE: 'foreclose', REST: 'rest', BYPASS: 'bypass', HOUSE_OK: 'houseOk', ROLL: 'roll', BUY: 'buy', DECLINE: 'decline', ANNEX: 'annex', END: 'end', RENT: 'rent', ACK: 'ack', SELL: 'sell', BANKRUPT: 'bankrupt', DRAW: 'draw' };
+const INTENT_KEY = { ORDER:'order', ANAF:'anaf', LOAN: 'loan', PREPAY: 'prepay', FORECLOSE: 'foreclose', REST: 'rest', BYPASS: 'bypass', HOUSE_OK: 'houseOk', ROLL: 'roll', BUY: 'buy', DECLINE: 'decline', ANNEX: 'annex', END: 'end', RENT: 'rent', ACK: 'ack', SELL: 'sell', BANKRUPT: 'bankrupt', DRAW: 'draw' };
 const INTENT_TYPE = Object.fromEntries(Object.entries(INTENT_KEY).map(([k, v]) => [v, k]));
 
 export const IntentCodec = {
   encode(e) {
     const o = { p: e.playerId, t: INTENT_KEY[e.t] };
     switch (e.t) {
+      case EV.ORDER: o.serial = e.serial; break;
       case EV.ANAF: o.target = e.targetId; o.serial = e.serial; break;
       case EV.PREPAY: o.amount = e.amount; o.expectedDebt = e.expectedDebt; break;
       case EV.LOAN: o.amount = e.amount; break;
@@ -130,6 +132,7 @@ export const IntentCodec = {
       const t = INTENT_TYPE[o.t];
       if (typeof p !== 'string' || !t) return null;
       switch (t) {
+        case EV.ORDER: return Number.isSafeInteger(o.serial) && o.serial >= 0 ? { t, playerId: p, serial: o.serial } : null;
         case EV.ANAF: return Number.isInteger(o.serial) && (o.target === null || typeof o.target === 'string') ? {t,playerId:p,targetId:o.target,serial:o.serial} : null;
         case EV.PREPAY:
           if (o.amount === undefined && o.expectedDebt === undefined) return { t, playerId:p };
@@ -165,7 +168,8 @@ export const IntentCodec = {
 /* ---------- Starea oficială (gazda -> oaspeți) ---------- */
 
 // 1: fără „sv” (salvări locale și mesaje vechi). 2: sv și cheile intențiilor aplicate (ik).
-export const SNAPSHOT_VERSION = 2;
+// 3: ordinea se stabilește înainte de prima tură, inclusiv la predarea gazdei.
+export const SNAPSHOT_VERSION = 3;
 
 export const SnapshotCodec = {
   MAX_HISTORY: 20,
@@ -191,6 +195,7 @@ export const SnapshotCodec = {
       ...(s.appliedIntents?.length && { ik: [...s.appliedIntents] }),
       players: s.state.players.map(encodePlayer),
       cur: s.currentIndex,
+      ...(s.orderDraw && { orderDraw: s.orderDraw }),
       dice: s.lastDice,
       dc: s.diceCount ?? 1,
       rapid: !!s.rapidMode,
@@ -246,6 +251,7 @@ export const SnapshotCodec = {
       schemaVersion: Number.isInteger(o.sv) && o.sv > 0 ? o.sv : 1,
       appliedIntents: Array.isArray(o.ik) ? o.ik.filter((k) => typeof k === 'string') : [],
       currentIndex: o.cur,
+      ...(o.orderDraw != null && { orderDraw: decodeDraw(o.orderDraw, o.players.length) }),
       lastDice: [...o.dice],
       diceCount: o.dc === 2 ? 2 : 1,
       rapidMode: !!o.rapid,

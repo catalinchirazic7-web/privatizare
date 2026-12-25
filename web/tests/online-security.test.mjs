@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { Game } from '../js/game/game.js';
 import { OnlineController } from '../js/online/controller.js';
 import { EV, IntentCodec, RoomRole, SnapshotCodec, SNAPSHOT_VERSION } from '../js/online/protocol.js';
-import { MemoryDb, MemoryBackend } from './memoryBackend.mjs';
+import { MemoryDb, MemoryBackend, drawInSeatOrder } from './memoryBackend.mjs';
 import { loadRealCatalog } from './helpers.mjs';
 
 const catalog = loadRealCatalog();
@@ -25,6 +25,7 @@ async function table({ guests = 1, hostGraceMs = 0 } = {}) {
     others.push(g);
   }
   await host.startMatch();
+  drawInSeatOrder(host);
   return { db, host, guests: others };
 }
 
@@ -93,19 +94,23 @@ test('gazda care revine în perioada de grație își păstrează locul', async 
   assert.equal(guest.hostTimer, null);
 });
 
-test('snapshot v2: versiune explicită, cu fallback la 1 pentru salvările vechi', () => {
+test('snapshot v3: versiune explicită, cu fallback la 1 pentru salvările vechi', () => {
   const g = new Game(catalog);
   g.startGame([{ name: 'Ana', colorKey: 'ROSU' }, { name: 'Dan', colorKey: 'ALBASTRU' }], null, null, 1, 'national', false, false);
   g.game.stats = { national_1: { visits: { p1: 2 }, collected: 900 } };
   const json = SnapshotCodec.encode(g.snapshot());
   const raw = JSON.parse(json);
   assert.equal(raw.sv, SNAPSHOT_VERSION);
-  assert.equal(SNAPSHOT_VERSION, 2);
+  assert.equal(SNAPSHOT_VERSION, 3);
   assert.deepEqual(raw.st, { national_1: { visits: { p1: 2 }, collected: 900 } });
   assert.equal(raw.ik, undefined, 'fără intenții aplicate, câmpul lipsește');
   const back = SnapshotCodec.decode(json);
   assert.deepEqual(back.state.stats, g.game.stats);
-  assert.equal(back.schemaVersion, 2);
+  assert.equal(back.schemaVersion, 3);
+  const v2 = SnapshotCodec.decode(JSON.stringify({ ...raw, sv: 2 }));
+  assert.equal(v2.schemaVersion, 2);
+  assert.equal(v2.orderDraw, undefined);
+  assert.deepEqual(v2.state, back.state);
 
   // salvare locală veche: fără sv
   delete raw.sv;

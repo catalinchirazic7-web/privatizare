@@ -239,7 +239,7 @@ export class OnlineController {
     if (!c || !room || !this.isHost || this.starting || room.stage !== RoomStage.LOBBY || !RoomRules.canStart(room)) return;
     const setup = room.players.map((p) => ({ id: p.id, name: p.name, colorKey: p.color, piece: p.piece, isBot: p.role === RoomRole.BOT }));
     const mode = ROOM_MODES[room.mode];
-    this.game.startGame(setup, null, null, mode.dice, mode.layout, mode.rapid, this.marketEnabled ?? true);
+    this.game.startGame(setup, null, null, mode.dice, mode.layout, mode.rapid, this.marketEnabled ?? true, { drawOrder: true });
     this.game.enterOnlineHost(this.me.id);
     this.starting = true;
     this.appliedIntents = [];
