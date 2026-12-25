@@ -355,6 +355,9 @@ export class TurnEngine {
       if (buyer.money < price) throw new Error('Fonduri insuficiente pentru titlu');
       players[idx].money = buyer.money - price;
       players[idx].ownedProperties[prop.id] = 0;
+      if (!state.purchasedTitles?.includes(prop.id)) {
+        state = { ...state, purchasedTitles: [...(state.purchasedTitles ?? []), prop.id] };
+      }
       bank += price;
       event = `${buyer.name} a cumpărat titlul ${prop.name} (${price})`;
     } else {

@@ -284,6 +284,8 @@ input { -webkit-user-select: text; user-select: text; }
 }
 
 /* ---------- HUD ---------- */
+#phone-zoom, .phone-only { display: none; }
+#hud-name { font-weight: inherit; }
 .hud { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: min(96vw, 860px); z-index: 5; pointer-events: none; }
 .hud > * { pointer-events: auto; }
 .hud-bar {
@@ -542,11 +544,6 @@ input { -webkit-user-select: text; user-select: text; }
 }
 .purchase-story { display: flow-root; margin: 10px 0; }
 .purchase-story-heading { cursor: pointer; font-weight: 750; color: #704523; }
-.property-film { width: 100%; aspect-ratio: 480 / 224; display: block; border-radius: 6px; background: #19272c; }
-.purchase-story .property-film { margin-bottom: 12px; }
-@media (max-height: 600px) {
-  .purchase-story .property-film { width: min(100%, 73dvh); margin: 0 auto 6px; }
-}
 .purchase-story p { line-height: 1.4; }
 .purchase-annexes { color: #ead6bd; font-size: .9rem; }
 .purchase-story a { color: #ffda91; }
@@ -574,17 +571,21 @@ input { -webkit-user-select: text; user-select: text; }
 .board-wrap[data-theme="modern"] { background: radial-gradient(ellipse at center, #333a42, #15191f 75%); }
 .purchase-story { background: #f3e6c8; color: #362b24; border: 1px solid #aa8b61; border-radius: 8px; padding: 10px 13px; }
 .purchase-story-heading, .purchase-story a { color: #704523; }
-/* Fișa de prezentare și registrul tranzacției se citesc în paralel, inclusiv în landscape. */
+/* Titlul și prețul real al ofertei rămân alăturate în landscape. */
+.modal-root:has(.purchase-dialog) { z-index: 62; }
 .purchase-dialog, .modal.draw-dialog {
   background: linear-gradient(130deg, #25353a, #101c20 78%);
   border: 1px solid #bca278; box-shadow: 0 15px 48px #07110ed1, inset 0 0 0 4px #ffffff08;
 }
 .purchase-dialog h3, .draw-dialog h3 { color: #ffdf9a; font-size: 1.28rem; }
 .purchase-dialog .offer-details { min-width: 0; align-self: center; }
-.purchase-dialog .purchase-story {
-  margin: 0; padding: 14px; background: linear-gradient(111deg, #fff4d8, #e6d3ae);
-  border: 1px solid #dfb679; box-shadow: 0 4px 12px #0003, inset 0 0 0 3px #fff3;
+.purchase-dialog.with-title { animation: none; }
+.offer-title-card { align-self: center; display: grid; place-items: center; min-width: 0; }
+.offer-title-card > * { width: min(100%, 89dvh); }
+.offer-title-card img, .arrival-effect img {
+  display: block; border-radius: 9px; box-shadow: 0 7px 17px #0006;
 }
+.offer-title-card img { object-fit: contain; max-height: 67dvh; }
 .purchase-story a { text-decoration: underline; font-size: .88em; }
 .purchase-summary { font-variant-numeric: tabular-nums; }
 .purchase-summary p {
@@ -599,21 +600,38 @@ input { -webkit-user-select: text; user-select: text; }
   padding-block: 12px 18px; background: linear-gradient(transparent, #101c20 14%);
 }
 .purchase-dialog .actions .btn.primary { color: #291908; background: linear-gradient(#ffe49f, #f8b441); border-color: #e6ad58; }
-@media (min-width: 690px) {
-  .purchase-dialog:has(.purchase-story) {
-    display: grid; width: min(96vw, 880px); grid-template-columns: 1.2fr 1fr; column-gap: 22px;
+@media (min-width: 560px) {
+  .purchase-dialog.with-title {
+    display: grid; width: min(96vw, 940px); column-gap: clamp(12px, 2vw, 24px);
+    grid-template-columns: minmax(0, 1.28fr) minmax(235px, 1fr);
+    grid-template-rows: auto 1fr auto;
   }
-  .purchase-dialog h3 { grid-column: 1 / -1; margin-bottom: 14px; }
-  .purchase-dialog .actions { grid-column: 1 / -1; margin-top: 2px; }
+  .purchase-dialog.with-title h3 { grid-column: 1 / -1; margin-bottom: 14px; }
+  .offer-title-card { grid-area: 2 / 1 / 4 / 2; }
+  .purchase-dialog.with-title .actions {
+    margin: 0; position: static; padding: 8px 0 0; background: none;
+  }
+  .purchase-dialog.with-title .actions .primary { flex: 1; }
+  .purchase-dialog.with-title .actions .ghost { min-width: 64px; }
+  .purchase-dialog:has(.rapid-cards) { width: min(96vw, 840px); }
+  .purchase-dialog:has(.rapid-cards) .purchase-summary {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px;
+  }
+  .purchase-dialog:has(.rapid-cards) .actions {
+    position: static; margin: 0; padding: 10px 0 0; background: none;
+  }
+  .purchase-dialog:has(.rapid-cards) .actions .btn { flex: 1 1 auto; min-width: max-content; }
 }
 @media (max-height: 520px) {
   .purchase-dialog, .modal.draw-dialog { padding: 10px 14px; font-size: clamp(13px, 1.7vw, 15px); }
-  .purchase-dialog h3, .draw-dialog h3 { font-size: 1.15em; margin-bottom: 7px; }
+  .purchase-dialog h3, .purchase-dialog.with-title h3, .draw-dialog h3 { font-size: 1.15em; margin-bottom: 7px; }
   .purchase-dialog .ico-sm { width: 26px; height: 26px; }
-  .purchase-dialog .purchase-story { padding: 9px; }
   .purchase-story .story-portrait { width: 76px; margin-right: 10px; }
   .purchase-story .purchase-annexes { font-size: .9em; }
   .purchase-summary p { padding: .36em 0; }
+  .purchase-dialog .rapid-card { font-size: .94em; padding: 6px; gap: 1px; }
+  .purchase-dialog:has(.rapid-cards) .actions { gap: 5px; }
+  .purchase-dialog:has(.rapid-cards) .actions .btn { padding-inline: 5px; font-size: .94em; }
   .purchase-dialog .actions, .draw-dialog .actions { margin-top: 4px; padding-block: 7px 10px; bottom: -10px; margin-bottom: -10px; }
   .purchase-dialog .actions .btn, .draw-dialog .actions .btn { padding: 6px 12px; min-height: 38px; font-size: 1em; }
   .draw-dialog .card-img { max-height: 39dvh; object-fit: contain; }
@@ -701,11 +719,9 @@ input { -webkit-user-select: text; user-select: text; }
 
 .arrival-effect {
   position: absolute; z-index: 3; pointer-events: none; transform: translate(-50%, -50%);
-  width: min(27vw, 46vh); padding: 3px; border: 1px solid #e6bf77; border-radius: 8px;
-  background: #101c20; color: #ffe3ad; text-align: center; box-shadow: 0 7px 22px #0009;
-  font-size: clamp(11px, 1.65vh, 17px);
+  width: min(24vw, 36vh); filter: drop-shadow(0 6px 10px #0006);
 }
-.arrival-effect strong { display: block; padding: 3px; }
+.arrival-effect > * { width: 100%; }
 .flying-bill {
   position: absolute; top: 0; left: 0; z-index: 14; pointer-events: none;
   width: clamp(44px, 10vmin, 105px); aspect-ratio: 2;
@@ -723,7 +739,7 @@ input { -webkit-user-select: text; user-select: text; }
 }
 .effects-off :is(.die, .card-flip .inner, .card-result) { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  .arrival-effect, .flying-bill { display: none; }
+  .flying-bill { display: none; }
   .die.is-rolling, .die.is-pop, .card-flip .inner, .card-result { animation: none; }
 }
 

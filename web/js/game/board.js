@@ -6,6 +6,7 @@ import { TILE_FRAMES } from './tileFrames.js';
 import { SEASONS, seasonalBoard, drawPrint as drawScan } from './tableSurface.js';
 import { loadImage } from '../ui/dom.js';
 import { PAWN_BY_KEY, PIECES, PIECE_ART, TILE, applyLayout } from '../core/model.js';
+import { GameRules } from '../core/rules.js';
 import { calculateRent } from '../core/actions.js';
 
 // Pașii lungi accelerează treptat, dar jucătorul poate urmări fiecare oprire.
@@ -186,7 +187,8 @@ export class BoardView {
 
   /** Model nou din starea jocului. Pionii care s-au mutat pornesc animația. */
   setModel(m) {
-    const stretchChanged = 'stretch' in m && m.stretch !== this.model.stretch;
+    const stretchChanged = ('stretch' in m && m.stretch !== this.model.stretch)
+      || ('compact' in m && m.compact !== this.model.compact);
     if (m.landedTile != null && m.landedTile !== this.model.landedTile) {
       this.highlightStart = performance.now();
     }
@@ -236,7 +238,7 @@ export class BoardView {
     const stretch = this.model.stretch;
     const bh = stretch === true ? cssH : Math.min(cssH, cssW / aspect);
     // Pe ecrane late, tabla Marea folosește mai mult spațiu fără să taie traseul.
-    const horizontalLimit = stretch === 'adaptive' ? 1.18 : 1;
+    const horizontalLimit = stretch === 'adaptive' ? (this.model.compact ? 1.26 : 1.18) : 1;
     const bw = stretch === true ? cssW : Math.min(cssW, bh * aspect * horizontalLimit);
     const bx = (cssW - bw) / 2;
     const by = (cssH - bh) / 2;
@@ -294,12 +296,13 @@ export class BoardView {
   presetZoom() {
     const presetZoom = this.model.zoomPreset;
     const idx = this.model.focusIndex;
-    const f = idx != null ? this.catalog.positions[idx] : null;
+    const f = idx === GameRules.START_POSITION ? this.catalog.startMarker : this.catalog.positions[idx];
     const { cssW, cssH } = this.layout;
+    this.zoom = { scale: 1, ox: 0, oy: 0 };
     if (presetZoom > 1 && f) {
-      this.zoom = { scale: presetZoom, ox: cssW / 2 - f[0] * cssW * presetZoom, oy: cssH / 2 - f[1] * cssH * presetZoom };
-    } else {
-      this.zoom = { scale: 1, ox: 0, oy: 0 };
+      // Centrul se calculează pe tabla efectiv desenată, inclusiv marginile și înclinarea.
+      const { x, y } = this.toScreen(f[0], f[1]);
+      this.zoom = { scale: presetZoom, ox: cssW / 2 - x * presetZoom, oy: cssH / 2 - y * presetZoom };
     }
     this.clampZoom();
   }
@@ -340,14 +343,10 @@ export class BoardView {
       } else if (this.pointers.size === 2 && this.gesture) {
         const [a, b] = [...this.pointers.values()];
         const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
-        const cx = (a.x + b.x) / 2;
-        const cy = (a.y + b.y) / 2;
-        const ratio = dist / this.gesture.dist;
-        const oldScale = this.zoom.scale;
-        const newScale = Math.min(4, Math.max(1, this.gesture.scale * ratio));
-        const k = newScale / oldScale;
-        this.zoom.ox = cx - (cx - this.zoom.ox) * k;
-        this.zoom.oy = cy - (cy - this.zoom.oy) * k;
+        const { anchorX, anchorY, left, top, scale, dist: startDist } = this.gesture;
+        const newScale = Math.min(4, Math.max(1, scale * dist / startDist));
+        this.zoom.ox = (a.x + b.x) / 2 - left - anchorX * newScale;
+        this.zoom.oy = (a.y + b.y) / 2 - top - anchorY * newScale;
         this.zoom.scale = newScale;
         this.clampZoom();
         this.dragged = true;
@@ -384,7 +383,14 @@ export class BoardView {
 
   startPinch() {
     const [a, b] = [...this.pointers.values()];
-    this.gesture = { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, scale: this.zoom.scale };
+    // Coordonatele pointerelor sunt în fereastră, deplasarea este locală canvasului.
+    const { left, top } = this.canvas.getBoundingClientRect();
+    const { scale, ox, oy } = this.zoom;
+    this.gesture = {
+      dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, scale, left, top,
+      anchorX: ((a.x + b.x) / 2 - left - ox) / scale,
+      anchorY: ((a.y + b.y) / 2 - top - oy) / scale,
+    };
     this.dragged = true;
   }
 

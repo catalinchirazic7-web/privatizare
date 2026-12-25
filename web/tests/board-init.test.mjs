@@ -105,3 +105,57 @@ test('tabla și teancurile statice se redesenează doar la schimbare, independen
   flush();
   assert.equal(prints, 6);
 });
+
+test('telefon: traseul încape integral, iar atingerea rămâne pe căsuța desenată', (t) => {
+  withBrowser(t);
+  const canvas = fakeCanvas();
+  const board = new BoardView(canvas, { catalog: loadRealCatalog() });
+  board.setModel({ compact: true, stretch: 'adaptive', tilt: false });
+  for (const [w, h] of [[436, 279], [590, 331], [755, 275]]) {
+    canvas.clientWidth = w;
+    canvas.clientHeight = h;
+    board.resize();
+    const { bx, by, bw, bh } = board.layout;
+    assert.ok(bx >= 0 && by >= 0 && bx + bw <= w && by + bh <= h);
+    assert.ok(bw / bh <= board.catalog.boardAspect * 1.26 + 1e-9);
+    board.catalog.positions.forEach(([fx, fy], i) => {
+      const { x, y } = board.toScreen(fx, fy);
+      assert.equal(board.tileAt(x, y), i);
+    });
+  }
+});
+
+test('zoom 2× funcționează de la START și ține cont de marginile tablei', (t) => {
+  withBrowser(t);
+  const canvas = { ...fakeCanvas(), clientWidth: 760, clientHeight: 295 };
+  const board = new BoardView(canvas, { catalog: loadRealCatalog() });
+  board.setModel({ compact: true, stretch: 'adaptive', tilt: false, zoomPreset: 2, zoomNonce: 1, focusIndex: -1 });
+  assert.equal(board.zoom.scale, 2);
+  const start = board.toScreen(...board.catalog.startMarker);
+  assert.ok(start.x >= 0 && start.x <= 760 && start.y >= 0 && start.y <= 295);
+  const i = board.catalog.positions.findIndex(([x]) => x > .3 && x < .4);
+  assert.ok(i >= 0);
+  board.setModel({ focusIndex: i, zoomNonce: 2 });
+  const point = board.toScreen(...board.catalog.positions[i]);
+  assert.ok(Math.abs(point.x - 380) < .001);
+  board.setModel({ zoomPreset: 1, zoomNonce: 3 });
+  assert.deepEqual(board.zoom, { scale: 1, ox: 0, oy: 0 });
+});
+
+test('gestul cu două degete păstrează punctul de sub degete pe tabla decalată de comenzi', (t) => {
+  withBrowser(t);
+  const canvas = fakeCanvas();
+  const handlers = {};
+  canvas.addEventListener = (name, fn) => { handlers[name] = fn; };
+  canvas.getBoundingClientRect = () => ({ left: 80, top: 38 });
+  const board = new BoardView(canvas, { catalog: loadRealCatalog() });
+  const anchor = board.fromScreen(400, 300);
+  const finger = (pointerId, x) => ({ pointerId, clientX: x + 80, clientY: 300 + 38 });
+  handlers.pointerdown(finger(1, 350));
+  handlers.pointerdown(finger(2, 450));
+  handlers.pointermove(finger(1, 300));
+  handlers.pointermove(finger(2, 500));
+  assert.equal(board.zoom.scale, 2);
+  const after = board.fromScreen(400, 300);
+  assert.ok(Math.hypot(after.fx - anchor.fx, after.fy - anchor.fy) < 1e-9);
+});

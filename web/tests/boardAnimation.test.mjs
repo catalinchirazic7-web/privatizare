@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { propertyMiniature } from '../js/game/propertyStories.js';
 import { BoardView, walkDuration } from '../js/game/board.js';
-import { previewTitle, sceneFor } from '../js/game/propertyScene.js';
+import { sceneFor } from '../js/game/propertyScene.js';
+import { previewTitle } from '../js/game/propertyCards.js';
 import { feltCoverage, windAt, exposedAt, arrivalAt } from '../js/game/tableSurface.js';
 import { Game } from '../js/game/game.js';
 import { loadRealCatalog, readData } from './helpers.mjs';
@@ -183,7 +184,7 @@ test('fiecare acțiune are o miniatură distinctă disponibilă și în cache-ul
   assert.equal(propertyMiniature('necunoscut'), null);
 });
 
-test('filmul revine la refuz și dispare la cumpărare, chiar și fără anexe', () => {
+test('cartonașul titlului revine la refuz și dispare la cumpărare, chiar și fără anexe', () => {
   const state = { players: [{ ownedProperties: {} }, { ownedProperties: {} }] };
   const offer = { propertyId: 'national_1', option: { type: 'TITLE' } };
   const dialog = { type: 'BUY', offer };
@@ -193,7 +194,54 @@ test('filmul revine la refuz și dispare la cumpărare, chiar și fără anexe',
   state.players[1].ownedProperties.national_1 = 0;
   assert.equal(previewTitle(state, dialog), null);
   assert.equal(previewTitle(state, { type: 'RENT' }), null);
+  delete state.players[1].ownedProperties.national_1;
   assert.equal(previewTitle(state, { type: 'BUY', offer: { ...offer, option: { type: 'ANNEX' } } }), null);
+});
+
+test('oferta folosește titlurile statice din cache și nu mai încarcă filmul', () => {
+  const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+  const sw = read('service-worker.js');
+  assert.match(sw, /js\/game\/propertyCards\.js/);
+  assert.doesNotMatch(sw + read('js/game/gameScreen.js'), /propertyScene\.js|createPropertyScene/);
+  for (const { id } of readData('actions.json').properties) {
+    const path = `carti/act_${id}_t.webp`;
+    assert.ok(sw.includes(`'./${path}'`), path);
+    assert.ok(existsSync(new URL('../' + path, import.meta.url)), path);
+  }
+});
+
+test('la revânzare, salvare și reluare nu reapare prezentarea unui titlu deja cumpărat', () => {
+  const catalog = buildCatalog(...['board','actions','cards','board_new','marea','national']
+    .map(name => readData(name + '.json')));
+  const seats = [{ name: 'Ana', colorKey: 'ROSU' }, { name: 'Dan', colorKey: 'MOV' }];
+  for (const [layout, id] of [['new', 'continental'], ['marea', 'kandia'], ['national', 'national_1']]) {
+    const g = new Game(catalog);
+    g.startGame(seats, 50000, null, 1, layout);
+    g.currentPlayer.position = g.tileOf(id) - 1;
+    g.roll(1);
+    const dialog = g.activeDialog;
+    assert.equal(previewTitle(g.game, dialog), id);
+    const before = g.game;
+    g.acceptOffer();
+    assert.equal(previewTitle(before, dialog), id);
+    const debt = { debtorId: 'p0', creditorId: null, amount: 100, reason: 'test' };
+    g.game = g.engine.settleDebt(g.game, debt, [{ propertyId: id }]).state;
+    assert.equal(g.engine.ownerOf(g.game, id), null);
+    assert.equal(previewTitle(g.game, dialog), null);
+    const resumed = new Game(catalog);
+    resumed.restore(SnapshotCodec.decode(SnapshotCodec.encode(g.snapshot())), null);
+    resumed.endTurn();
+    resumed.acknowledgeHandover();
+    resumed.currentPlayer.position = resumed.tileOf(id) - 1;
+    resumed.roll(1);
+    assert.equal(resumed.activeDialog.offer.option.type, 'TITLE');
+    assert.equal(previewTitle(resumed.game, resumed.activeDialog), null);
+    resumed.acceptOffer();
+    assert.equal(resumed.currentPlayer.ownedProperties[id], 0);
+    assert.deepEqual(resumed.game.purchasedTitles, [id]);
+    resumed.startGame(seats, 50000, null, 1, layout);
+    assert.equal(previewTitle(resumed.game, dialog), id);
+  }
 });
 
 test('tema schimbă doar postavul, păstrează traseul, inscripțiile și emblemele', () => {

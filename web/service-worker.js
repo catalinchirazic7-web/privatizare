@@ -4,7 +4,38 @@
 // - videourile și Firebase nu se cache-uiesc (sunt mari sau sunt live).
 // La o schimbare de cod, mărește VERSION.
 
-const VERSION = 'privatizare-web-v1.21-zar-telex';
+const VERSION = 'privatizare-web-v1.21-titluri-telefon';
+
+// Titlurile scanate sunt folosite la fiecare ofertă, inclusiv în partidele offline.
+const TITLE_CARDS = [
+  './carti/act_poli_t.webp',
+  './carti/act_electromotor_t.webp',
+  './carti/act_helicon_t.webp',
+  './carti/act_televiziune_t.webp',
+  './carti/act_timisoreana_t.webp',
+  './carti/act_unirii_t.webp',
+  './carti/act_padurea_verde_t.webp',
+  './carti/act_lipscani_t.webp',
+  './carti/act_maria_t.webp',
+  './carti/act_circumvalatiunii_t.webp',
+  './carti/act_ohm_t.webp',
+  './carti/act_atelier_cfr_t.webp',
+  './carti/act_calea_sagului_t.webp',
+  './carti/act_piata_romana_t.webp',
+  './carti/act_metalo_tim_t.webp',
+  './carti/act_piata_victoriei_t.webp',
+  './carti/act_taberei_t.webp',
+  './carti/act_aviatica_t.webp',
+  './carti/act_memorii_t.webp',
+  './carti/act_prichindel_t.webp',
+  './carti/act_lahovary_t.webp',
+  './carti/act_guban_t.webp',
+  './carti/act_telefoane_t.webp',
+  './carti/act_continental_t.webp',
+  './carti/act_celuloza_t.webp',
+  './carti/act_dura_t.webp',
+  './carti/act_ambasador_t.webp',
+];
 
 const SHELL = [
   './',
@@ -12,6 +43,7 @@ const SHELL = [
   './manifest.json',
   './css/style.css',
   './css/menus.css',
+  './css/phone.css',
   './js/app.js',
   './js/config.js',
   './js/audio.js',
@@ -39,7 +71,7 @@ const SHELL = [
   './js/game/gameScreen.js',
   './js/game/visuals.js',
   './js/game/propertyStories.js',
-  './js/game/propertyScene.js',
+  './js/game/propertyCards.js',
   './js/online/controller.js',
   './js/online/events.js',
   './js/online/protocol.js',
@@ -63,7 +95,7 @@ const SHELL = [
   './assets/embleme-nationale.svg',
   './assets/sigla-nationala.svg',
   './assets/tabla-marea-privatizare.webp',
-  './carti/act_continental_t.webp',
+  ...TITLE_CARDS,
   './carti/act_continental_a1.webp',
   './data/actions.json',
   './data/cards.json',
@@ -98,6 +130,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;          // Firebase și CDN-urile: direct din rețea
   if (url.pathname.includes('/media/')) return;             // videourile: direct din rețea
+
+  if (/\/carti\/act_\w+_t\.webp$/.test(url.pathname)) {
+    event.respondWith(caches.match(req, { cacheName: VERSION }).then(hit => hit ?? fetch(req)));
+    return;
+  }
 
   if (req.mode === 'navigate') {
     event.respondWith(

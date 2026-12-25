@@ -345,8 +345,13 @@ export function weatherLayer(wrap, theme, board) {
   }
 
   if (!globalThis.ResizeObserver) return () => { base.remove(); sky?.remove(); };
+  // Inițializarea GPU poate înlocui canvasul observat. O facem după notificare,
+  // ca redimensionarea sau rotirea ecranului să nu declanșeze o buclă de observații.
   const resize = new ResizeObserver(() => {
     cancelAnimationFrame(request);
+    request = requestAnimationFrame(sizeLayers);
+  });
+  function sizeLayers() {
     previous = null;
     const { clientWidth: w, clientHeight: h } = ground;
     if (!w || !h) return;
@@ -370,7 +375,7 @@ export function weatherLayer(wrap, theme, board) {
       if (layer.height !== Math.round(h * scale)) layer.height = Math.round(h * scale);
     }
     request = requestAnimationFrame(frame);
-  });
+  }
   resize.observe(ground);
   return () => {
     resize.disconnect();

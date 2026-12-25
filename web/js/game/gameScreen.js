@@ -11,33 +11,16 @@ import { sound } from '../audio.js';
 import { storage } from '../storage.js';
 import { el, clear, fmt, ecu } from '../ui/dom.js';
 import { PAWN_BY_KEY, TILE } from '../core/model.js';
-import { calculateRent, nextAnnex, componentSaleValue, wholeSaleValue, holdingsValue } from '../core/actions.js';
+import { nextAnnex, componentSaleValue, wholeSaleValue, holdingsValue } from '../core/actions.js';
 import { GameRules } from '../core/rules.js';
 import { rollDie } from '../core/dice.js';
 import { tileVisual } from './visuals.js';
-import { actionArtPath } from '../core/model.js';
 import { CardOutcome } from '../core/cards.js';
 import { estateTax } from '../core/actions.js';
 import { signed } from '../core/market.js';
-import { createPropertyScene, previewTitle } from './propertyScene.js';
+import { previewTitle, propertyCard } from './propertyCards.js';
 import { propertyMiniature, PROPERTY_STORIES } from './propertyStories.js';
 import { shareText, summarizeMatch } from '../core/matchSummary.js';
-
-// Centrele emblemelor de pe tablă, în coordonate normalizate la lățimea de 1280.
-const FACTORY_LABELS = {
-  kandia: [422, 705, 27, 22, 'Fabrică de ciocolată și produse zaharoase'],
-  unu_iunie: [964, 748, 25, 25, 'Fabrică de tricotaje și confecții'],
-  comtim: [920, 137, 26, 24, 'Complex de creștere și industrializare a porcilor'],
-  azur: [514, 136, 26, 25, 'Fabrică de lacuri, vopsele și detergenți'],
-  umt: [194.5, 508.5, 25, 17, 'Uzinele Mecanice Timișoara'],
-  solventul: [281, 650, 27, 20, 'Combinat petrochimic'],
-};
-
-function nationalEmblem(prop) {
-  const index = Number(prop.id.slice('national_'.length)) - 1;
-  return el('span', { class: 'national-emblem', 'aria-hidden': 'true',
-    style: { backgroundPosition: `${index / 32 * 100}% center` } });
-}
 
 function storyFor(prop) {
   return prop?.national ? [null, prop.history, prop.source] : PROPERTY_STORIES[prop?.id];
@@ -47,48 +30,6 @@ function propertyPortrait(id, className) {
   const style = propertyMiniature(id);
   if (!style) return null;
   return el('span', { class: `${className} property-miniature`, 'aria-hidden': 'true', style });
-}
-
-function nationalCardTable(prop, annex) {
-  const tableRow = (label, price, level) => el('tr', null,
-    el('th', { scope: 'row', text: label }),
-    el('td', { text: price == null ? 'Nestabilit' : ecu(price) }),
-    el('td', { text: ecu(calculateRent(prop, level)) }));
-  const rows = annex ? [tableRow(annex.name, annex.price, annex.index)] : [
-    tableRow('Titlu de proprietate', prop.titlePrice, 0),
-    ...prop.annexes.map(a => tableRow(a.name, a.price, a.index)),
-  ];
-  return el('table', { class: 'national-card-table' },
-    el('thead', null, el('tr', null, ...['Proprietate', 'Cost achiziție', 'Chirie totală'].map(
-      text => el('th', { scope: 'col', text })))),
-    el('tbody', null, ...rows));
-}
-
-function factoryCard(prop, annex) {
-  const [x, y, width, height, description] = FACTORY_LABELS[prop.id] ?? [];
-  const row = (label, value) => el('div', { class: 'factory-card-row' },
-    el('span', { text: label }), el('i', { 'aria-hidden': 'true' }),
-    el('span', { text: value == null ? 'Nestabilit' : ecu(value) }));
-  // Decupajul emblemei din planșa de referință de 1280 × 876.
-  const emblem = prop.national ? nationalEmblem(prop) : el('span', { class: 'factory-card-emblem', style: {
-    aspectRatio: `${width} / ${height}`,
-    backgroundSize: `${128000 / width}% ${87600 / height}%`,
-    backgroundPosition: `${100 * (x - width / 2) / (1280 - width)}% ${100 * (y - height / 2) / (876 - height)}%`,
-  } });
-  return el('article', { class: 'factory-card' + (annex ? ' annex' : ''),
-    'aria-label': annex ? `Anexa ${annex.index}: ${annex.name}` : `Titlu de proprietate: ${prop.name}` },
-    el('div', { class: 'factory-card-seal' }, emblem),
-    el('div', { class: 'factory-card-print' },
-      el('strong', { text: prop.name }),
-      el('span', { text: description ?? (annex ? `Anexa ${annex.index} din ${prop.annexes.length}` : `${prop.annexes.length} anexe`) }),
-      prop.national ? nationalCardTable(prop, annex) : el('div', { class: 'factory-card-values' }, ...(annex ? [
-        row(annex.name, annex.price), row('Profit după acțiune', annex.profit),
-      ] : [
-        row('Valoarea acțiunii', prop.titlePrice),
-        ...prop.annexes.map((a) => row(a.name, a.price)),
-        row('Taxă după acțiune', prop.titleTax),
-      ])),
-    ));
 }
 
 const DECISION_DIALOGS = ['FORECLOSURE', 'HOUSE_CHOICE', 'HOUSE_RESULT', 'BUY', 'BANK_FEE', 'RENT', 'DEBT', 'LIQUIDATION_HANDOVER', 'HANDOVER'];
@@ -165,6 +106,16 @@ export class GameScreen {
 
   bindDom() {
     const $ = this.$;
+    // Aceeași condiție ca în CSS, inclusiv după rotire sau ieșirea din fullscreen.
+    this.phoneLayout = window.matchMedia($('phone-layout').media);
+    this.phoneZoom = $('phone-zoom');
+    this.phoneLayout.addEventListener('change', () => {
+      if (!this.active) return;
+      if (this.stretch) this.stretch = this.defaultStretch();
+      if (!this.tiltChanged) this.tilt = !this.mareaView && !this.phoneLayout.matches;
+      this.setZoom(1);
+    });
+    this.phoneZoom.addEventListener('click', () => this.setZoom(this.board.zoom.scale > 1 ? 1 : 2));
     this.canvas = $('board');
     this.dieEl = $('die');
     this.dieBadge = $('die-badge');
@@ -193,10 +144,11 @@ export class GameScreen {
     $('zoom-1').addEventListener('click', () => this.setZoom(1));
     $('zoom-2').addEventListener('click', () => this.setZoom(2));
     $('toggle-stretch').addEventListener('click', () => {
-      this.stretch = !this.stretch && (this.mareaView ? 'adaptive' : true);
+      this.stretch = !this.stretch && this.defaultStretch();
       this.render();
     });
     $('toggle-tilt').addEventListener('click', () => {
+      this.tiltChanged = true;
       this.tilt = !this.tilt;
       this.render();
     });
@@ -294,6 +246,10 @@ export class GameScreen {
     this.openModal('journal', node);
   }
 
+  defaultStretch() {
+    return this.mareaView || this.phoneLayout.matches ? 'adaptive' : true;
+  }
+
   /* ---------- ciclu de viață ---------- */
 
   /** @param {{online?: object|null}} o  controllerul online, dacă jocul e online */
@@ -306,8 +262,14 @@ export class GameScreen {
     const marea = this.game.expansionBoard;
     if (this.mareaView !== marea) {
       this.mareaView = marea;
-      this.stretch = marea ? 'adaptive' : true;
-      this.tilt = !marea;
+      this.stretch = true;
+      this.tiltChanged = false;
+    }
+    if (this.stretch) this.stretch = this.defaultStretch();
+    if (!this.tiltChanged) this.tilt = !marea && !this.phoneLayout.matches;
+    if (this.phoneLayout.matches) {
+      this.zoomPreset = 1;
+      this.zoomNonce++;
     }
     const humans = (this.game.game?.players ?? []).filter((p) => !p.isBot);
     this.resultPlayerName = this.game.isOnline
@@ -444,7 +406,7 @@ export class GameScreen {
     // --- HUD ---
     const dot = this.$('hud-dot');
     dot.style.background = current ? PAWN_BY_KEY[current.color].hex : '#888';
-    this.$('hud-turn').textContent = `LA RÂND: ${current?.name ?? '-'}`;
+    this.$('hud-name').textContent = current?.name ?? '-';
     this.$('hud-arrow').textContent = this.drawerOpen ? '▲ ÎNCHIDE' : '▼ JUCĂTORI';
     this.$('hud-toggle').setAttribute('aria-expanded', String(!!this.drawerOpen));
 
@@ -489,6 +451,7 @@ export class GameScreen {
       propertyTiles,
       marketPrices: g.marketPrices(),
       stretch: this.stretch,
+      compact: this.phoneLayout.matches,
       tilt: this.tilt,
       zoomPreset: this.zoomPreset,
       zoomNonce: this.zoomNonce,
@@ -543,9 +506,10 @@ export class GameScreen {
         }) : null));
     }
 
-    if (g.boardLayout === 'national') money.append(el('span', { text: `Fond Stat: ${fmt(g.game.jackpotPool)} ECU` }));
+    if (g.boardLayout === 'national') money.append(el('span', { class: 'hud-fund' },
+      el('span', { text: 'Fond Stat: ' }), `${fmt(g.game.jackpotPool)} ECU`));
 
-    if (decree) money.append(el('span',{title:decree.description,text:`${decree.title} · ${decree.roundsRemaining}/2`}));
+    if (decree) money.append(el('span',{class:'hud-decree',title:decree.description,text:`${decree.title} · ${decree.roundsRemaining}/2`}));
     // --- drawer ---
     this.renderDrawer(viewed, me, current, dialog);
     this.$('btn-property-animations').hidden = g.isOver || this.modalKey === 'abandon';
@@ -624,6 +588,8 @@ export class GameScreen {
       for (const r of this.rentIns) if (r.pid === p.id && r.until > Date.now()) row.append(el('b', { class: 'rent-in', text: `+${fmt(r.amount)}` }));
       dp.append(row);
     }
+    const decree = g.game.activeEmergencyDecree;
+    if (decree) dp.append(el('span', { class: 'phone-only', text: `${decree.title} · ${decree.roundsRemaining}/2` }));
     const boardSizing = this.stretch === 'adaptive' ? 'adaptată ecranului'
       : this.stretch ? 'pe tot ecranul' : 'proporțională';
     this.$('toggle-stretch').textContent = `Tablă: ${boardSizing}`;
@@ -745,7 +711,13 @@ export class GameScreen {
     this.dieBadge.style.left = `${p.x}px`;
     this.dieBadge.style.top = `${p.y}px`;
     const p2 = b.toScreen(DIE_POS.fx + DIE2_DX, DIE_POS.fy);
-    this.die2El.style.left = `${p2.x}px`;
+    // Păstrăm două ținte tactile separate și pe telefoanele înguste.
+    const phone = this.phoneLayout.matches;
+    this.die2El.style.left = `${phone ? Math.max(p.x + 54, p2.x) : p2.x}px`;
+    if (phone) {
+      const label = b.zoom.scale > 1 ? 'Revin 1×' : 'Zoom 2×';
+      if (this.phoneZoom.textContent !== label) this.phoneZoom.textContent = label;
+    }
     this.die2El.style.top = `${p2.y}px`;
   }
 
@@ -903,22 +875,16 @@ export class GameScreen {
     this.render();
   }
 
-  get filmsEnabled() {
-    return this.propertyAnimations && this.effectsEnabled && !this.board.reducedMotion?.matches;
-  }
-
-  // La alt jucător sau robot, oferta nu are modal local. Filmul ocupă doar teancul inactiv.
+  // Ofertele altor jucători apar pe pachetul inactiv, fără dialog sau animație.
   syncPreview() {
     const g = this.game;
-    const id = this.filmsEnabled && this.active && !g.isOver && (g.currentPlayer?.isBot || !this.myTurn)
+    const id = this.propertyAnimations && this.active && !g.isOver && (g.currentPlayer?.isBot || !this.myTurn)
       ? previewTitle(g.game, g.activeDialog) : null;
     if (this.preview?.dataset.id === id && this.preview.isConnected) return;
     this.preview?.remove();
     this.preview = null;
     if (!id) return;
-    const film = createPropertyScene(id);
-    if (!film) return;
-    this.preview = el('div', { class: 'arrival-effect' }, film, el('strong', { text: this.catalog.actions[id].name }));
+    this.preview = el('div', { class: 'arrival-effect' }, propertyCard(this.catalog.actions[id]));
     this.preview.dataset.id = id;
     this.$('board-wrap').append(this.preview);
     this.board.wake();
@@ -1144,15 +1110,16 @@ export class GameScreen {
         const prop = d.property;
         const isTitle = d.offer.option.type === 'TITLE';
         const price = isTitle ? d.offer.option.price : d.offer.option.annex.price;
+        const showTitle = previewTitle(g.game, d) === prop.id;
         const canAfford = buyer.money >= price;
         const remaining = isTitle ? [] : g.remainingAnnexes();
         const allPrice = remaining.reduce((sum, annex) => sum + annex.price, 0);
         return this.dialogBox({
-          className: 'purchase-dialog',
+          className: showTitle ? 'purchase-dialog with-title' : 'purchase-dialog',
           title: isTitle ? prop.name : `${d.offer.option.annex.name ?? `Anexa ${d.offer.option.annex.index}`} — ${prop.name}`,
-          portrait: this.propertyAnimations ? null : prop.id,
+          portrait: showTitle ? null : prop.id,
           body: [
-            this.propertyAnimations ? this.propertyInfo(prop, this.filmsEnabled && previewTitle(g.game, d) === prop.id) : null,
+            showTitle ? el('div', { class: 'offer-title-card' }, propertyCard(prop)) : null,
             el('div', { class: 'offer-details' },
               remaining.length > 1 ? el('div', { class: 'rapid-cards' }, ...remaining.map((annex, idx) => { const count = idx + 1; const cost = remaining.slice(0, count).reduce((sum, item) => sum + item.price, 0); return el('div', { class: 'rapid-card' }, el('strong', { text: `${count} ${count === 1 ? 'anexă' : 'anexe'}` }), el('span', { text: `${fmt(cost)} ECU` }), el('span', { text: `Rămân: ${buyer.money >= cost ? fmt(buyer.money - cost) + ' ECU' : 'fonduri insuficiente'}` }), el('span', { text: `Chirie: ${fmt(effectiveRent(g.game,prop, annex.index))} ECU` })); })) : null,
               remaining.length > 1 ? el('p', { class: 'rapid-offer', text: `Mod rapid: ${remaining.length} anexe rămase, în total ${fmt(allPrice)} ECU.` }) : null,
@@ -1236,11 +1203,10 @@ export class GameScreen {
     }
   }
 
-  propertyInfo(prop, animate = false) {
+  propertyInfo(prop) {
     const story = storyFor(prop);
     if (!story) return null;
-    const film = animate ? createPropertyScene(prop.id) : null;
-    const history = el('details', { open: !film || !window.matchMedia('(max-height: 600px)').matches },
+    const history = el('details', { open: true },
       el('summary', { class: 'purchase-story-heading', text: 'Despre această acțiune' }),
       el('p', { text: story[1] }),
       el('p', { class: 'purchase-annexes',
@@ -1249,7 +1215,7 @@ export class GameScreen {
       story[2] ? el('a', { href: story[2], target: '_blank', rel: 'noopener noreferrer', text: 'Citește sursa' }) : null,
     );
     return el('section', { class: 'purchase-story' },
-      film ?? propertyPortrait(prop.id, 'story-portrait'), history);
+      propertyPortrait(prop.id, 'story-portrait'), history);
   }
 
   dialogBox({ title, portrait, body, actions, className = '' }) {
@@ -1600,9 +1566,6 @@ export class GameScreen {
     this.sheetPage = Math.min(Math.max(0, this.sheetPage), pages - 1);
 
     if (rebuild || this.modalKey !== `sheet:${id}`) {
-      const art = prop.textOnly
-        ? el('div', { class: 'factory-card' })
-        : el('img', { alt: prop.name, src: actionArtPath(id, 0) });
       const dots = el('div', { class: 'dots' });
       const prev = el('button', { class: 'btn ghost small', type: 'button', text: '‹', onclick: () => this.turnSheet(-1) });
       const nextBtn = el('button', { class: 'btn ghost small', type: 'button', text: '›', onclick: () => this.turnSheet(1) });
@@ -1613,7 +1576,7 @@ export class GameScreen {
           el('span', { text: prop.name }),
           el('span', { class: 'spacer' }),
           el('button', { class: 'btn ghost small', type: 'button', text: '✕', onclick: () => this.closeSheet() })),
-        el('div', { class: 'sheet-pages' }, art),
+        el('div', { class: 'sheet-pages' }),
         el('div', { class: 'sheet-nav' }, prev, dots, nextBtn),
         info,
         this.propertyInfo(prop),
@@ -1624,17 +1587,10 @@ export class GameScreen {
     const modal = this.modalRoot.querySelector('.modal');
     if (!modal) return;
     const annex = this.sheetPage > 0 ? prop.annexes[this.sheetPage - 1] : null;
-    if (prop.textOnly) {
-      const card = modal.querySelector('.factory-card');
-      if (card.dataset.page !== String(this.sheetPage)) {
-        const page = factoryCard(prop, annex);
-        page.dataset.page = String(this.sheetPage);
-        card.replaceWith(page);
-      }
-    } else {
-      const img = modal.querySelector('.sheet-pages img');
-      img.src = actionArtPath(id, this.sheetPage);
-      img.alt = annex?.name ?? (annex ? `Anexa ${annex.index}` : `Titlu ${prop.name}`);
+    const pagesEl = modal.querySelector('.sheet-pages');
+    if (pagesEl.dataset.page !== String(this.sheetPage)) {
+      pagesEl.replaceChildren(propertyCard(prop, this.sheetPage));
+      pagesEl.dataset.page = String(this.sheetPage);
     }
     const dots = modal.querySelector('.dots');
     clear(dots);

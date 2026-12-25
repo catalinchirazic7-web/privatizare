@@ -24,13 +24,7 @@ export function sceneFor(id) {
   return settings.get(id);
 }
 
-export function previewTitle(state, dialog) {
-  if (dialog?.type !== 'BUY' || dialog.offer.option.type !== 'TITLE') return null;
-  const id = dialog.offer.propertyId;
-  // Nivelul zero înseamnă titlu cumpărat fără anexe.
-  if (!sceneFor(id) || state.players.some(p => Object.hasOwn(p.ownedProperties, id))) return null;
-  return id;
-}
+export { previewTitle } from './propertyCards.js';
 
 // Repere pe imagine, în fracții din latura cadrului.
 const wheelContact = {

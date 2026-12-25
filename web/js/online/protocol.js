@@ -171,6 +171,12 @@ export const IntentCodec = {
 // 3: ordinea se stabilește înainte de prima tură, inclusiv la predarea gazdei.
 export const SNAPSHOT_VERSION = 3;
 
+// În salvările vechi cunoaștem cel puțin titlurile încă deținute.
+function titleHistory(titles, players) {
+  const purchasedTitles = Array.isArray(titles) ? titles : players.flatMap(p => Object.keys(p.ownedProperties));
+  return purchasedTitles.length ? { purchasedTitles } : {};
+}
+
 export const SnapshotCodec = {
   MAX_HISTORY: 20,
 
@@ -192,6 +198,7 @@ export const SnapshotCodec = {
       ...(s.state.market && { market: s.state.market }),
       history: s.state.history.slice(-this.MAX_HISTORY),
       st: s.state.stats ?? {},
+      ...titleHistory(s.state.purchasedTitles, s.state.players),
       ...(s.appliedIntents?.length && { ik: [...s.appliedIntents] }),
       players: s.state.players.map(encodePlayer),
       cur: s.currentIndex,
@@ -226,12 +233,14 @@ export const SnapshotCodec = {
 
   decode(json) {
     const o = JSON.parse(json);
+    const players = o.players.map(decodePlayer);
     const offer = (x) => (x ? { playerId: x.pl, propertyId: x.pr, annexIndex: x.ax ?? null } : null);
     const debt = (d) => ({ debtorId: d.de, amount: d.am, creditorId: d.cr ?? null, reason: d.re, ...(d.pr && { propertyId: d.pr }) });
     return {
       state: {
         turn: o.turn,
-        players: o.players.map(decodePlayer),
+        players,
+        ...titleHistory(o.purchasedTitles, players),
         bankMoney: o.bank,
         ...(o.bl === 'national' && o.nextDecreeStartTarget != null && {nextDecreeStartTarget:o.nextDecreeStartTarget,
           activeEmergencyDecree:o.activeEmergencyDecree ?? null, previousDecreeId:o.previousDecreeId, fiscalNotice:o.fiscalNotice}),

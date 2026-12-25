@@ -40,6 +40,8 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/menus.css">
+  <link id="phone-layout" rel="stylesheet" href="css/phone.css"
+        media="(any-pointer: coarse) and (orientation: landscape) and (max-width: 1024px) and (max-height: 520px)">
 </head>
 <body>
   <button id="sound-fab" class="sound-fab" type="button" aria-label="Sunet"></button>
@@ -184,6 +186,7 @@
     <!-- GAME -->
     <section id="scr-game" class="screen" data-screen="game">
       <div class="board-controls">
+        <button id="phone-zoom" class="btn small" type="button">Zoom 2×</button>
         <button id="btn-abandon" class="btn danger small" type="button">Abandon</button>
         <button id="btn-bank-balance" class="btn small" type="button" hidden>Bancă</button>
         <button id="btn-anaf" class="btn primary small" type="button" hidden>ANAF</button>
@@ -207,10 +210,10 @@
 
       <div id="hud" class="hud">
         <div class="hud-top-row">
-          <button id="open-journal" class="journal-button" type="button">Ce s-a întâmplat?</button>
+          <button id="open-journal" class="journal-button" type="button"><span>Ce s-a întâmplat?</span><span class="phone-only">Jurnal</span></button>
           <button id="hud-toggle" class="hud-bar" type="button" aria-expanded="false">
             <span class="turn-dot" id="hud-dot"></span>
-            <span id="hud-turn">LA RÂND: -</span>
+            <span id="hud-turn"><span>LA RÂND: </span><strong id="hud-name">-</strong></span>
             <span id="hud-money" class="hud-money"></span>
             <span id="hud-clock" class="clock" hidden></span>
             <span id="hud-arrow" class="hud-arrow">▼ JUCĂTORI</span>
