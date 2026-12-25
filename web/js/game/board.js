@@ -237,8 +237,10 @@ export class BoardView {
     const aspect = this.catalog.boardAspect;
     const stretch = this.model.stretch;
     const bh = stretch === true ? cssH : Math.min(cssH, cssW / aspect);
-    // Pe ecrane late, tabla Marea folosește mai mult spațiu fără să taie traseul.
-    const horizontalLimit = stretch === 'adaptive' ? (this.model.compact ? 1.26 : 1.18) : 1;
+    // Cu barele browserului vizibile, lărgim treptat tabla între 270 și 180 px
+    // înălțime. Desenul și atingerea folosesc aceleași dimensiuni.
+    const shortfall = Math.min(1, Math.max(0, (270 - cssH) / 90));
+    const horizontalLimit = stretch === 'adaptive' ? (this.model.compact ? 1.26 + 0.24 * shortfall : 1.18) : 1;
     const bw = stretch === true ? cssW : Math.min(cssW, bh * aspect * horizontalLimit);
     const bx = (cssW - bw) / 2;
     const by = (cssH - bh) / 2;

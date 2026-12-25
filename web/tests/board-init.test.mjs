@@ -125,6 +125,23 @@ test('telefon: traseul încape integral, iar atingerea rămâne pe căsuța dese
   }
 });
 
+test('telefon cu barele browserului vizibile: tabla ocupă înălțimea și toate căsuțele răspund', (t) => {
+  withBrowser(t);
+  const canvas = { ...fakeCanvas(), clientWidth: 435, clientHeight: 181 };
+  const board = new BoardView(canvas, { catalog: loadRealCatalog() });
+  board.setModel({ compact: true, stretch: 'adaptive', tilt: false });
+  board.resize();
+  const { bx, by, bw, bh } = board.layout;
+  assert.equal(by, 0);
+  assert.equal(bh, canvas.clientHeight);
+  assert.ok(bw >= canvas.clientWidth * .9 && bx >= 0 && bx + bw <= canvas.clientWidth);
+  assert.equal(board.catalog.positions.length, 37);
+  board.catalog.positions.forEach(([fx, fy], i) => {
+    const { x, y } = board.toScreen(fx, fy);
+    assert.equal(board.tileAt(x, y), i);
+  });
+});
+
 test('zoom 2× funcționează de la START și ține cont de marginile tablei', (t) => {
   withBrowser(t);
   const canvas = { ...fakeCanvas(), clientWidth: 760, clientHeight: 295 };
